@@ -4152,6 +4152,174 @@ window.addEventListener("DOMContentLoaded", () => {
   initGeneralStoreAndVendorsModule();
 });
 </script>
+  <script>
+// ==================== PART 19: MEDICO-LEGAL CASE (MLC) POLICE REGISTER & OFFICIAL INJURY REPORT ====================
+// Paste this block right before </body> (delete any </body></html> right above it so only the final closing tags remain)
+
+function initMedicoLegalModule() {
+  if (!appState.mlcCases || !Array.isArray(appState.mlcCases)) {
+    appState.mlcCases = [];
+  }
+  injectMedicoLegalPanel();
+  renderMlcCasesTable();
+}
+
+function injectMedicoLegalPanel() {
+  const opdView = document.getElementById("view-opd");
+  if (!opdView || document.getElementById("medicoLegalPanel")) return;
+
+  const panel = document.createElement("div");
+  panel.id = "medicoLegalPanel";
+  panel.className = "panel";
+  panel.innerHTML = `
+    <div class="panel-header">
+      <h3>Medico-Legal Case (MLC) Police Register &amp; Official Injury Certificate</h3>
+      <span class="badge badge-er">Emergency Medico-Legal Desk</span>
+    </div>
+    <div class="form-grid" style="margin-bottom:12px;">
+      <div class="form-group"><label>Injured / Victim Full Name *</label><input id="mlcPatName" class="form-control" placeholder="Full Name"></div>
+      <div class="form-group"><label>Father / Husband Name *</label><input id="mlcGuardian" class="form-control" placeholder="S/O or W/O"></div>
+      <div class="form-group"><label>CNIC &amp; Age / Gender</label><input id="mlcCnicAge" class="form-control" placeholder="e.g. 15302-1234567-1 • 28Y / M"></div>
+      <div class="form-group"><label>Police Station (Thana) &amp; Docket # *</label><input id="mlcPoliceStation" class="form-control" placeholder="e.g. PS Timergara • Roznamcha #42"></div>
+      <div class="form-group"><label>Constable / Escort Name &amp; Belt #</label><input id="mlcConstable" class="form-control" placeholder="e.g. HC Zahid Khan #812"></div>
+      <div class="form-group"><label>Incident / Injury Type</label>
+        <select id="mlcIncidentType" class="form-control">
+          <option>Road Traffic Accident (RTA)</option>
+          <option>Physical Assault / Blunt Trauma</option>
+          <option>Firearm / Sharp Weapon Injury</option>
+          <option>Poisoning / Burn Case</option>
+          <option>Brought Dead / Post-Mortem Referral</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-grid" style="margin-bottom:12px;">
+      <div class="form-group"><label>Clinical Examination &amp; Wound Measurements *</label>
+        <input id="mlcWounds" class="form-control" placeholder="e.g. 4cm x 1cm lacerated wound on left parietal scalp, bleeding">
+      </div>
+      <div class="form-group"><label>Medico-Legal Opinion / Nature of Injury</label>
+        <select id="mlcOpinion" class="form-control">
+          <option>Simple / Non-Grievous (Shajjah-i-Khafifah / Ghayr-Jaifah)</option>
+          <option>Grievous Injury (X-Ray / Ortho Opinion Kept Reserved)</option>
+          <option>Under Observation — Final Opinion After Radiological Report</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn btn-navy" style="margin-bottom:14px;" onclick="registerAndPrintMlcCase()">+ Register MLC &amp; Print Official Police Injury Report (A4)</button>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>MLC #</th><th>Date &amp; Time</th><th>Injured Person</th><th>Police Station (Thana)</th><th>Incident Type</th><th>Opinion</th><th>Print</th></tr>
+        </thead>
+        <tbody id="mlcCasesBody"></tbody>
+      </table>
+    </div>
+  `;
+  opdView.appendChild(panel);
+}
+
+function registerAndPrintMlcCase() {
+  const name = document.getElementById("mlcPatName").value.trim();
+  const guardian = document.getElementById("mlcGuardian").value.trim();
+  const policeStation = document.getElementById("mlcPoliceStation").value.trim();
+  const wounds = document.getElementById("mlcWounds").value.trim();
+  if (!name || !policeStation || !wounds) {
+    alert("Please enter Injured Person Name, Police Station (Thana), and Wound Examination.");
+    return;
+  }
+
+  const mlc = {
+    id: "MLC-" + new Date().getFullYear() + "-" + Date.now().toString().slice(-4),
+    time: new Date().toLocaleString("en-PK"),
+    name,
+    guardian: guardian || "-",
+    cnicAge: document.getElementById("mlcCnicAge").value.trim() || "-",
+    policeStation,
+    constable: document.getElementById("mlcConstable").value.trim() || "-",
+    incident: document.getElementById("mlcIncidentType").value,
+    wounds,
+    opinion: document.getElementById("mlcOpinion").value,
+    doctor: currentUser ? currentUser.name : "Duty Medical Officer (ER)"
+  };
+
+  appState.mlcCases.unshift(mlc);
+  if (typeof logSecurityEvent === "function") {
+    logSecurityEvent("MLC_REGISTERED", `${mlc.id} registered for ${mlc.name} (${mlc.policeStation})`);
+  }
+  saveState();
+  renderMlcCasesTable();
+  printMlcCertificateById(mlc.id);
+}
+
+function printMlcCertificateById(mlcId) {
+  const m = (appState.mlcCases || []).find(x => x.id === mlcId);
+  if (!m) return;
+  const barcode = (typeof makeSvgBarcode === "function") ? makeSvgBarcode(m.id) : "";
+
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+  area.innerHTML = `
+    <div style="max-width:760px; margin:auto; border:3px double #0a192f; padding:24px; font-family:'Segoe UI', Arial, sans-serif;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #dc2626; padding-bottom:10px;">
+        <div>
+          <h2 style="margin:0; color:#0a192f;">DOCTORS HOSPITAL TIMERGARA</h2>
+          <div style="font-size:12px; color:#dc2626; font-weight:800;">EMERGENCY MEDICO-LEGAL REGISTER &amp; INJURY EXAMINATION REPORT</div>
+        </div>
+        <div style="text-align:right;">${barcode}</div>
+      </div>
+
+      <table style="width:100%; border-collapse:collapse; margin-top:14px; font-size:13px;">
+        <tr><td style="border:1px solid #94a3b8; padding:7px;"><b>MLC Number:</b> <span style="color:#dc2626; font-weight:800;">${m.id}</span></td>
+            <td style="border:1px solid #94a3b8; padding:7px;"><b>Date &amp; Time of Exam:</b> ${m.time}</td></tr>
+        <tr><td style="border:1px solid #94a3b8; padding:7px;"><b>Injured Person:</b> <b>${m.name}</b></td>
+            <td style="border:1px solid #94a3b8; padding:7px;"><b>Father / Husband:</b> ${m.guardian}</td></tr>
+        <tr><td style="border:1px solid #94a3b8; padding:7px;"><b>CNIC / Age / Sex:</b> ${m.cnicAge}</td>
+            <td style="border:1px solid #94a3b8; padding:7px;"><b>Police Station &amp; Docket:</b> <b>${m.policeStation}</b></td></tr>
+        <tr><td style="border:1px solid #94a3b8; padding:7px;"><b>Police Escort / Belt #:</b> ${m.constable}</td>
+            <td style="border:1px solid #94a3b8; padding:7px;"><b>Nature of Incident:</b> ${m.incident}</td></tr>
+      </table>
+
+      <div style="margin-top:14px; border:1px solid #94a3b8; padding:14px; min-height:140px;">
+        <div style="font-weight:800; color:#0a192f; margin-bottom:6px;">CLINICAL WOUND EXAMINATION &amp; FINDINGS:</div>
+        <div style="font-size:13.5px; line-height:1.7;">${m.wounds}</div>
+      </div>
+
+      <div style="margin-top:12px; border:1px solid #0a192f; background:#f8fafc; padding:12px; font-size:13.5px;">
+        <b>MEDICO-LEGAL OPINION:</b> ${m.opinion}
+      </div>
+
+      <div style="display:flex; justify-content:space-between; margin-top:65px; font-size:12px; font-weight:700;">
+        <span>Police Escort Receiving Sign &amp; Belt #</span>
+        <span>Examining Medical Officer (${m.doctor})</span>
+        <span>Hospital Owner / MS Stamp</span>
+      </div>
+    </div>
+  `;
+  window.print();
+  area.style.display = "none";
+}
+
+function renderMlcCasesTable() {
+  const tbody = document.getElementById("mlcCasesBody");
+  if (!tbody) return;
+  tbody.innerHTML = (appState.mlcCases || []).length === 0
+    ? '<tr><td colspan="7" style="color:var(--muted);">No Medico-Legal (MLC) cases registered yet.</td></tr>'
+    : (appState.mlcCases || []).map(m => `
+      <tr>
+        <td><b style="color:#dc2626;">${m.id}</b></td>
+        <td>${m.time}</td>
+        <td><b>${m.name}</b><br><small style="color:var(--muted);">${m.cnicAge}</small></td>
+        <td><b>${m.policeStation}</b></td>
+        <td>${m.incident}</td>
+        <td>${m.opinion}</td>
+        <td><button class="btn btn-navy btn-sm" onclick="printMlcCertificateById('${m.id}')">Print MLC</button></td>
+      </tr>
+    `).join("");
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  initMedicoLegalModule();
+});
+</script>
 </body>
 </html>
 
