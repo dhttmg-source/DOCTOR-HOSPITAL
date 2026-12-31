@@ -3780,8 +3780,189 @@ window.addEventListener("DOMContentLoaded", () => {
   initDigitalPrescriptionModule();
 });
 </script>
+  <script>
+// ==================== PART 17: DENTAL, PHYSIOTHERAPY, EYE & ENT SPECIALTY CLINICS MODULE ====================
+// Paste this block right before </body> (delete any </body></html> right above it so only the final closing tags remain)
+
+const SPECIALTY_PROCEDURES = {
+  "DENTAL_RCT": { unit: "Dental Surgery Unit", name: "Root Canal Treatment (RCT) + Crown Prep", fee: 12000 },
+  "DENTAL_EXT": { unit: "Dental Surgery Unit", name: "Surgical Wisdom Tooth Extraction & Scaling", fee: 4500 },
+  "PHYSIO_5": { unit: "Physiotherapy & Rehab", name: "5-Session Electrotherapy, TENS & Traction Package", fee: 5000 },
+  "PHYSIO_1": { unit: "Physiotherapy & Rehab", name: "Single Session Manual & Ultrasound Physiotherapy", fee: 1200 },
+  "EYE_PHACO": { unit: "Eye & Refraction Clinic", name: "Phacoemulsification Cataract Surgery (Foldable IOL)", fee: 35000 },
+  "EYE_OCT": { unit: "Eye & Refraction Clinic", name: "Computerized Auto-Refraction & Slit-Lamp Exam", fee: 1000 },
+  "ENT_END": { unit: "ENT & Audiology Unit", name: "Fiberoptic Nasal Endoscopy & Pure Tone Audiometry", fee: 3500 }
+};
+
+function initSpecialtyClinicsModule() {
+  if (!appState.specialtyCases || !Array.isArray(appState.specialtyCases)) {
+    appState.specialtyCases = [];
+  }
+  injectSpecialtyClinicsPanel();
+  renderSpecialtyCasesTable();
+}
+
+function injectSpecialtyClinicsPanel() {
+  const clinicsView = document.getElementById("view-clinics");
+  if (!clinicsView || document.getElementById("specialtyUnitsPanel")) return;
+
+  const panel = document.createElement("div");
+  panel.id = "specialtyUnitsPanel";
+  panel.className = "panel";
+  panel.innerHTML = `
+    <div class="panel-header">
+      <h3>Specialty Clinics: Dental Surgery, Physiotherapy, Eye &amp; ENT Procedures</h3>
+      <span class="badge badge-sehat">Outpatient Specialty Units</span>
+    </div>
+    <div class="form-grid" style="margin-bottom:12px;">
+      <div class="form-group"><label>Patient Full Name *</label><input id="specPatName" class="form-control" placeholder="Patient name"></div>
+      <div class="form-group"><label>Specialty Unit</label>
+        <select id="specUnitSel" class="form-control">
+          <option>Dental Surgery Unit</option>
+          <option>Physiotherapy &amp; Rehab</option>
+          <option>Eye &amp; Refraction Clinic</option>
+          <option>ENT &amp; Audiology Unit</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Quick Procedure Package</label>
+        <select id="specQuickPkg" class="form-control" onchange="fillSpecialtyProcedure(this.value)">
+          <option value="">-- Select Procedure --</option>
+          <option value="DENTAL_RCT">Dental: Root Canal Treatment (RCT) - Rs. 12,000</option>
+          <option value="DENTAL_EXT">Dental: Wisdom Tooth Extraction &amp; Scaling - Rs. 4,500</option>
+          <option value="PHYSIO_5">Physio: 5-Session Rehab Package - Rs. 5,000</option>
+          <option value="PHYSIO_1">Physio: Single Session Therapy - Rs. 1,200</option>
+          <option value="EYE_PHACO">Eye: Phaco Cataract Surgery (IOL) - Rs. 35,000</option>
+          <option value="EYE_OCT">Eye: Computerized Refraction &amp; Slit-Lamp - Rs. 1,000</option>
+          <option value="ENT_END">ENT: Nasal Endoscopy &amp; Audiometry - Rs. 3,500</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Procedure / Session Details *</label><input id="specProcText" class="form-control" placeholder="e.g. Tooth #36 RCT / Right Knee Physio"></div>
+      <div class="form-group"><label>Sessions Completed / Total</label><input id="specSessions" class="form-control" value="1 / 1"></div>
+      <div class="form-group"><label>Charges (Rs.) *</label><input type="number" id="specFeeVal" class="form-control" value="1500"></div>
+    </div>
+    <button class="btn btn-navy" style="margin-bottom:14px;" onclick="addSpecialtyClinicCase()">+ Register &amp; Bill Specialty Procedure</button>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Case ID</th><th>Date</th><th>Patient Name</th><th>Specialty Unit</th><th>Procedure</th><th>Sessions</th><th>Fee</th><th>Print</th></tr>
+        </thead>
+        <tbody id="specialtyCasesBody"></tbody>
+      </table>
+    </div>
+  `;
+  clinicsView.appendChild(panel);
+}
+
+function fillSpecialtyProcedure(key) {
+  const item = SPECIALTY_PROCEDURES[key];
+  if (!item) return;
+  document.getElementById("specUnitSel").value = item.unit;
+  document.getElementById("specProcText").value = item.name;
+  document.getElementById("specFeeVal").value = item.fee;
+  document.getElementById("specSessions").value = key === "PHYSIO_5" ? "1 / 5" : "1 / 1";
+}
+
+function addSpecialtyClinicCase() {
+  const name = document.getElementById("specPatName").value.trim();
+  const unit = document.getElementById("specUnitSel").value;
+  const proc = document.getElementById("specProcText").value.trim();
+  const sessions = document.getElementById("specSessions").value.trim() || "1 / 1";
+  const fee = Number(document.getElementById("specFeeVal").value) || 0;
+  if (!name || !proc) { alert("Please enter Patient Name and Procedure."); return; }
+
+  const entry = {
+    id: "SPC-" + Date.now().toString().slice(-5),
+    date: new Date().toLocaleDateString("en-PK"),
+    name, unit, proc, sessions, fee
+  };
+  appState.specialtyCases.unshift(entry);
+
+  if (Array.isArray(appState.patients)) {
+    appState.patients.unshift({
+      id: Date.now(),
+      mr: entry.id,
+      date: entry.date,
+      name,
+      age: "-",
+      phone: "",
+      cnic: "",
+      dept: unit,
+      doctor: unit + " Specialist",
+      type: "Private Cash",
+      fee,
+      notes: proc + " (" + sessions + ")"
+    });
+  }
+
+  if (typeof logSecurityEvent === "function") logSecurityEvent("SPECIALTY_PROCEDURE", `${unit}: ${proc} for ${name} (Rs.${fee})`);
+  saveState();
+  if (typeof renderAll === "function") renderAll();
+  renderSpecialtyCasesTable();
+  document.getElementById("specPatName").value = "";
+  document.getElementById("specProcText").value = "";
+}
+
+function printSpecialtySlip(caseId) {
+  const c = (appState.specialtyCases || []).find(x => x.id === caseId);
+  if (!c) return;
+  const barcode = (typeof makeSvgBarcode === "function") ? makeSvgBarcode(c.id) : "";
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+  area.innerHTML = `
+    <div style="max-width:620px; margin:auto; border:2px solid #0a192f; padding:22px; font-family:'Segoe UI', Arial, sans-serif;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #0d9488; padding-bottom:10px;">
+        <div>
+          <h2 style="margin:0; color:#0a192f;">DOCTORS HOSPITAL TIMERGARA</h2>
+          <div style="font-size:12px; color:#0f766e; font-weight:700;">${c.unit.toUpperCase()} — PROCEDURE SLIP</div>
+        </div>
+        <div style="text-align:right;">${barcode}</div>
+      </div>
+      <table style="width:100%; border-collapse:collapse; margin-top:14px; font-size:13px;">
+        <tr><td style="border:1px solid #cbd5e1; padding:7px;"><b>Case ID:</b> ${c.id}</td>
+            <td style="border:1px solid #cbd5e1; padding:7px;"><b>Date:</b> ${c.date}</td></tr>
+        <tr><td style="border:1px solid #cbd5e1; padding:7px;"><b>Patient Name:</b> ${c.name}</td>
+            <td style="border:1px solid #cbd5e1; padding:7px;"><b>Sessions:</b> ${c.sessions}</td></tr>
+        <tr><td colspan="2" style="border:1px solid #cbd5e1; padding:8px;"><b>Procedure / Treatment:</b> ${c.proc}</td></tr>
+        <tr style="background:#f8fafc;"><td colspan="2" style="border:1px solid #0a192f; padding:9px; font-size:15px;">
+          <b>PAID CHARGES: Rs. ${Number(c.fee).toLocaleString()}</b>
+        </td></tr>
+      </table>
+      <div style="display:flex; justify-content:space-between; margin-top:50px; font-size:12px; font-weight:700;">
+        <span>Specialty Clinic Counter</span>
+        <span>Consultant Sign &amp; Stamp</span>
+      </div>
+    </div>
+  `;
+  window.print();
+  area.style.display = "none";
+}
+
+function renderSpecialtyCasesTable() {
+  const tbody = document.getElementById("specialtyCasesBody");
+  if (!tbody) return;
+  tbody.innerHTML = (appState.specialtyCases || []).length === 0
+    ? '<tr><td colspan="8" style="color:var(--muted);">No Dental, Physiotherapy, Eye or ENT cases recorded yet.</td></tr>'
+    : (appState.specialtyCases || []).slice(0, 25).map(c => `
+      <tr>
+        <td><b>${c.id}</b></td>
+        <td>${c.date}</td>
+        <td><b>${c.name}</b></td>
+        <td><span class="badge badge-private">${c.unit}</span></td>
+        <td>${c.proc}</td>
+        <td><b>${c.sessions}</b></td>
+        <td><b>Rs. ${Number(c.fee).toLocaleString()}</b></td>
+        <td><button class="btn btn-outline btn-sm" onclick="printSpecialtySlip('${c.id}')">Slip</button></td>
+      </tr>
+    `).join("");
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  initSpecialtyClinicsModule();
+});
+</script>
 </body>
 </html>
+
 
 
 
