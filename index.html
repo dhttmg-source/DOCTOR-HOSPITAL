@@ -1738,5 +1738,165 @@ window.addEventListener("DOMContentLoaded", () => {
   if (typeof renderPatientsTable === "function") renderPatientsTable();
 });
 </script>
+  <script>
+// ==================== PART 6: PHARMACY STOCK INVENTORY, EXPIRY & LOW-STOCK ALERTS ====================
+// Paste this block right before </body> (delete any </body></html> right above it so only the final closing tags remain)
+
+const DEFAULT_PHARMACY_STOCK = [
+  { id: "MED-01", name: "Inj. Ceftriaxone 1g IV", batch: "B-4012", expiry: "2027-08", stock: 120, price: 320 },
+  { id: "MED-02", name: "Inj. Omeprazole 40mg IV", batch: "B-1904", expiry: "2027-05", stock: 85, price: 240 },
+  { id: "MED-03", name: "Inj. Ketorolac 30mg", batch: "B-7731", expiry: "2027-03", stock: 15, price: 95 },
+  { id: "MED-04", name: "Inf. Normal Saline 0.9% 1000ml", batch: "S-8820", expiry: "2028-01", stock: 200, price: 180 },
+  { id: "MED-05", name: "Inf. Ringer Lactate 1000ml", batch: "S-8825", expiry: "2028-02", stock: 160, price: 190 },
+  { id: "MED-06", name: "Tab. Paracetamol 500mg (Box)", batch: "P-1102", expiry: "2027-11", stock: 45, price: 60 },
+  { id: "MED-07", name: "Tab. Co-Amoxiclav 625mg", batch: "A-5521", expiry: "2027-06", stock: 12, price: 380 },
+  { id: "MED-08", name: "Surgical Gloves Sterile (Pair)", batch: "G-9010", expiry: "2028-06", stock: 300, price: 110 }
+];
+
+function initPharmacyInventory() {
+  if (!appState.pharmacyStock || !Array.isArray(appState.pharmacyStock) || appState.pharmacyStock.length === 0) {
+    appState.pharmacyStock = DEFAULT_PHARMACY_STOCK;
+    saveState();
+  }
+  injectPharmacyStockPanel();
+  renderPharmacyStockTable();
+}
+
+function injectPharmacyStockPanel() {
+  const pharmView = document.getElementById("view-pharmacy");
+  if (!pharmView || document.getElementById("pharmacyInventoryPanel")) return;
+
+  const panel = document.createElement("div");
+  panel.id = "pharmacyInventoryPanel";
+  panel.className = "panel";
+  panel.innerHTML = `
+    <div class="panel-header">
+      <h3>Pharmacy Medicine Inventory, Batch &amp; Low-Stock Alerts</h3>
+      <span id="lowStockCounterBadge" class="badge badge-er">0 Low Stock</span>
+    </div>
+    <div class="form-grid" style="margin-bottom:12px;">
+      <div class="form-group"><label>Medicine Name *</label><input id="stkMedName" class="form-control" placeholder="e.g. Inj. Meropenem 500mg"></div>
+      <div class="form-group"><label>Batch #</label><input id="stkBatch" class="form-control" placeholder="B-2026"></div>
+      <div class="form-group"><label>Expiry (YYYY-MM)</label><input id="stkExpiry" class="form-control" placeholder="2027-12"></div>
+      <div class="form-group"><label>Quantity in Stock *</label><input type="number" id="stkQty" class="form-control" value="50"></div>
+      <div class="form-group"><label>Unit Sale Price (Rs.) *</label><input type="number" id="stkPrice" class="form-control" value="250"></div>
+    </div>
+    <button class="btn btn-navy" style="margin-bottom:14px;" onclick="addPharmacyMedicineStock()">+ Add / Update Medicine Stock</button>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Medicine Name</th>
+            <th>Batch</th>
+            <th>Expiry</th>
+            <th>Available Stock</th>
+            <th>Unit Price</th>
+            <th>Status</th>
+            <th>Quick Action</th>
+          </tr>
+        </thead>
+        <tbody id="pharmacyStockBody"></tbody>
+      </table>
+    </div>
+  `;
+  pharmView.appendChild(panel);
+}
+
+function addPharmacyMedicineStock() {
+  const name = document.getElementById("stkMedName").value.trim();
+  const batch = document.getElementById("stkBatch").value.trim() || "B-NEW";
+  const expiry = document.getElementById("stkExpiry").value.trim() || "2027-12";
+  const stock = Number(document.getElementById("stkQty").value) || 0;
+  const price = Number(document.getElementById("stkPrice").value) || 0;
+  if (!name) { alert("Please enter Medicine Name."); return; }
+
+  const existing = appState.pharmacyStock.find(m => m.name.toLowerCase() === name.toLowerCase());
+  if (existing) {
+    existing.stock += stock;
+    existing.price = price || existing.price;
+    existing.batch = batch;
+    existing.expiry = expiry;
+  } else {
+    appState.pharmacyStock.unshift({
+      id: "MED-" + String(appState.pharmacyStock.length + 1).padStart(2, "0"),
+      name, batch, expiry, stock, price
+    });
+  }
+  saveState();
+  renderPharmacyStockTable();
+  document.getElementById("stkMedName").value = "";
+}
+
+function dispenseOneUnitFromStock(medId) {
+  const med = (appState.pharmacyStock || []).find(m => m.id === medId);
+  if (!med) return;
+  if (med.stock <= 0) { alert("Out of stock!"); return; }
+  med.stock -= 1;
+
+  const itemsEl = document.getElementById("pharmItems");
+  const feeEl = document.getElementById("pharmFee");
+  if (itemsEl) {
+    itemsEl.value = itemsEl.value ? `${itemsEl.value}, ${med.name} (x1)` : `${med.name} (x1)`;
+  }
+  if (feeEl) {
+    feeEl.value = (Number(feeEl.value) || 0) + Number(med.price || 0);
+  }
+  saveState();
+  renderPharmacyStockTable();
+}
+
+function ownerDeleteMedicineStock(medId) {
+  if (!currentUser || !currentUser.isOwner) {
+    alert("SECURITY LOCK: Only Owner Dr. Raham can delete inventory items.");
+    return;
+  }
+  appState.pharmacyStock = appState.pharmacyStock.filter(m => m.id !== medId);
+  saveState();
+  renderPharmacyStockTable();
+}
+
+function renderPharmacyStockTable() {
+  const tbody = document.getElementById("pharmacyStockBody");
+  if (!tbody) return;
+  let lowCount = 0;
+
+  tbody.innerHTML = (appState.pharmacyStock || []).map(m => {
+    const isLow = Number(m.stock) <= 20;
+    if (isLow) lowCount++;
+    const statusBadge = m.stock <= 0
+      ? '<span class="badge badge-er">OUT OF STOCK</span>'
+      : isLow
+        ? '<span class="badge badge-er">LOW STOCK (&le;20)</span>'
+        : '<span class="badge badge-sehat">IN STOCK</span>';
+
+    return `
+      <tr>
+        <td><b>${m.id}</b></td>
+        <td><b>${m.name}</b></td>
+        <td>${m.batch}</td>
+        <td>${m.expiry}</td>
+        <td><b style="color:${isLow ? '#dc2626' : '#0f172a'};">${m.stock} Units</b></td>
+        <td>Rs. ${Number(m.price).toLocaleString()}</td>
+        <td>${statusBadge}</td>
+        <td style="white-space:nowrap;">
+          <button class="btn btn-primary btn-sm" onclick="dispenseOneUnitFromStock('${m.id}')">+ Add to Bill (-1)</button>
+          ${currentUser && currentUser.isOwner
+            ? `<button class="btn btn-danger btn-sm" onclick="ownerDeleteMedicineStock('${m.id}')">Del</button>`
+            : ''}
+        </td>
+      </tr>
+    `;
+  }).join("");
+
+  const badge = document.getElementById("lowStockCounterBadge");
+  if (badge) badge.textContent = `${lowCount} Low Stock Alert(s)`;
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  initPharmacyInventory();
+});
+</script>
 </body>
 </html>
+
