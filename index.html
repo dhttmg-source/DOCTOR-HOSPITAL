@@ -2843,9 +2843,208 @@ window.addEventListener("DOMContentLoaded", () => {
   initErAmbulanceAndCertificates();
 });
 </script>
+  <script>
+// ==================== PART 12: HOSPITAL CANTEEN / PATIENT DIETARY MESS, LAUNDRY & HOUSEKEEPING ====================
+// Paste this block right before </body> (delete any </body></html> right above it so only the final closing tags remain)
+
+const DEFAULT_HOUSEKEEPING_LOGS = [
+  { id: "HK-01", area: "Operation Theater (OT-1 & OT-2)", task: "Fumigation & Carbolization Sterilization", staff: "Riaz Ahmad", time: "07:30 AM", status: "Sterilized & Ready" },
+  { id: "HK-02", area: "ICU & NICU Critical Care", task: "Bed Linen Change & Surface Disinfection", staff: "Shahid Ullah", time: "08:15 AM", status: "Completed" },
+  { id: "HK-03", area: "General Male & Female Wards", task: "Floor Sanitization & Bio-Hazard Waste Disposal", staff: "Kamran Khan", time: "09:00 AM", status: "Completed" },
+  { id: "HK-04", area: "Hospital Laundry Unit", task: "120 Bed Sheets & 45 OT Gowns Washed & Autoclaved", staff: "Nasir Iqbal", time: "11:30 AM", status: "In Progress" }
+];
+
+const DEFAULT_DIETARY_ORDERS = [
+  { id: "DIET-01", bed: "ICU-02", patient: "Post-Op Laparotomy Case", dietType: "Liquid / Clear Fluids Only (NPO -> Sips)", meal: "Breakfast & Lunch", charges: 400 },
+  { id: "DIET-02", bed: "PVT-104", patient: "Private Room VIP Guest", dietType: "Diabetic & Low-Salt Soft Diet", meal: "Full Day Meal Plan", charges: 950 }
+];
+
+function initCanteenAndHousekeepingModule() {
+  if (!appState.housekeepingLogs || !Array.isArray(appState.housekeepingLogs) || appState.housekeepingLogs.length === 0) {
+    appState.housekeepingLogs = DEFAULT_HOUSEKEEPING_LOGS;
+  }
+  if (!appState.dietaryOrders || !Array.isArray(appState.dietaryOrders) || appState.dietaryOrders.length === 0) {
+    appState.dietaryOrders = DEFAULT_DIETARY_ORDERS;
+  }
+  injectCanteenAndHousekeepingPanels();
+  renderDietaryOrdersTable();
+  renderHousekeepingTable();
+}
+
+function injectCanteenAndHousekeepingPanels() {
+  const wardsView = document.getElementById("view-wards");
+  if (!wardsView || document.getElementById("dietaryAndHousekeepingWrapper")) return;
+
+  const wrapper = document.createElement("div");
+  wrapper.id = "dietaryAndHousekeepingWrapper";
+  wrapper.innerHTML = `
+    <div class="panel">
+      <div class="panel-header">
+        <h3>Hospital Canteen &amp; Indoor Patient Dietary Mess</h3>
+        <span class="badge badge-sehat">Clinical Nutrition &amp; Canteen</span>
+      </div>
+      <div class="form-grid" style="margin-bottom:12px;">
+        <div class="form-group"><label>Ward / Bed # *</label><input id="dietBed" class="form-control" placeholder="e.g. PVT-101 / ICU-01"></div>
+        <div class="form-group"><label>Patient / Attendant Name *</label><input id="dietPat" class="form-control" placeholder="Name"></div>
+        <div class="form-group"><label>Prescribed Diet Plan</label>
+          <select id="dietType" class="form-control">
+            <option>Normal Hygienic Diet</option>
+            <option>Soft / Semi-Solid Diet</option>
+            <option>Liquid / Clear Fluids Only</option>
+            <option>Diabetic &amp; Low-Salt Cardiac Diet</option>
+            <option>High-Protein Post-Op Diet</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Meal Shift</label>
+          <select id="dietMeal" class="form-control">
+            <option>Breakfast</option>
+            <option>Lunch</option>
+            <option>Dinner</option>
+            <option>Full Day (3 Meals + Tea)</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Canteen Charges (Rs.)</label><input type="number" id="dietFee" class="form-control" value="450"></div>
+      </div>
+      <button class="btn btn-navy" style="margin-bottom:14px;" onclick="addDietaryCanteenOrder()">+ Book Patient Meal / Canteen Order</button>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Order ID</th><th>Bed #</th><th>Patient Name</th><th>Prescribed Diet</th><th>Meal</th><th>Charges</th><th>Action</th></tr>
+          </thead>
+          <tbody id="dietaryOrdersBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <h3>Laundry, OT Fumigation &amp; Infection Control Housekeeping</h3>
+        <span class="badge badge-private">Hygiene &amp; Sterilization Audit</span>
+      </div>
+      <div class="form-grid" style="margin-bottom:12px;">
+        <div class="form-group"><label>Hospital Area / Ward *</label><input id="hkArea" class="form-control" placeholder="e.g. OT-1 / Gynae Ward"></div>
+        <div class="form-group"><label>Sanitization / Laundry Task *</label><input id="hkTask" class="form-control" placeholder="e.g. Bed Linen Changed & Fumigated"></div>
+        <div class="form-group"><label>Assigned Supervisor / Staff</label><input id="hkStaff" class="form-control" placeholder="Staff name"></div>
+      </div>
+      <button class="btn btn-navy" style="margin-bottom:14px;" onclick="addHousekeepingLog()">+ Log Sanitization / Laundry Task</button>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Log ID</th><th>Hospital Area</th><th>Task Description</th><th>Staff</th><th>Time</th><th>Status</th><th>Action</th></tr>
+          </thead>
+          <tbody id="housekeepingLogsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  wardsView.appendChild(wrapper);
+}
+
+function addDietaryCanteenOrder() {
+  const bed = document.getElementById("dietBed").value.trim();
+  const patient = document.getElementById("dietPat").value.trim();
+  const dietType = document.getElementById("dietType").value;
+  const meal = document.getElementById("dietMeal").value;
+  const charges = Number(document.getElementById("dietFee").value) || 0;
+  if (!bed || !patient) { alert("Please enter Bed # and Patient Name."); return; }
+
+  appState.dietaryOrders.unshift({
+    id: "DIET-" + Math.floor(100 + Math.random() * 900),
+    bed, patient, dietType, meal, charges
+  });
+  saveState();
+  renderDietaryOrdersTable();
+  document.getElementById("dietBed").value = "";
+  document.getElementById("dietPat").value = "";
+}
+
+function printCanteenToken(orderId) {
+  const ord = (appState.dietaryOrders || []).find(o => o.id === orderId);
+  if (!ord) return;
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+  area.innerHTML = `
+    <div style="width:280px; margin:auto; border:2px solid #0a192f; padding:16px; text-align:center; font-family:'Segoe UI', Arial, sans-serif;">
+      <div style="font-size:13px; font-weight:800; color:#0a192f;">DOCTORS HOSPITAL TIMERGARA</div>
+      <div style="font-size:11px; color:#0f766e; font-weight:700; margin-bottom:8px;">PATIENT DIETARY &amp; CANTEEN SLIP</div>
+      <div style="background:#0a192f; color:#fff; font-size:20px; font-weight:800; padding:6px; border-radius:6px;">BED: ${ord.bed}</div>
+      <div style="font-size:13px; font-weight:700; margin-top:8px;">${ord.patient}</div>
+      <div style="font-size:12px; color:#0d9488; font-weight:700; margin:4px 0;">${ord.dietType}</div>
+      <div style="font-size:12px;">Meal: <b>${ord.meal}</b></div>
+      <div style="font-size:13px; font-weight:800; margin-top:6px;">Bill: Rs. ${Number(ord.charges).toLocaleString()}</div>
+    </div>
+  `;
+  window.print();
+  area.style.display = "none";
+}
+
+function renderDietaryOrdersTable() {
+  const tbody = document.getElementById("dietaryOrdersBody");
+  if (!tbody) return;
+  tbody.innerHTML = (appState.dietaryOrders || []).map(o => `
+    <tr>
+      <td><b>${o.id}</b></td>
+      <td><span class="badge badge-private">${o.bed}</span></td>
+      <td><b>${o.patient}</b></td>
+      <td>${o.dietType}</td>
+      <td>${o.meal}</td>
+      <td>Rs. ${Number(o.charges).toLocaleString()}</td>
+      <td><button class="btn btn-outline btn-sm" onclick="printCanteenToken('${o.id}')">Print Meal Slip</button></td>
+    </tr>
+  `).join("");
+}
+
+function addHousekeepingLog() {
+  const area = document.getElementById("hkArea").value.trim();
+  const task = document.getElementById("hkTask").value.trim();
+  const staff = document.getElementById("hkStaff").value.trim() || "Housekeeping Team";
+  if (!area || !task) { alert("Please enter Hospital Area and Task."); return; }
+
+  appState.housekeepingLogs.unshift({
+    id: "HK-" + Math.floor(10 + Math.random() * 90),
+    area, task, staff,
+    time: new Date().toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit" }),
+    status: "Sterilized & Ready"
+  });
+  saveState();
+  renderHousekeepingTable();
+  document.getElementById("hkArea").value = "";
+  document.getElementById("hkTask").value = "";
+}
+
+function toggleHousekeepingStatus(hkId) {
+  const item = (appState.housekeepingLogs || []).find(h => h.id === hkId);
+  if (!item) return;
+  item.status = item.status === "Sterilized & Ready" ? "Needs Cleaning" : "Sterilized & Ready";
+  saveState();
+  renderHousekeepingTable();
+}
+
+function renderHousekeepingTable() {
+  const tbody = document.getElementById("housekeepingLogsBody");
+  if (!tbody) return;
+  tbody.innerHTML = (appState.housekeepingLogs || []).map(h => {
+    const clean = h.status === "Sterilized & Ready" || h.status === "Completed";
+    return `
+      <tr>
+        <td><b>${h.id}</b></td>
+        <td><b>${h.area}</b></td>
+        <td>${h.task}</td>
+        <td>${h.staff}</td>
+        <td>${h.time}</td>
+        <td><span class="badge ${clean ? 'badge-sehat' : 'badge-er'}">${h.status}</span></td>
+        <td><button class="btn btn-outline btn-sm" onclick="toggleHousekeepingStatus('${h.id}')">Toggle Status</button></td>
+      </tr>
+    `;
+  }).join("");
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  initCanteenAndHousekeepingModule();
+});
+</script>
 </body>
 </html>
-
 
 
 
