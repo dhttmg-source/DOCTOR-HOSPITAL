@@ -1414,5 +1414,165 @@ window.addEventListener("DOMContentLoaded", () => {
   if (typeof renderPatientsTable === "function") renderPatientsTable();
 });
 </script>
+  <script>
+// ==================== PART 4: SEHAT CARD SURGERY RATES & STAFF BARCODE ID CARDS ====================
+// Paste this block right before </body> (after Part 3)
+
+const SURGERY_RATE_LIST = [
+  { code: "SUR-01", name: "Laparoscopic Cholecystectomy (Gallbladder)", dept: "General Surgery", sehatRate: 45000, privateRate: 55000 },
+  { code: "SUR-02", name: "Open Appendectomy", dept: "General Surgery", sehatRate: 28000, privateRate: 35000 },
+  { code: "SUR-03", name: "Laparoscopic Appendectomy", dept: "General Surgery", sehatRate: 42000, privateRate: 50000 },
+  { code: "SUR-04", name: "Inguinal Hernia Repair (Mesh Herioplasty)", dept: "General Surgery", sehatRate: 32000, privateRate: 40000 },
+  { code: "SUR-05", name: "Para-Umbilical / Incisional Hernia Repair", dept: "General Surgery", sehatRate: 38000, privateRate: 48000 },
+  { code: "SUR-06", name: "Hemorrhoidectomy / Fistulectomy", dept: "General Surgery", sehatRate: 25000, privateRate: 32000 },
+  { code: "SUR-07", name: "Thyroidectomy (Subtotal / Total)", dept: "General Surgery", sehatRate: 55000, privateRate: 70000 },
+  { code: "GYN-01", name: "Normal Vaginal Delivery (NVD)", dept: "Gynae & Obs", sehatRate: 18000, privateRate: 22000 },
+  { code: "GYN-02", name: "Lower Segment Caesarean Section (C-Section)", dept: "Gynae & Obs", sehatRate: 35000, privateRate: 45000 },
+  { code: "GYN-03", name: "Total Abdominal Hysterectomy (TAH)", dept: "Gynae & Obs", sehatRate: 48000, privateRate: 60000 },
+  { code: "GYN-04", name: "Dilatation & Curettage (D&C / Evacuation)", dept: "Gynae & Obs", sehatRate: 15000, privateRate: 18000 },
+  { code: "GYN-05", name: "Ovarian Cystectomy / Laparotomy", dept: "Gynae & Obs", sehatRate: 42000, privateRate: 52000 },
+  { code: "ORT-01", name: "ORIF Femur / Tibia (Interlocking Nail / Plate)", dept: "Orthopaedic", sehatRate: 65000, privateRate: 80000 },
+  { code: "ORT-02", name: "ORIF Radius / Ulna / Humerus Fracture", dept: "Orthopaedic", sehatRate: 45000, privateRate: 55000 },
+  { code: "ORT-03", name: "Dynamic Hip Screw (DHS) / Bipolar Hemiarthroplasty", dept: "Orthopaedic", sehatRate: 75000, privateRate: 95000 },
+  { code: "ORT-04", name: "Closed Reduction & POP Cast Application", dept: "Orthopaedic", sehatRate: 12000, privateRate: 15000 },
+  { code: "URO-01", name: "TURP (Prostate Surgery)", dept: "Urology", sehatRate: 50000, privateRate: 65000 },
+  { code: "URO-02", name: "URS + Lithotripsy (Ureteric Stone)", dept: "Urology", sehatRate: 40000, privateRate: 50000 },
+  { code: "URO-03", name: "PCNL (Kidney Stone Surgery)", dept: "Urology", sehatRate: 65000, privateRate: 80000 },
+  { code: "ENT-01", name: "Tonsillectomy & Adenoidectomy", dept: "ENT", sehatRate: 26000, privateRate: 32000 },
+  { code: "ENT-02", name: "Septoplasty / FESS Sinus Surgery", dept: "ENT", sehatRate: 35000, privateRate: 45000 },
+  { code: "EYE-01", name: "Phacoemulsification with Foldable IOL (Cataract)", dept: "Ophthalmology", sehatRate: 25000, privateRate: 32000 },
+  { code: "NEU-01", name: "Lumbar Discectomy / Laminectomy", dept: "Neurosurgery", sehatRate: 70000, privateRate: 90000 },
+  { code: "ICU-01", name: "ICU Ventilator & Critical Care (Per Day Package)", dept: "ICU / Critical Care", sehatRate: 22000, privateRate: 28000 }
+];
+
+// Inject Surgery Package Selector inside IPD Admission Form
+function injectSurgeryPackageSelector() {
+  const ipdProcInput = document.getElementById("ipdProcedure");
+  if (!ipdProcInput || document.getElementById("ipdPackageSelect")) return;
+
+  const wrapper = document.createElement("div");
+  wrapper.className = "form-group";
+  wrapper.innerHTML = `
+    <label>Quick Select Surgery / Sehat Card Package</label>
+    <select id="ipdPackageSelect" class="form-control" onchange="applySelectedSurgeryPackage()">
+      <option value="">-- Custom Procedure (Enter Manually) --</option>
+      ${SURGERY_RATE_LIST.map((s, idx) =>
+        `<option value="${idx}">[${s.code}] ${s.name} — Sehat: Rs.${s.sehatRate.toLocaleString()} | Pvt: Rs.${s.privateRate.toLocaleString()}</option>`
+      ).join("")}
+    </select>
+  `;
+  ipdProcInput.parentNode.parentNode.insertBefore(wrapper, ipdProcInput.parentNode);
+
+  const catSelect = document.getElementById("ipdCategory");
+  if (catSelect) {
+    catSelect.addEventListener("change", applySelectedSurgeryPackage);
+  }
+}
+
+function applySelectedSurgeryPackage() {
+  const sel = document.getElementById("ipdPackageSelect");
+  if (!sel || sel.value === "") return;
+  const pkg = SURGERY_RATE_LIST[Number(sel.value)];
+  if (!pkg) return;
+
+  const cat = document.getElementById("ipdCategory")?.value || "Sehat Card";
+  document.getElementById("ipdProcedure").value = `${pkg.name} (${pkg.code})`;
+  const deptEl = document.getElementById("ipdDept");
+  if (deptEl) {
+    for (let opt of deptEl.options) {
+      if (opt.value === pkg.dept) { deptEl.value = pkg.dept; break; }
+    }
+  }
+  const feeEl = document.getElementById("ipdFee");
+  if (feeEl) {
+    feeEl.value = (cat === "Sehat Card") ? pkg.sehatRate : pkg.privateRate;
+  }
+}
+
+// Print Official Hospital Employee / Consultant Barcode ID Card
+function printStaffBarcodeIdCard(userId) {
+  const user = (appState.users || []).find(u => u.id === userId);
+  if (!user) return;
+  const empCode = "DHT-" + String(user.id).slice(-5).toUpperCase();
+  const barcodeSvg = (typeof makeSvgBarcode === "function")
+    ? makeSvgBarcode(empCode)
+    : `<div style="font-family:monospace; font-weight:bold;">||| ${empCode} |||</div>`;
+
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+  area.innerHTML = `
+    <div style="display:flex; gap:24px; justify-content:center; padding:30px; font-family:'Segoe UI', Arial, sans-serif;">
+      <!-- FRONT SIDE OF ID CARD -->
+      <div style="width:240px; height:370px; border:2px solid #0a192f; border-radius:14px; overflow:hidden; background:#ffffff; box-shadow:0 4px 12px rgba(0,0,0,0.12); display:flex; flex-direction:column; justify-content:space-between;">
+        <div style="background:linear-gradient(135deg, #0a192f, #0d9488); color:#fff; padding:14px 10px; text-align:center;">
+          <div style="font-size:13px; font-weight:800; letter-spacing:0.5px;">DOCTORS HOSPITAL</div>
+          <div style="font-size:10px; color:#5eead4; font-weight:600;">TIMERGARA • DIR LOWER</div>
+        </div>
+        <div style="text-align:center; padding:14px 12px;">
+          <div style="width:74px; height:74px; border-radius:50%; background:#f1f5f9; border:3px solid #0d9488; margin:0 auto 10px; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:22px; color:#0a192f;">
+            ${user.name.slice(0,2).toUpperCase()}
+          </div>
+          <div style="font-size:15px; font-weight:800; color:#0a192f; margin-bottom:3px;">${user.name}</div>
+          <div style="display:inline-block; background:#ccfbf1; color:#0f766e; font-size:11px; font-weight:700; padding:3px 10px; border-radius:99px; margin-bottom:8px;">
+            ${user.role.toUpperCase()}
+          </div>
+          <div style="font-size:11px; color:#475569;">Employee ID: <b>${empCode}</b></div>
+          <div style="margin-top:10px; display:flex; justify-content:center;">${barcodeSvg}</div>
+        </div>
+        <div style="background:#0a192f; color:#e2e8f0; font-size:9px; text-align:center; padding:7px;">
+          AUTHORIZED HOSPITAL IDENTITY CARD
+        </div>
+      </div>
+
+      <!-- BACK SIDE OF ID CARD -->
+      <div style="width:240px; height:370px; border:2px solid #0a192f; border-radius:14px; overflow:hidden; background:#f8fafc; display:flex; flex-direction:column; justify-content:space-between; padding:16px; font-size:11px; color:#1e293b;">
+        <div>
+          <h4 style="margin:0 0 8px 0; color:#0a192f; border-bottom:1.5px solid #0d9488; padding-bottom:5px;">TERMS &amp; SECURITY</h4>
+          <p style="margin:0 0 8px 0; line-height:1.45;">1. This card is the property of <b>Doctors Hospital Timergara</b> and must be displayed while on duty.</p>
+          <p style="margin:0 0 8px 0; line-height:1.45;">2. System access is strictly monitored under Owner Security Policy.</p>
+          <p style="margin:0; line-height:1.45;">3. If found, please return to Admin Office, Doctors Hospital Timergara.</p>
+        </div>
+        <div style="border-top:1px dashed #94a3b8; padding-top:10px; text-align:center;">
+          <div style="font-weight:800; color:#0a192f; margin-top:18px;">Dr. Raham</div>
+          <div style="font-size:10px; color:#0f766e;">Medical Director / Owner</div>
+        </div>
+      </div>
+    </div>
+  `;
+  window.print();
+  area.style.display = "none";
+}
+
+// Enhance Owner Access Control Panel to show "Print ID Card" button for every user
+const _origRenderStaffAccountsList = window.renderStaffAccountsList;
+window.renderStaffAccountsList = function () {
+  if (typeof _origRenderStaffAccountsList === "function") _origRenderStaffAccountsList();
+  const container = document.getElementById("staffAccountsList");
+  if (!container) return;
+
+  const cards = container.children;
+  (appState.users || []).forEach((u, idx) => {
+    const card = cards[idx];
+    if (card && !card.querySelector(".btn-print-id")) {
+      const topRow = card.querySelector("div");
+      if (topRow) {
+        const idBtn = document.createElement("button");
+        idBtn.className = "btn btn-navy btn-sm btn-print-id";
+        idBtn.style.marginRight = "6px";
+        idBtn.textContent = "Print Barcode ID Card";
+        idBtn.onclick = () => printStaffBarcodeIdCard(u.id);
+        topRow.appendChild(idBtn);
+      }
+    }
+  });
+};
+
+window.addEventListener("DOMContentLoaded", () => {
+  injectSurgeryPackageSelector();
+  if (typeof renderStaffAccountsList === "function") renderStaffAccountsList();
+});
+</script>
+</body>
+</html>
 </body>
 </html>
