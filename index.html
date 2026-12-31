@@ -10214,8 +10214,1170 @@ window.addEventListener("DOMContentLoaded", () => {
   initMultiBranchAndSystemHealth();
 });
 </script>
+  <script>
+// ==================== PART 51: EXECUTIVE TODAY / MONTHLY / YEARLY ANALYTICS & BARCODE MASTER VERIFICATION ====================
+// Paste this block right before </body> (delete any </body></html> right above it so only the final closing tags remain)
+
+function initTodayMonthlyYearlyMasterAnalytics() {
+  injectTodayMonthlyYearlyPanel();
+  renderTodayMonthlyYearlyDashboard();
+}
+
+function injectTodayMonthlyYearlyPanel() {
+  const dashView = document.getElementById("view-dashboard");
+  if (!dashView || document.getElementById("masterPeriodAnalyticsPanel")) return;
+
+  const panel = document.createElement("div");
+  panel.id = "masterPeriodAnalyticsPanel";
+  panel.className = "panel";
+  panel.innerHTML = `
+    <div class="panel-header">
+      <h3>Executive Financial Command — Today vs. Monthly vs. Yearly (Sehat Card, Private, OT, OTA, Anesthesia &amp; Expenses)</h3>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn btn-teal btn-sm" id="btnPeriodToday" onclick="setAnalyticsPeriodFilter('today')">TODAY</button>
+        <button class="btn btn-outline btn-sm" id="btnPeriodMonth" onclick="setAnalyticsPeriodFilter('month')">THIS MONTH</button>
+        <button class="btn btn-outline btn-sm" id="btnPeriodYear" onclick="setAnalyticsPeriodFilter('year')">THIS YEAR</button>
+        <button class="btn btn-outline btn-sm" id="btnPeriodAll" onclick="setAnalyticsPeriodFilter('all')">ALL TIME</button>
+      </div>
+    </div>
+
+    <div id="periodSummaryKpiGrid" class="kpi-grid" style="margin-bottom:14px;"></div>
+
+    <div style="background:#0a192f; color:#fff; border-radius:10px; padding:12px 16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <div>
+        <div style="font-size:11px; color:#5eead4; font-weight:800;">MASTER BARCODE &amp; MR# INSTANT VERIFICATION SCANNER</div>
+        <div style="font-size:12.5px; color:#cbd5e1;">Scan or enter any Patient MR#, Lab Barcode, OT/OTA Bill ID, or Receipt Barcode to verify authenticity:</div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <input id="masterBarcodeSearchInp" class="form-control" style="width:220px; background:#fff; color:#0a192f;" placeholder="Scan Barcode / MR# / Lab ID...">
+        <button class="btn btn-teal btn-sm" onclick="verifyMasterBarcodeRecord()">Verify Barcode</button>
+        <button class="btn btn-outline btn-sm" style="background:#fff; color:#0a192f;" onclick="printMasterPeriodFinancialReport()">Print Period Statement (A4)</button>
+      </div>
+    </div>
+    <div id="masterBarcodeVerifyResult" style="margin-top:10px;"></div>
+  `;
+  dashView.insertBefore(panel, dashView.firstChild);
+}
+
+let activeAnalyticsPeriod = "today";
+
+function setAnalyticsPeriodFilter(period) {
+  activeAnalyticsPeriod = period;
+  ["today", "month", "year", "all"].forEach(p => {
+    const btn = document.getElementById("btnPeriod" + p.charAt(0).toUpperCase() + p.slice(1));
+    if (btn) btn.className = (p === period) ? "btn btn-teal btn-sm" : "btn btn-outline btn-sm";
+  });
+  renderTodayMonthlyYearlyDashboard();
+}
+
+function parsePakDateLoose(dateStr) {
+  if (!dateStr) return new Date();
+  const clean = String(dateStr).split(" ")[0].trim();
+  const parts = clean.split(/[\/\-]/);
+  if (parts.length === 3) {
+    let d = parseInt(parts[0], 10), m = parseInt(parts[1], 10) - 1, y = parseInt(parts[2], 10);
+    if (parts[0].length === 4) { y = parseInt(parts[0], 10); m = parseInt(parts[1], 10) - 1; d = parseInt(parts[2], 10); }
+    const dt = new Date(y, m, d);
+    if (!isNaN(dt.getTime())) return dt;
+  }
+  const fallback = new Date(dateStr);
+  return isNaN(fallback.getTime()) ? new Date() : fallback;
+}
+
+function isDateInSelectedPeriod(dateStr, period) {
+  if (period === "all") return true;
+  const dt = parsePakDateLoose(dateStr);
+  const now = new Date();
+  if (period === "today") {
+    return dt.getDate() === now.getDate() && dt.getMonth() === now.getMonth() && dt.getFullYear() === now.getFullYear();
+  }
+  if (period === "month") {
+    return dt.getMonth() === now.getMonth() && dt.getFullYear() === now.getFullYear();
+  }
+  if (period === "year") {
+    return dt.getFullYear() === now.getFullYear();
+  }
+  return true;
+}
+
+function computePeriodFinancialMetrics(period) {
+  const patients = (appState.patients || []).filter(p => isDateInSelectedPeriod(p.date, period));
+  const expenses = (appState.expenses || []).filter(e => isDateInSelectedPeriod(e.date, period));
+  const surgicalBills = (appState.surgicalOtaBills || []).filter(b => isDateInSelectedPeriod(b.date, period));
+
+  let privateTotal = 0, sehatTotal = 0, otTotal = 0, otaTotal = 0, anesthTotal = 0;
+
+  patients.forEach(p => {
+    const fee = Number(p.fee || 0);
+    const t = (p.type || "").toLowerCase();
+    if (t.includes("sehat") || t.includes("panel") || t.includes("corporate")) sehatTotal += fee;
+    else privateTotal += fee;
+  });
+
+  surgicalBills.forEach(b => {
+    otTotal += Number(b.otCharge || 0);
+    otaTotal += Number(b.otaCharge || 0);
+    anesthTotal += Number(b.anesthCharge || 0);
+  });
+
+  const expTotal = expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+  const grossRev = privateTotal + sehatTotal;
+  const netSurplus = grossRev - expTotal;
+
+  return { patientsCount: patients.length, privateTotal, sehatTotal, otTotal, otaTotal, anesthTotal, expTotal, grossRev, netSurplus };
+}
+
+function renderTodayMonthlyYearlyDashboard() {
+  const grid = document.getElementById("periodSummaryKpiGrid");
+  if (!grid) return;
+  const m = computePeriodFinancialMetrics(activeAnalyticsPeriod);
+  const labelTag = activeAnalyticsPeriod.toUpperCase();
+
+  grid.innerHTML = `
+    <div class="kpi-card" style="border-left:5px solid #0d9488;"><div class="kpi-label">${labelTag} Gross Revenue (${m.patientsCount} Cases)</div><div class="kpi-val" style="color:#0f766e;">Rs. ${m.grossRev.toLocaleString()}</div></div>
+    <div class="kpi-card" style="border-left:5px solid #16a34a;"><div class="kpi-label">${labelTag} Private Cash Billing</div><div class="kpi-val" style="color:#15803d;">Rs. ${m.privateTotal.toLocaleString()}</div></div>
+    <div class="kpi-card" style="border-left:5px solid #0284c7;"><div class="kpi-label">${labelTag} Sehat Card / Panel Billing</div><div class="kpi-val" style="color:#0369a1;">Rs. ${m.sehatTotal.toLocaleString()}</div></div>
+    <div class="kpi-card" style="border-left:5px solid #7c3aed;"><div class="kpi-label">${labelTag} OT Charges Total</div><div class="kpi-val" style="color:#6d28d9;">Rs. ${m.otTotal.toLocaleString()}</div></div>
+    <div class="kpi-card" style="border-left:5px solid #db2777;"><div class="kpi-label">${labelTag} OTA &amp; Anesthesia Charges</div><div class="kpi-val" style="color:#be185d;">Rs. ${(m.otaTotal + m.anesthTotal).toLocaleString()}</div></div>
+    <div class="kpi-card" style="border-left:5px solid #dc2626;"><div class="kpi-label">${labelTag} Total Hospital Expenses</div><div class="kpi-val" style="color:#b91c1c;">Rs. ${m.expTotal.toLocaleString()}</div></div>
+    <div class="kpi-card" style="border-left:5px solid #0a192f; background:#f8fafc;"><div class="kpi-label">${labelTag} Net Surplus (Rev - Exp)</div><div class="kpi-val" style="color:#0a192f;">Rs. ${m.netSurplus.toLocaleString()}</div></div>
+  `;
+}
+
+function verifyMasterBarcodeRecord() {
+  const q = (document.getElementById("masterBarcodeSearchInp").value || "").trim().toLowerCase();
+  const box = document.getElementById("masterBarcodeVerifyResult");
+  if (!q || !box) return;
+
+  const pat = (appState.patients || []).find(p => String(p.mr || "").toLowerCase().includes(q) || String(p.name || "").toLowerCase().includes(q));
+  const lab = (appState.onlineLabReports || []).find(l => String(l.barcodeId || "").toLowerCase().includes(q) || String(l.patName || "").toLowerCase().includes(q));
+  const surg = (appState.surgicalOtaBills || []).find(s => String(s.id || "").toLowerCase().includes(q) || String(s.patName || "").toLowerCase().includes(q));
+
+  if (!pat && !lab && !surg) {
+    box.innerHTML = `<div style="background:#fef2f2; border:1px solid #dc2626; color:#991b1b; padding:10px 14px; border-radius:8px; font-weight:700;">No verified hospital record found matching Barcode/ID: "${q}"</div>`;
+    return;
+  }
+
+  let html = `<div style="background:#f0fdf4; border:2px solid #16a34a; padding:12px 16px; border-radius:8px; font-size:13px;">
+    <div style="font-weight:900; color:#166534; margin-bottom:6px;">✓ VERIFIED GENUINE HOSPITAL RECORD — DOCTORS HOSPITAL TIMERGARA</div>`;
+  if (pat) html += `<div>• <b>Patient Registry:</b> ${pat.mr} — <b>${pat.name}</b> | Dept: ${pat.dept} | Consultant: ${pat.doctor} | Billing: <b>${pat.type} (Rs. ${Number(pat.fee).toLocaleString()})</b> | Date: ${pat.date}</div>`;
+  if (surg) html += `<div>• <b>Surgical / OT / OTA / Anesthesia Bill:</b> ${surg.id} — <b>${surg.patName}</b> | Procedure: ${surg.procedure} | Total: <b>Rs. ${Number(surg.grandTotal).toLocaleString()}</b> (${surg.billingType})</div>`;
+  if (lab) html += `<div>• <b>Verified Online Lab Report:</b> ${lab.barcodeId} — <b>${lab.patName}</b> | Test: ${lab.testName} | Status: <b>${lab.status}</b></div>`;
+  html += `</div>`;
+  box.innerHTML = html;
+}
+
+function printMasterPeriodFinancialReport() {
+  const todayM = computePeriodFinancialMetrics("today");
+  const monthM = computePeriodFinancialMetrics("month");
+  const yearM = computePeriodFinancialMetrics("year");
+  const barcode = (typeof makeSvgBarcode === "function") ? makeSvgBarcode("FIN-" + Date.now().toString().slice(-6)) : "";
+
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+  area.innerHTML = `
+    <div style="max-width:780px; margin:auto; border:2px solid #0a192f; padding:24px; font-family:'Segoe UI', Arial, sans-serif;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #0d9488; padding-bottom:10px;">
+        <div>
+          <h2 style="margin:0; color:#0a192f;">DOCTORS HOSPITAL TIMERGARA</h2>
+          <div style="font-size:12px; color:#0f766e; font-weight:800;">EXECUTIVE TODAY, MONTHLY &amp; YEARLY FINANCIAL AUDIT STATEMENT • ${new Date().toLocaleDateString("en-PK")}</div>
+        </div>
+        <div>${barcode}</div>
+      </div>
+      <table style="width:100%; border-collapse:collapse; margin-top:16px; font-size:13px;">
+        <thead><tr style="background:#0a192f; color:#fff;">
+          <th style="padding:8px; text-align:left;">Revenue / Expense Head</th>
+          <th style="padding:8px; text-align:right;">TODAY (Rs.)</th>
+          <th style="padding:8px; text-align:right;">THIS MONTH (Rs.)</th>
+          <th style="padding:8px; text-align:right;">THIS YEAR (Rs.)</th>
+        </tr></thead>
+        <tbody>
+          <tr><td style="border:1px solid #cbd5e1; padding:8px;"><b>Private Cash Billing</b></td>
+              <td style="border:1px solid #cbd5e1; padding:8px; text-align:right;">${todayM.privateTotal.toLocaleString()}</td>
+              <td style="border:1px solid #cbd5e1; padding:8px; text-align:right;">${monthM.privateTotal.toLocaleString()}</td>
+              <td style="border:1px solid #cbd5e1; padding:8px; text-align:right;">${yearM.privateTotal.toLocaleString()}</td></tr>
+          <tr><td style="border:1px solid #cbd5e1; padding:8px;"><b>Sehat Card Plus &amp; Corporate Panel</b></td>
+              <td style="border:1px solid #cbd5e1; padding:8px; text-align:right;">${todayM.sehatTotal.toLocaleString()}</td>
+              <td style="border:1px solid #cbd5e1; padding:8px; text-align:right;">${monthM.sehatTotal.toLocaleString()}</td>
+              <td style="border:1px solid #cbd5e1; padding:8px; text-align:right;">${yearM.sehatTotal.toLocaleString()}</td></tr>
+          <tr><td style="border:1px solid #cbd5e1; padding:8px;"><b>Operation Theater (OT) Charges</b></td>
+              <td style="border:1px solid #cbd5e1; padding:8px; text-align:right;">${todayM.otTotal.toLocaleString()}</td>
+              <td style="border:1px solid #cbd5e1; padding:8px; text-align:right;">${monthM.otTotal.toLocaleString()}</td>
+              <td style="border:1px solid #cbd5e1; padding:8px; text-align:right;">${yearM.otTotal.toLocaleString()}</td></tr>
+          <tr><td style="border:1px solid #cbd5e1; padding:8px;"><b>OTA (OT Assistant) Charges</b></td>
+              <td style="border:1px solid #cbd5e1; padding:8px; text-align:right;">${todayM.otaTotal.toLocaleString()}</td>
+              <td style="border:1px solid #cbd5e1; padding:8px; text-align:right;">${monthM.otaTotal.toLocaleString()}</td>
+              <td style="border:1px solid #cbd5e1; padding:8px; text-align:right;">${yearM.otaTotal.toLocaleString()}</td></tr>
+          <tr><td style="border:1px solid #cbd5e1; padding:8px;"><b>Anesthesia &amp; Gas Charges</b></td>
+              <td style="border:1px solid #cbd5e1; padding:8px; text-align:right;">${todayM.anesthTotal.toLocaleString()}</td>
+              <td style="border:1px solid #cbd5e1; padding:8px; text-align:right;">${monthM.anesthTotal.toLocaleString()}</td>
+              <td style="border:1px solid #cbd5e1; padding:8px; text-align:right;">${yearM.anesthTotal.toLocaleString()}</td></tr>
+          <tr style="background:#fef2f2;"><td style="border:1px solid #cbd5e1; padding:8px; color:#b91c1c;"><b>Less: Total Operating Expenses</b></td>
+              <td style="border:1px solid #cbd5e1; padding:8px; text-align:right; color:#b91c1c;">- ${todayM.expTotal.toLocaleString()}</td>
+              <td style="border:1px solid #cbd5e1; padding:8px; text-align:right; color:#b91c1c;">- ${monthM.expTotal.toLocaleString()}</td>
+              <td style="border:1px solid #cbd5e1; padding:8px; text-align:right; color:#b91c1c;">- ${yearM.expTotal.toLocaleString()}</td></tr>
+          <tr style="background:#f0fdf4; font-size:14px;"><td style="border:1px solid #0a192f; padding:9px;"><b>NET HOSPITAL SURPLUS</b></td>
+              <td style="border:1px solid #0a192f; padding:9px; text-align:right;"><b>Rs. ${todayM.netSurplus.toLocaleString()}</b></td>
+              <td style="border:1px solid #0a192f; padding:9px; text-align:right;"><b>Rs. ${monthM.netSurplus.toLocaleString()}</b></td>
+              <td style="border:1px solid #0a192f; padding:9px; text-align:right;"><b>Rs. ${yearM.netSurplus.toLocaleString()}</b></td></tr>
+        </tbody>
+      </table>
+      <div style="text-align:right; margin-top:45px; font-size:12px; font-weight:800;">
+        Owner &amp; Chief Executive Signature (Dr. Raham)
+      </div>
+    </div>
+  `;
+  window.print();
+  area.style.display = "none";
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  initTodayMonthlyYearlyMasterAnalytics();
+});
+</script>
+  <script>
+// ==================== PART 52: IPD ADMISSION ITEMIZED SURGICAL BILLING (SEHAT CARD vs PRIVATE, OT, OTA & ANESTHESIA CHARGES) ====================
+// Paste this block right before </body> (delete any </body></html> right above it so only the final closing tags remain)
+
+function initItemizedSurgicalOtaBilling() {
+  if (!appState.surgicalOtaBills || !Array.isArray(appState.surgicalOtaBills)) {
+    appState.surgicalOtaBills = [];
+  }
+  injectSurgicalOtaBillingPanel();
+  renderSurgicalOtaBillsTable();
+}
+
+function injectSurgicalOtaBillingPanel() {
+  const ipdView = document.getElementById("view-ipd");
+  if (!ipdView || document.getElementById("itemizedSurgicalOtaPanel")) return;
+
+  const panel = document.createElement("div");
+  panel.id = "itemizedSurgicalOtaPanel";
+  panel.className = "panel";
+  panel.innerHTML = `
+    <div class="panel-header">
+      <h3>IPD Itemized Surgical Billing — Sehat Card vs. Private (OT Charges, OTA Charges, Anesthesia &amp; Surgeon Fee)</h3>
+      <span class="badge badge-sehat">Barcode Surgical Invoice + Auto Today/Month/Year Sync</span>
+    </div>
+
+    <div class="form-grid" style="margin-bottom:12px;">
+      <div class="form-group"><label>Patient Full Name &amp; MR# *</label><input id="srgPatName" class="form-control" placeholder="e.g. MR-1088 • Bakht Zada"></div>
+      <div class="form-group"><label>CNIC / Sehat Card # &amp; Mobile</label><input id="srgCnicPhone" class="form-control" placeholder="e.g. 15302-XXXXXXX-1 • 0300-XXXXXXX"></div>
+      <div class="form-group"><label>Billing Category *</label>
+        <select id="srgBillingType" class="form-control" onchange="recalcSurgicalOtaTotal()">
+          <option value="Sehat Card Plus (Cashless)">Sehat Card Plus (100% Government Panel)</option>
+          <option value="Private Cash / Self-Pay">Private Cash / Self-Pay Patient</option>
+          <option value="Hybrid (Sehat Card + Private Upgrade)">Hybrid (Sehat Card + Private Room/Implant Difference)</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Surgical Procedure / Operation *</label><input id="srgProcedure" class="form-control" placeholder="e.g. Laparoscopic Cholecystectomy / LSCS / ORIF"></div>
+      <div class="form-group"><label>Operating Surgeon &amp; Anesthetist *</label><input id="srgDoctors" class="form-control" placeholder="e.g. Dr. Kamran (Surgeon) + Dr. Tariq (Anesthetist)"></div>
+      <div class="form-group"><label>Surgeon Consultation / Surgery Fee (Rs.)</label><input type="number" id="srgSurgeonFee" class="form-control" value="18000" oninput="recalcSurgicalOtaTotal()"></div>
+      <div class="form-group"><label>OT Charges (Operation Theater Room &amp; Equipment Rs.)</label><input type="number" id="srgOtCharge" class="form-control" value="12000" oninput="recalcSurgicalOtaTotal()"></div>
+      <div class="form-group"><label>OTA Charges (OT Assistant &amp; Scrub Staff Rs.)</label><input type="number" id="srgOtaCharge" class="form-control" value="4000" oninput="recalcSurgicalOtaTotal()"></div>
+      <div class="form-group"><label>Anesthesia Charges (Anesthetist + Spinal/GA Drugs Rs.)</label><input type="number" id="srgAnesthCharge" class="form-control" value="8000" oninput="recalcSurgicalOtaTotal()"></div>
+      <div class="form-group"><label>Room / ICU Bed &amp; Nursing Charges (Rs.)</label><input type="number" id="srgRoomCharge" class="form-control" value="6000" oninput="recalcSurgicalOtaTotal()"></div>
+      <div class="form-group"><label>Surgical Disposables / Mesh / Implants (Rs.)</label><input type="number" id="srgImplantCharge" class="form-control" value="5000" oninput="recalcSurgicalOtaTotal()"></div>
+      <div class="form-group"><label>Grand Total Surgical Bill (Auto-Calculated)</label>
+        <input id="srgGrandTotalDisplay" class="form-control" readonly style="background:#f0fdf4; color:#065f46; font-weight:900; font-size:15px;" value="Rs. 53,000">
+      </div>
+    </div>
+
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+      <button class="btn btn-navy" onclick="saveAndPrintSurgicalOtaBill()">+ Generate Barcode Surgical Bill &amp; Sync Ledger</button>
+      <button class="btn btn-teal" onclick="printAllOtaAnesthesiaSummary()">Print OT / OTA / Anesthesia Master Register (A4)</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Bill Barcode ID</th><th>Date</th><th>Patient &amp; Procedure</th><th>Category</th><th>OT</th><th>OTA</th><th>Anesthesia</th><th>Grand Total</th><th>Print</th></tr>
+        </thead>
+        <tbody id="surgicalOtaBillsTableBody"></tbody>
+      </table>
+    </div>
+  `;
+  ipdView.insertBefore(panel, ipdView.firstChild);
+  recalcSurgicalOtaTotal();
+}
+
+function recalcSurgicalOtaTotal() {
+  const s = Number(document.getElementById("srgSurgeonFee")?.value || 0);
+  const ot = Number(document.getElementById("srgOtCharge")?.value || 0);
+  const ota = Number(document.getElementById("srgOtaCharge")?.value || 0);
+  const an = Number(document.getElementById("srgAnesthCharge")?.value || 0);
+  const rm = Number(document.getElementById("srgRoomCharge")?.value || 0);
+  const imp = Number(document.getElementById("srgImplantCharge")?.value || 0);
+  const total = s + ot + ota + an + rm + imp;
+  const disp = document.getElementById("srgGrandTotalDisplay");
+  if (disp) disp.value = "Rs. " + total.toLocaleString();
+  return total;
+}
+
+function saveAndPrintSurgicalOtaBill() {
+  const patName = document.getElementById("srgPatName").value.trim();
+  const procedure = document.getElementById("srgProcedure").value.trim();
+  if (!patName || !procedure) { alert("Please enter Patient Name/MR# and Surgical Procedure."); return; }
+
+  const surgeonFee = Number(document.getElementById("srgSurgeonFee").value) || 0;
+  const otCharge = Number(document.getElementById("srgOtCharge").value) || 0;
+  const otaCharge = Number(document.getElementById("srgOtaCharge").value) || 0;
+  const anesthCharge = Number(document.getElementById("srgAnesthCharge").value) || 0;
+  const roomCharge = Number(document.getElementById("srgRoomCharge").value) || 0;
+  const implantCharge = Number(document.getElementById("srgImplantCharge").value) || 0;
+  const grandTotal = surgeonFee + otCharge + otaCharge + anesthCharge + roomCharge + implantCharge;
+  const billingType = document.getElementById("srgBillingType").value;
+  const doctors = document.getElementById("srgDoctors").value.trim() || "Surgical & Anesthesia Team";
+
+  const bill = {
+    id: "OTB-" + Date.now().toString().slice(-6),
+    date: new Date().toLocaleDateString("en-PK"),
+    patName,
+    cnicPhone: document.getElementById("srgCnicPhone").value.trim() || "-",
+    billingType,
+    procedure,
+    doctors,
+    surgeonFee,
+    otCharge,
+    otaCharge,
+    anesthCharge,
+    roomCharge,
+    implantCharge,
+    grandTotal
+  };
+
+  appState.surgicalOtaBills.unshift(bill);
+
+  if (Array.isArray(appState.patients)) {
+    appState.patients.unshift({
+      id: Date.now(),
+      mr: bill.id,
+      date: bill.date,
+      name: patName,
+      age: "IPD",
+      phone: bill.cnicPhone,
+      cnic: bill.cnicPhone,
+      dept: "Surgery / OT / Anesthesia",
+      doctor: doctors,
+      type: billingType,
+      fee: grandTotal,
+      notes: `${procedure} [OT:${otCharge} | OTA:${otaCharge} | Anesth:${anesthCharge}]`
+    });
+  }
+
+  if (typeof logSecurityEvent === "function") logSecurityEvent("SURGICAL_OTA_BILL", `${bill.id} Rs.${grandTotal} (${billingType}) for ${patName}`);
+  saveState();
+  if (typeof renderAll === "function") renderAll();
+  if (typeof renderTodayMonthlyYearlyDashboard === "function") renderTodayMonthlyYearlyDashboard();
+  renderSurgicalOtaBillsTable();
+  document.getElementById("srgPatName").value = "";
+  printSurgicalOtaInvoiceById(bill.id);
+}
+
+function printSurgicalOtaInvoiceById(billId) {
+  const b = (appState.surgicalOtaBills || []).find(x => x.id === billId);
+  if (!b) return;
+  const barcode = (typeof makeSvgBarcode === "function") ? makeSvgBarcode(b.id) : "";
+
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+  area.innerHTML = `
+    <div style="max-width:760px; margin:auto; border:2px solid #0a192f; padding:24px; font-family:'Segoe UI', Arial, sans-serif;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #0d9488; padding-bottom:10px;">
+        <div>
+          <h2 style="margin:0; color:#0a192f;">DOCTORS HOSPITAL TIMERGARA</h2>
+          <div style="font-size:12px; color:#0f766e; font-weight:800;">ITEMIZED INPATIENT SURGICAL, OT, OTA &amp; ANESTHESIA BILLING INVOICE</div>
+        </div>
+        <div style="text-align:right;">${barcode}</div>
+      </div>
+
+      <table style="width:100%; border-collapse:collapse; margin-top:12px; font-size:13px;">
+        <tr><td style="border:1px solid #cbd5e1; padding:7px;"><b>Invoice Barcode ID:</b> ${b.id}</td>
+            <td style="border:1px solid #cbd5e1; padding:7px;"><b>Date:</b> ${b.date}</td></tr>
+        <tr><td style="border:1px solid #cbd5e1; padding:7px;"><b>Patient Name &amp; MR#:</b> <b>${b.patName}</b></td>
+            <td style="border:1px solid #cbd5e1; padding:7px;"><b>CNIC / Card / Phone:</b> ${b.cnicPhone}</td></tr>
+        <tr><td style="border:1px solid #cbd5e1; padding:7px;"><b>Surgical Procedure:</b> <b>${b.procedure}</b></td>
+            <td style="border:1px solid #cbd5e1; padding:7px;"><b>Billing Mode:</b> <b>${b.billingType}</b></td></tr>
+        <tr><td colspan="2" style="border:1px solid #cbd5e1; padding:7px;"><b>Surgeon &amp; Anesthesia Team:</b> ${b.doctors}</td></tr>
+      </table>
+
+      <table style="width:100%; border-collapse:collapse; margin-top:14px; font-size:13px;">
+        <thead><tr style="background:#0a192f; color:#fff;">
+          <th style="padding:8px; text-align:left;">Sr #</th>
+          <th style="padding:8px; text-align:left;">Hospital Service / Charge Head</th>
+          <th style="padding:8px; text-align:right;">Amount (PKR)</th>
+        </tr></thead>
+        <tbody>
+          <tr><td style="border:1px solid #cbd5e1; padding:7px;">01</td><td style="border:1px solid #cbd5e1; padding:7px;"><b>Consultant Surgeon Fee</b></td><td style="border:1px solid #cbd5e1; padding:7px; text-align:right;">Rs. ${Number(b.surgeonFee).toLocaleString()}</td></tr>
+          <tr><td style="border:1px solid #cbd5e1; padding:7px;">02</td><td style="border:1px solid #cbd5e1; padding:7px;"><b>Operation Theater (OT) Charges</b> (Theater Room, Monitors, Cautery &amp; Sterilization)</td><td style="border:1px solid #cbd5e1; padding:7px; text-align:right;">Rs. ${Number(b.otCharge).toLocaleString()}</td></tr>
+          <tr><td style="border:1px solid #cbd5e1; padding:7px;">03</td><td style="border:1px solid #cbd5e1; padding:7px;"><b>OTA (Operation Theater Assistant) &amp; Scrub Team Charges</b></td><td style="border:1px solid #cbd5e1; padding:7px; text-align:right;">Rs. ${Number(b.otaCharge).toLocaleString()}</td></tr>
+          <tr><td style="border:1px solid #cbd5e1; padding:7px;">04</td><td style="border:1px solid #cbd5e1; padding:7px;"><b>Anesthesia Charges</b> (Consultant Anesthetist, Spinal/GA Gases &amp; Drugs)</td><td style="border:1px solid #cbd5e1; padding:7px; text-align:right;">Rs. ${Number(b.anesthCharge).toLocaleString()}</td></tr>
+          <tr><td style="border:1px solid #cbd5e1; padding:7px;">05</td><td style="border:1px solid #cbd5e1; padding:7px;"><b>Indoor Ward / Private Room / ICU Bed &amp; Nursing Charges</b></td><td style="border:1px solid #cbd5e1; padding:7px; text-align:right;">Rs. ${Number(b.roomCharge).toLocaleString()}</td></tr>
+          <tr><td style="border:1px solid #cbd5e1; padding:7px;">06</td><td style="border:1px solid #cbd5e1; padding:7px;"><b>Surgical Disposables, Sutures, Mesh / Orthopedic Implants</b></td><td style="border:1px solid #cbd5e1; padding:7px; text-align:right;">Rs. ${Number(b.implantCharge).toLocaleString()}</td></tr>
+          <tr style="background:#f0fdf4; font-size:15px;">
+            <td colspan="2" style="border:2px solid #0a192f; padding:9px; text-align:right;"><b>GRAND TOTAL SURGICAL BILL (${b.billingType}):</b></td>
+            <td style="border:2px solid #0a192f; padding:9px; text-align:right;"><b>Rs. ${Number(b.grandTotal).toLocaleString()}</b></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div style="display:flex; justify-content:space-between; margin-top:45px; font-size:12px; font-weight:700;">
+        <span>Billing / Sehat Card Desk</span>
+        <span>OT Incharge / OTA Verification</span>
+        <span>Medical Superintendent / Owner</span>
+      </div>
+    </div>
+  `;
+  window.print();
+  area.style.display = "none";
+}
+
+function renderSurgicalOtaBillsTable() {
+  const tbody = document.getElementById("surgicalOtaBillsTableBody");
+  if (!tbody) return;
+  const list = appState.surgicalOtaBills || [];
+  tbody.innerHTML = list.length === 0
+    ? '<tr><td colspan="9" style="color:var(--muted);">No itemized OT / OTA / Anesthesia bills created yet.</td></tr>'
+    : list.slice(0, 25).map(b => `
+      <tr>
+        <td><b>${b.id}</b></td>
+        <td><small>${b.date}</small></td>
+        <td><b>${b.patName}</b><br><small style="color:var(--muted);">${b.procedure}</small></td>
+        <td><span class="badge ${b.billingType.includes('Sehat') ? 'badge-sehat' : 'badge-er'}">${b.billingType.split(' ')[0]}</span></td>
+        <td>Rs. ${Number(b.otCharge).toLocaleString()}</td>
+        <td>Rs. ${Number(b.otaCharge).toLocaleString()}</td>
+        <td>Rs. ${Number(b.anesthCharge).toLocaleString()}</td>
+        <td><b>Rs. ${Number(b.grandTotal).toLocaleString()}</b></td>
+        <td><button class="btn btn-navy btn-sm" onclick="printSurgicalOtaInvoiceById('${b.id}')">Barcode Bill</button></td>
+      </tr>
+    `).join("");
+}
+
+function printAllOtaAnesthesiaSummary() {
+  const list = appState.surgicalOtaBills || [];
+  const barcode = (typeof makeSvgBarcode === "function") ? makeSvgBarcode("OTA-" + Date.now().toString().slice(-6)) : "";
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+  area.innerHTML = `
+    <div style="max-width:780px; margin:auto; border:2px solid #0a192f; padding:24px; font-family:'Segoe UI', Arial, sans-serif;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #0d9488; padding-bottom:10px;">
+        <div>
+          <h2 style="margin:0; color:#0a192f;">DOCTORS HOSPITAL TIMERGARA</h2>
+          <div style="font-size:12px; color:#0f766e; font-weight:800;">MASTER OT, OTA &amp; ANESTHESIA CHARGES REGISTER • ${new Date().toLocaleDateString("en-PK")}</div>
+        </div>
+        <div>${barcode}</div>
+      </div>
+      <table style="width:100%; border-collapse:collapse; margin-top:14px; font-size:12px;">
+        <thead><tr style="background:#0a192f; color:#fff;">
+          <th style="padding:6px;">Bill ID</th><th style="padding:6px;">Date</th><th style="padding:6px;">Patient &amp; Procedure</th><th style="padding:6px;">Mode</th><th style="padding:6px;">OT</th><th style="padding:6px;">OTA</th><th style="padding:6px;">Anesth</th><th style="padding:6px;">Total</th>
+        </tr></thead>
+        <tbody>
+          ${list.map(b => `<tr>
+            <td style="border:1px solid #cbd5e1; padding:6px;"><b>${b.id}</b></td>
+            <td style="border:1px solid #cbd5e1; padding:6px;">${b.date}</td>
+            <td style="border:1px solid #cbd5e1; padding:6px;"><b>${b.patName}</b> (${b.procedure})</td>
+            <td style="border:1px solid #cbd5e1; padding:6px;">${b.billingType}</td>
+            <td style="border:1px solid #cbd5e1; padding:6px;">Rs. ${Number(b.otCharge).toLocaleString()}</td>
+            <td style="border:1px solid #cbd5e1; padding:6px;">Rs. ${Number(b.otaCharge).toLocaleString()}</td>
+            <td style="border:1px solid #cbd5e1; padding:6px;">Rs. ${Number(b.anesthCharge).toLocaleString()}</td>
+            <td style="border:1px solid #cbd5e1; padding:6px;"><b>Rs. ${Number(b.grandTotal).toLocaleString()}</b></td>
+          </tr>`).join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
+  window.print();
+  area.style.display = "none";
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  initItemizedSurgicalOtaBilling();
+});
+</script>
+  <script>
+// ==================== PART 53: ONLINE LAB REPORT VERIFICATION PORTAL, BARCODE LAB SLIP & LOGIN SCREEN ONLINE LAB CHECK ====================
+// Paste this block right before </body> (delete any </body></html> right above it so only the final closing tags remain)
+
+function initOnlineLabPortalAndBarcodes() {
+  if (!appState.onlineLabReports || !Array.isArray(appState.onlineLabReports)) {
+    appState.onlineLabReports = [];
+  }
+  injectOnlineLabEntryPanel();
+  injectLoginScreenOnlineLabPortal();
+  renderOnlineLabReportsTable();
+}
+
+function injectOnlineLabEntryPanel() {
+  const labView = document.getElementById("view-lab");
+  if (!labView || document.getElementById("onlineBarcodeLabPanel")) return;
+
+  const panel = document.createElement("div");
+  panel.id = "onlineBarcodeLabPanel";
+  panel.className = "panel";
+  panel.innerHTML = `
+    <div class="panel-header">
+      <h3>Online Lab Report Verification Portal &amp; Barcode Lab Report Generator</h3>
+      <span class="badge badge-sehat">Patients Can Check &amp; Print Reports Online via Barcode ID / MR#</span>
+    </div>
+
+    <div class="form-grid" style="margin-bottom:12px;">
+      <div class="form-group"><label>Patient Full Name *</label><input id="olLabPatName" class="form-control" placeholder="e.g. Shahzad Ahmad"></div>
+      <div class="form-group"><label>Patient MR# &amp; Mobile (03xx...) *</label><input id="olLabMrPhone" class="form-control" placeholder="e.g. MR-1105 • 0300-XXXXXXX"></div>
+      <div class="form-group"><label>Test / Investigation Name *</label><input id="olLabTestName" class="form-control" placeholder="e.g. Complete Blood Count (CBC) + LFTs + HBsAg/Anti-HCV"></div>
+      <div class="form-group"><label>Billing Type &amp; Lab Fee (Rs.)</label>
+        <div style="display:flex; gap:6px;">
+          <select id="olLabBillType" class="form-control">
+            <option>Private Cash</option>
+            <option>Sehat Card Plus</option>
+            <option>Corporate Panel</option>
+          </select>
+          <input type="number" id="olLabFee" class="form-control" value="1200" style="width:110px;">
+        </div>
+      </div>
+      <div class="form-group" style="grid-column:1/-1;"><label>Verified Laboratory Findings &amp; Reference Ranges *</label>
+        <textarea id="olLabResults" class="form-control" rows="3" placeholder="e.g. Hemoglobin: 14.2 g/dL (12-17) | WBC: 7,800/uL (4000-11000) | Platelets: 265,000/uL | HBsAg: Non-Reactive | Anti-HCV: Non-Reactive"></textarea>
+      </div>
+      <div class="form-group"><label>Report Status</label>
+        <select id="olLabStatus" class="form-control">
+          <option value="VERIFIED &amp; ONLINE READY">VERIFIED &amp; ONLINE READY</option>
+          <option value="Sample Collected / Processing">Sample Collected / Processing</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Consultant Pathologist</label><input id="olLabPathologist" class="form-control" value="Dr. Raham / Consultant Pathologist"></div>
+    </div>
+
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+      <button class="btn btn-navy" onclick="publishOnlineBarcodeLabReport()">+ Publish Online Lab Report &amp; Print Barcode A4 Report</button>
+      <button class="btn btn-teal" onclick="openPublicOnlineLabModal()">Open Online Lab Report Checker Window</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Lab Barcode ID</th><th>Date</th><th>Patient &amp; MR#</th><th>Investigation</th><th>Fee / Mode</th><th>Status</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="onlineLabReportsTableBody"></tbody>
+      </table>
+    </div>
+  `;
+  labView.insertBefore(panel, labView.firstChild);
+}
+
+function publishOnlineBarcodeLabReport() {
+  const patName = document.getElementById("olLabPatName").value.trim();
+  const testName = document.getElementById("olLabTestName").value.trim();
+  const results = document.getElementById("olLabResults").value.trim();
+  if (!patName || !testName || !results) {
+    alert("Please enter Patient Name, Test Name, and Verified Laboratory Results.");
+    return;
+  }
+
+  const fee = Number(document.getElementById("olLabFee").value) || 0;
+  const billType = document.getElementById("olLabBillType").value;
+  const rep = {
+    barcodeId: "LAB-" + Date.now().toString().slice(-6),
+    date: new Date().toLocaleDateString("en-PK") + " " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    patName,
+    mrPhone: document.getElementById("olLabMrPhone").value.trim() || "-",
+    testName,
+    billType,
+    fee,
+    results,
+    status: document.getElementById("olLabStatus").value,
+    pathologist: document.getElementById("olLabPathologist").value.trim() || "Consultant Pathologist"
+  };
+
+  appState.onlineLabReports.unshift(rep);
+
+  if (fee > 0 && Array.isArray(appState.patients)) {
+    appState.patients.unshift({
+      id: Date.now(),
+      mr: rep.barcodeId,
+      date: new Date().toLocaleDateString("en-PK"),
+      name: patName,
+      age: "Lab",
+      phone: rep.mrPhone,
+      cnic: "",
+      dept: "Pathology Laboratory",
+      doctor: rep.pathologist,
+      type: billType,
+      fee,
+      notes: testName
+    });
+  }
+
+  if (typeof logSecurityEvent === "function") logSecurityEvent("ONLINE_LAB_PUBLISHED", `${rep.barcodeId} (${testName}) published online for ${patName}`);
+  saveState();
+  if (typeof renderAll === "function") renderAll();
+  if (typeof renderTodayMonthlyYearlyDashboard === "function") renderTodayMonthlyYearlyDashboard();
+  renderOnlineLabReportsTable();
+  document.getElementById("olLabPatName").value = "";
+  document.getElementById("olLabResults").value = "";
+  printBarcodeOnlineLabReport(rep.barcodeId);
+}
+
+function printBarcodeOnlineLabReport(barcodeId) {
+  const r = (appState.onlineLabReports || []).find(x => x.barcodeId === barcodeId);
+  if (!r) return;
+  const barcode = (typeof makeSvgBarcode === "function") ? makeSvgBarcode(r.barcodeId) : "";
+
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+  area.innerHTML = `
+    <div style="max-width:760px; margin:auto; border:2px solid #0a192f; padding:24px; font-family:'Segoe UI', Arial, sans-serif;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #0d9488; padding-bottom:10px;">
+        <div>
+          <h2 style="margin:0; color:#0a192f;">DOCTORS HOSPITAL TIMERGARA</h2>
+          <div style="font-size:12px; color:#0f766e; font-weight:800;">BARCODE-VERIFIED PATHOLOGY &amp; DIAGNOSTIC LABORATORY REPORT</div>
+        </div>
+        <div style="text-align:right;">
+          ${barcode}
+          <div style="font-size:10px; color:#475569; margin-top:2px;">Online Verification ID: <b>${r.barcodeId}</b></div>
+        </div>
+      </div>
+
+      <table style="width:100%; border-collapse:collapse; margin-top:12px; font-size:13px;">
+        <tr><td style="border:1px solid #cbd5e1; padding:7px;"><b>Patient Name:</b> <b>${r.patName}</b></td>
+            <td style="border:1px solid #cbd5e1; padding:7px;"><b>MR# / Contact:</b> ${r.mrPhone}</td></tr>
+        <tr><td style="border:1px solid #cbd5e1; padding:7px;"><b>Investigation:</b> <b>${r.testName}</b></td>
+            <td style="border:1px solid #cbd5e1; padding:7px;"><b>Report Date/Time:</b> ${r.date}</td></tr>
+        <tr><td style="border:1px solid #cbd5e1; padding:7px;"><b>Report Status:</b> <b style="color:#0f766e;">${r.status}</b></td>
+            <td style="border:1px solid #cbd5e1; padding:7px;"><b>Billing:</b> ${r.billType} (Rs. ${Number(r.fee).toLocaleString()})</td></tr>
+      </table>
+
+      <div style="border:1px solid #0a192f; background:#f8fafc; padding:14px; margin-top:14px; min-height:220px; font-size:13.5px; line-height:1.75; white-space:pre-wrap;"><b>VERIFIED CLINICAL LABORATORY RESULTS:</b>
+
+${r.results}</div>
+
+      <div style="display:flex; justify-content:space-between; margin-top:45px; font-size:12px; font-weight:700;">
+        <span>Medical Lab Technologist</span>
+        <span>${r.pathologist} (Electronically Verified)</span>
+      </div>
+    </div>
+  `;
+  window.print();
+  area.style.display = "none";
+}
+
+function sendLabReportWhatsApp(barcodeId) {
+  const r = (appState.onlineLabReports || []).find(x => x.barcodeId === barcodeId);
+  if (!r) return;
+  let phone = (r.mrPhone || "").replace(/[^0-9]/g, "");
+  if (phone.startsWith("03")) phone = "92" + phone.slice(1);
+  const txt = `Assalam-o-Alaikum ${r.patName}, your Lab Report (${r.testName}) at Doctors Hospital Timergara is READY.
+Lab Barcode ID: ${r.barcodeId}
+Result Summary: ${r.results}`;
+  window.open("https://wa.me/" + (phone || "") + "?text=" + encodeURIComponent(txt), "_blank");
+}
+
+function renderOnlineLabReportsTable() {
+  const tbody = document.getElementById("onlineLabReportsTableBody");
+  if (!tbody) return;
+  const list = appState.onlineLabReports || [];
+  tbody.innerHTML = list.length === 0
+    ? '<tr><td colspan="7" style="color:var(--muted);">No online barcode lab reports published yet.</td></tr>'
+    : list.slice(0, 25).map(r => `
+      <tr>
+        <td><b>${r.barcodeId}</b></td>
+        <td><small>${r.date}</small></td>
+        <td><b>${r.patName}</b><br><small style="color:var(--muted);">${r.mrPhone}</small></td>
+        <td><b>${r.testName}</b></td>
+        <td>Rs. ${Number(r.fee).toLocaleString()}<br><small>${r.billType}</small></td>
+        <td><span class="badge badge-sehat">${r.status}</span></td>
+        <td>
+          <button class="btn btn-navy btn-sm" onclick="printBarcodeOnlineLabReport('${r.barcodeId}')">Barcode A4</button>
+          <button class="btn btn-teal btn-sm" onclick="sendLabReportWhatsApp('${r.barcodeId}')">WA</button>
+        </td>
+      </tr>
+    `).join("");
+}
+
+function injectLoginScreenOnlineLabPortal() {
+  const loginBox = document.querySelector("#loginOverlay .login-card") || document.getElementById("loginOverlay");
+  if (loginBox && !document.getElementById("loginOnlineLabBtnWrap")) {
+    const wrap = document.createElement("div");
+    wrap.id = "loginOnlineLabBtnWrap";
+    wrap.style.cssText = "margin-top:14px; padding-top:12px; border-top:1px dashed #cbd5e1; text-align:center;";
+    wrap.innerHTML = `
+      <button type="button" class="btn btn-teal" style="width:100%;" onclick="openPublicOnlineLabModal()">
+        Patient Online Lab Report Checker (Enter Barcode ID / MR#)
+      </button>
+    `;
+    loginBox.appendChild(wrap);
+  }
+
+  if (!document.getElementById("publicOnlineLabModal")) {
+    const modal = document.createElement("div");
+    modal.id = "publicOnlineLabModal";
+    modal.style.cssText = "display:none; position:fixed; inset:0; background:rgba(10,25,47,0.88); z-index:99999; align-items:center; justify-content:center; padding:16px;";
+    modal.innerHTML = `
+      <div style="background:#fff; max-width:620px; width:100%; border-radius:14px; padding:22px; box-shadow:0 20px 45px rgba(0,0,0,0.4);">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #0d9488; padding-bottom:10px; margin-bottom:14px;">
+          <div>
+            <h3 style="margin:0; color:#0a192f;">Doctors Hospital Timergara — Online Lab Report Portal</h3>
+            <small style="color:#0f766e; font-weight:700;">Verify &amp; Print Lab Reports Using Barcode ID (e.g. LAB-123456) or Patient Name / MR#</small>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="document.getElementById('publicOnlineLabModal').style.display='none'">Close ✕</button>
+        </div>
+        <div style="display:flex; gap:8px; margin-bottom:12px;">
+          <input id="publicLabQueryInp" class="form-control" placeholder="Enter Lab Barcode ID (LAB-...) or Patient Name / MR#...">
+          <button class="btn btn-navy" onclick="searchPublicOnlineLabReport()">Check Report</button>
+        </div>
+        <div id="publicOnlineLabSearchResult"></div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+  }
+}
+
+function openPublicOnlineLabModal() {
+  const m = document.getElementById("publicOnlineLabModal");
+  if (m) m.style.display = "flex";
+}
+
+function searchPublicOnlineLabReport() {
+  const q = (document.getElementById("publicLabQueryInp").value || "").trim().toLowerCase();
+  const out = document.getElementById("publicOnlineLabSearchResult");
+  if (!q || !out) return;
+
+  const matches = (appState.onlineLabReports || []).filter(r =>
+    String(r.barcodeId || "").toLowerCase().includes(q) ||
+    String(r.patName || "").toLowerCase().includes(q) ||
+    String(r.mrPhone || "").toLowerCase().includes(q)
+  );
+
+  if (matches.length === 0) {
+    out.innerHTML = `<div style="background:#fef2f2; border:1px solid #dc2626; color:#991b1b; padding:10px; border-radius:8px; font-weight:700;">No verified lab report found for "${q}". Please check your Lab Barcode ID.</div>`;
+    return;
+  }
+
+  out.innerHTML = matches.map(r => `
+    <div style="border:1px solid #cbd5e1; border-left:5px solid #0d9488; background:#f8fafc; border-radius:8px; padding:12px; margin-bottom:10px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <b style="color:#0a192f;">${r.barcodeId} • ${r.patName}</b>
+        <span class="badge badge-sehat">${r.status}</span>
+      </div>
+      <div style="font-size:12.5px; margin-top:4px;"><b>Test:</b> ${r.testName} | <b>Date:</b> ${r.date}</div>
+      <pre style="background:#fff; border:1px solid #e2e8f0; padding:8px; border-radius:6px; font-size:12px; white-space:pre-wrap; margin:8px 0;">${r.results}</pre>
+      <button class="btn btn-navy btn-sm" onclick="printBarcodeOnlineLabReport('${r.barcodeId}')">Print Barcode A4 Lab Report</button>
+    </div>
+  `).join("");
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  initOnlineLabPortalAndBarcodes();
+});
+</script>
+  <script>
+// ==================== PART 54: HOSPITAL EXPENSES UPGRADING (TODAY / MONTHLY / YEARLY BREAKDOWN & BARCODE VOUCHERS) ====================
+// Paste this block right before </body> (delete any </body></html> right above it so only the final closing tags remain)
+
+function initUpgradedExpensesAnalytics() {
+  injectUpgradedExpensesPanel();
+  renderUpgradedExpensesAnalytics();
+}
+
+function injectUpgradedExpensesPanel() {
+  const accView = document.getElementById("view-accounts");
+  if (!accView || document.getElementById("upgradedExpensesMasterPanel")) return;
+
+  const panel = document.createElement("div");
+  panel.id = "upgradedExpensesMasterPanel";
+  panel.className = "panel";
+  panel.innerHTML = `
+    <div class="panel-header">
+      <h3>Upgraded Hospital Expenses Analytics — Today, Monthly &amp; Yearly Breakdown + Barcode Vouchers</h3>
+      <span class="badge badge-er">Owner-Controlled Expense Audit &amp; Category Breakdown</span>
+    </div>
+
+    <div id="expensePeriodKpiGrid" class="kpi-grid" style="margin-bottom:14px;"></div>
+
+    <div class="form-grid" style="margin-bottom:12px;">
+      <div class="form-group"><label>Expense Category *</label>
+        <select id="upgExpCat" class="form-control">
+          <option>Generator Diesel &amp; PESCO Electricity</option>
+          <option>OT / Surgical Disposables &amp; Anesthesia Gases</option>
+          <option>Medical Oxygen Cylinders Refill</option>
+          <option>Staff Salaries &amp; Consultant Fee Share</option>
+          <option>Laboratory Reagents &amp; X-Ray Films</option>
+          <option>Hospital Maintenance, Plumbing &amp; Biomedical</option>
+          <option>Canteen, Tea &amp; Housekeeping Supplies</option>
+          <option>Miscellaneous Petty Cash Voucher</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Voucher Description / Paid To *</label><input id="upgExpDesc" class="form-control" placeholder="e.g. 200 Liters Generator Diesel / Surgical Sutures Bill"></div>
+      <div class="form-group"><label>Expense Amount (Rs.) *</label><input type="number" id="upgExpAmt" class="form-control" placeholder="e.g. 15000"></div>
+      <div class="form-group"><label>Approved By</label><input id="upgExpAuth" class="form-control" value="Dr. Raham (Owner)"></div>
+    </div>
+
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+      <button class="btn btn-navy" onclick="addUpgradedBarcodeExpense()">+ Save Expense &amp; Print Barcode Voucher</button>
+      <button class="btn btn-teal" onclick="printPeriodExpensesAuditSheet('today')">Print Today Expenses (A4)</button>
+      <button class="btn btn-outline" onclick="printPeriodExpensesAuditSheet('month')">Print Monthly Expenses (A4)</button>
+      <button class="btn btn-outline" onclick="printPeriodExpensesAuditSheet('year')">Print Yearly Expenses (A4)</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Voucher Barcode</th><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th>Voucher Print</th></tr></thead>
+        <tbody id="upgradedExpensesTableBody"></tbody>
+      </table>
+    </div>
+  `;
+  accView.insertBefore(panel, accView.firstChild);
+}
+
+function addUpgradedBarcodeExpense() {
+  const cat = document.getElementById("upgExpCat").value;
+  const desc = document.getElementById("upgExpDesc").value.trim();
+  const amount = Number(document.getElementById("upgExpAmt").value) || 0;
+  const auth = document.getElementById("upgExpAuth").value.trim() || "Owner";
+  if (!desc || amount <= 0) { alert("Please enter Voucher Description and valid Amount."); return; }
+
+  const voucherId = "EXP-" + Date.now().toString().slice(-6);
+  const todayDate = new Date().toLocaleDateString("en-PK");
+
+  if (!Array.isArray(appState.expenses)) appState.expenses = [];
+  appState.expenses.unshift({
+    id: voucherId,
+    date: todayDate,
+    category: cat,
+    description: desc,
+    amount,
+    approvedBy: auth
+  });
+
+  if (typeof logSecurityEvent === "function") logSecurityEvent("EXPENSE_VOUCHER", `${voucherId} Rs.${amount} (${cat}: ${desc})`);
+  saveState();
+  if (typeof renderAll === "function") renderAll();
+  if (typeof renderTodayMonthlyYearlyDashboard === "function") renderTodayMonthlyYearlyDashboard();
+  renderUpgradedExpensesAnalytics();
+  document.getElementById("upgExpDesc").value = "";
+  document.getElementById("upgExpAmt").value = "";
+  printSingleExpenseBarcodeVoucher(voucherId);
+}
+
+function printSingleExpenseBarcodeVoucher(voucherId) {
+  const e = (appState.expenses || []).find(x => String(x.id) === String(voucherId));
+  if (!e) return;
+  const barcode = (typeof makeSvgBarcode === "function") ? makeSvgBarcode(String(e.id)) : "";
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+  area.innerHTML = `
+    <div style="max-width:660px; margin:auto; border:2px solid #0a192f; padding:22px; font-family:'Segoe UI', Arial, sans-serif;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #dc2626; padding-bottom:10px;">
+        <div>
+          <h2 style="margin:0; color:#0a192f;">DOCTORS HOSPITAL TIMERGARA</h2>
+          <div style="font-size:12px; color:#b91c1c; font-weight:800;">OFFICIAL BARCODE CASH / EXPENSE PAYMENT VOUCHER</div>
+        </div>
+        <div>${barcode}</div>
+      </div>
+      <table style="width:100%; border-collapse:collapse; margin-top:14px; font-size:13.5px;">
+        <tr><td style="border:1px solid #cbd5e1; padding:8px;"><b>Voucher ID:</b> ${e.id}</td>
+            <td style="border:1px solid #cbd5e1; padding:8px;"><b>Date:</b> ${e.date}</td></tr>
+        <tr><td colspan="2" style="border:1px solid #cbd5e1; padding:8px;"><b>Expense Head / Category:</b> <b>${e.category || 'General Expense'}</b></td></tr>
+        <tr><td colspan="2" style="border:1px solid #cbd5e1; padding:8px;"><b>Particulars / Paid To:</b> ${e.description || e.title || '-'}</td></tr>
+        <tr style="background:#fef2f2;"><td colspan="2" style="border:1px solid #0a192f; padding:10px; font-size:15px;"><b>TOTAL PAID AMOUNT: Rs. ${Number(e.amount).toLocaleString()}</b></td></tr>
+      </table>
+      <div style="display:flex; justify-content:space-between; margin-top:45px; font-size:12px; font-weight:700;">
+        <span>Receiver Signature</span>
+        <span>Accountant / Cashier</span>
+        <span>Approved By: ${e.approvedBy || 'Owner Dr. Raham'}</span>
+      </div>
+    </div>
+  `;
+  window.print();
+  area.style.display = "none";
+}
+
+function renderUpgradedExpensesAnalytics() {
+  const exps = appState.expenses || [];
+  const checkP = (typeof isDateInSelectedPeriod === "function") ? isDateInSelectedPeriod : () => true;
+
+  const todaySum = exps.filter(e => checkP(e.date, "today")).reduce((s, e) => s + Number(e.amount || 0), 0);
+  const monthSum = exps.filter(e => checkP(e.date, "month")).reduce((s, e) => s + Number(e.amount || 0), 0);
+  const yearSum = exps.filter(e => checkP(e.date, "year")).reduce((s, e) => s + Number(e.amount || 0), 0);
+  const allSum = exps.reduce((s, e) => s + Number(e.amount || 0), 0);
+
+  const grid = document.getElementById("expensePeriodKpiGrid");
+  if (grid) {
+    grid.innerHTML = `
+      <div class="kpi-card" style="border-left:5px solid #dc2626;"><div class="kpi-label">TODAY'S EXPENSES</div><div class="kpi-val" style="color:#b91c1c;">Rs. ${todaySum.toLocaleString()}</div></div>
+      <div class="kpi-card" style="border-left:5px solid #ea580c;"><div class="kpi-label">THIS MONTH EXPENSES</div><div class="kpi-val" style="color:#c2410c;">Rs. ${monthSum.toLocaleString()}</div></div>
+      <div class="kpi-card" style="border-left:5px solid #d97706;"><div class="kpi-label">THIS YEAR EXPENSES</div><div class="kpi-val" style="color:#b45309;">Rs. ${yearSum.toLocaleString()}</div></div>
+      <div class="kpi-card" style="border-left:5px solid #0a192f;"><div class="kpi-label">ALL-TIME TOTAL EXPENSES (${exps.length})</div><div class="kpi-val" style="color:#0a192f;">Rs. ${allSum.toLocaleString()}</div></div>
+    `;
+  }
+
+  const tbody = document.getElementById("upgradedExpensesTableBody");
+  if (!tbody) return;
+  tbody.innerHTML = exps.length === 0
+    ? '<tr><td colspan="6" style="color:var(--muted);">No expense vouchers recorded yet.</td></tr>'
+    : exps.slice(0, 25).map(e => `
+      <tr>
+        <td><b>${e.id}</b></td>
+        <td><small>${e.date}</small></td>
+        <td><span class="badge badge-er">${e.category || 'General'}</span></td>
+        <td>${e.description || e.title || '-'}</td>
+        <td><b>Rs. ${Number(e.amount).toLocaleString()}</b></td>
+        <td><button class="btn btn-navy btn-sm" onclick="printSingleExpenseBarcodeVoucher('${e.id}')">Barcode Voucher</button></td>
+      </tr>
+    `).join("");
+}
+
+function printPeriodExpensesAuditSheet(period) {
+  const exps = appState.expenses || [];
+  const checkP = (typeof isDateInSelectedPeriod === "function") ? isDateInSelectedPeriod : () => true;
+  const filtered = exps.filter(e => checkP(e.date, period));
+  const total = filtered.reduce((s, e) => s + Number(e.amount || 0), 0);
+  const barcode = (typeof makeSvgBarcode === "function") ? makeSvgBarcode("EXR-" + period.toUpperCase()) : "";
+
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+  area.innerHTML = `
+    <div style="max-width:780px; margin:auto; border:2px solid #0a192f; padding:24px; font-family:'Segoe UI', Arial, sans-serif;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #dc2626; padding-bottom:10px;">
+        <div>
+          <h2 style="margin:0; color:#0a192f;">DOCTORS HOSPITAL TIMERGARA</h2>
+          <div style="font-size:12px; color:#b91c1c; font-weight:800;">HOSPITAL EXPENSES AUDIT REGISTER (${period.toUpperCase()}) • ${new Date().toLocaleDateString("en-PK")}</div>
+        </div>
+        <div>${barcode}</div>
+      </div>
+      <table style="width:100%; border-collapse:collapse; margin-top:14px; font-size:12.5px;">
+        <thead><tr style="background:#0a192f; color:#fff;">
+          <th style="padding:7px;">Voucher ID</th><th style="padding:7px;">Date</th><th style="padding:7px;">Category</th><th style="padding:7px;">Description</th><th style="padding:7px; text-align:right;">Amount (Rs.)</th>
+        </tr></thead>
+        <tbody>
+          ${filtered.map(e => `<tr>
+            <td style="border:1px solid #cbd5e1; padding:7px;"><b>${e.id}</b></td>
+            <td style="border:1px solid #cbd5e1; padding:7px;">${e.date}</td>
+            <td style="border:1px solid #cbd5e1; padding:7px;">${e.category || 'General'}</td>
+            <td style="border:1px solid #cbd5e1; padding:7px;">${e.description || e.title || '-'}</td>
+            <td style="border:1px solid #cbd5e1; padding:7px; text-align:right;">Rs. ${Number(e.amount).toLocaleString()}</td>
+          </tr>`).join("")}
+          <tr style="background:#fef2f2; font-size:14px;">
+            <td colspan="4" style="border:1px solid #0a192f; padding:8px; text-align:right;"><b>TOTAL ${period.toUpperCase()} EXPENSES:</b></td>
+            <td style="border:1px solid #0a192f; padding:8px; text-align:right;"><b>Rs. ${total.toLocaleString()}</b></td>
+          </tr>
+        </tbody>
+      </table>
+      <div style="text-align:right; margin-top:45px; font-size:12px; font-weight:800;">Owner &amp; Chief Executive Verification (Dr. Raham)</div>
+    </div>
+  `;
+  window.print();
+  area.style.display = "none";
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  initUpgradedExpensesAnalytics();
+});
+</script>
+  <script>
+// ==================== PART 55: DOCTORS PERFORMANCE & REVENUE REPORTS (TODAY / MONTHLY / YEARLY + SEHAT CARD VS PRIVATE + BARCODE) ====================
+// Paste this block right before </body> (delete any </body></html> right above it so only the final closing tags remain)
+
+function initDoctorsPerformanceMasterReports() {
+  injectDoctorsPerformanceReportsPanel();
+  renderDoctorsPerformanceMatrix();
+}
+
+function injectDoctorsPerformanceReportsPanel() {
+  const hrView = document.getElementById("view-hr");
+  if (!hrView || document.getElementById("doctorsMasterReportsPanel")) return;
+
+  const panel = document.createElement("div");
+  panel.id = "doctorsMasterReportsPanel";
+  panel.className = "panel";
+  panel.innerHTML = `
+    <div class="panel-header">
+      <h3>Consultant Doctors Performance &amp; Revenue Reports — Today, Monthly &amp; Yearly (Sehat Card vs. Private + Barcodes)</h3>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn btn-teal btn-sm" id="docRepBtnToday" onclick="setDocReportPeriod('today')">TODAY</button>
+        <button class="btn btn-outline btn-sm" id="docRepBtnMonth" onclick="setDocReportPeriod('month')">THIS MONTH</button>
+        <button class="btn btn-outline btn-sm" id="docRepBtnYear" onclick="setDocReportPeriod('year')">THIS YEAR</button>
+        <button class="btn btn-outline btn-sm" id="docRepBtnAll" onclick="setDocReportPeriod('all')">ALL TIME</button>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+      <input id="docRepFilterInp" class="form-control" style="max-width:300px;" placeholder="Filter by Consultant Doctor Name..." oninput="renderDoctorsPerformanceMatrix()">
+      <button class="btn btn-navy" onclick="printAllDoctorsMasterPerformanceReport()">Print All Consultants Master Revenue Report (A4 Barcode)</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Consultant Doctor</th>
+            <th>Total Cases</th>
+            <th>Private Cash (Rs.)</th>
+            <th>Sehat Card / Panel (Rs.)</th>
+            <th>Gross Billing (Rs.)</th>
+            <th>Barcode Report</th>
+          </tr>
+        </thead>
+        <tbody id="doctorsPerformanceMatrixBody"></tbody>
+      </table>
+    </div>
+  `;
+  hrView.insertBefore(panel, hrView.firstChild);
+}
+
+let activeDocRepPeriod = "today";
+
+function setDocReportPeriod(period) {
+  activeDocRepPeriod = period;
+  ["today", "month", "year", "all"].forEach(p => {
+    const btn = document.getElementById("docRepBtn" + p.charAt(0).toUpperCase() + p.slice(1));
+    if (btn) btn.className = (p === period) ? "btn btn-teal btn-sm" : "btn btn-outline btn-sm";
+  });
+  renderDoctorsPerformanceMatrix();
+}
+
+function aggregateDoctorsStats(period) {
+  const checkP = (typeof isDateInSelectedPeriod === "function") ? isDateInSelectedPeriod : () => true;
+  const pats = (appState.patients || []).filter(p => checkP(p.date, period));
+  const map = {};
+
+  pats.forEach(p => {
+    const doc = (p.doctor || "General / Duty Doctor").trim();
+    if (!map[doc]) map[doc] = { doctor: doc, cases: 0, privateAmt: 0, sehatAmt: 0, grossAmt: 0, records: [] };
+    const fee = Number(p.fee || 0);
+    const t = (p.type || "").toLowerCase();
+    map[doc].cases += 1;
+    if (t.includes("sehat") || t.includes("panel") || t.includes("corporate")) map[doc].sehatAmt += fee;
+    else map[doc].privateAmt += fee;
+    map[doc].grossAmt += fee;
+    map[doc].records.push(p);
+  });
+
+  return Object.values(map).sort((a, b) => b.grossAmt - a.grossAmt);
+}
+
+function renderDoctorsPerformanceMatrix() {
+  const tbody = document.getElementById("doctorsPerformanceMatrixBody");
+  if (!tbody) return;
+  const q = (document.getElementById("docRepFilterInp")?.value || "").trim().toLowerCase();
+  const rows = aggregateDoctorsStats(activeDocRepPeriod).filter(r => !q || r.doctor.toLowerCase().includes(q));
+
+  tbody.innerHTML = rows.length === 0
+    ? `<tr><td colspan="6" style="color:var(--muted);">No consultant activity recorded for ${activeDocRepPeriod.toUpperCase()}.</td></tr>`
+    : rows.map(r => {
+      const safeDoc = r.doctor.replace(/'/g, "\'");
+      return `
+        <tr>
+          <td><b>${r.doctor}</b></td>
+          <td><span class="badge badge-sehat">${r.cases} Cases</span></td>
+          <td style="color:#15803d; font-weight:700;">Rs. ${r.privateAmt.toLocaleString()}</td>
+          <td style="color:#0369a1; font-weight:700;">Rs. ${r.sehatAmt.toLocaleString()}</td>
+          <td><b>Rs. ${r.grossAmt.toLocaleString()}</b></td>
+          <td><button class="btn btn-navy btn-sm" onclick="printSingleDoctorBarcodeStatement('${safeDoc}')">Doctor Barcode A4</button></td>
+        </tr>
+      `;
+    }).join("");
+}
+
+function printSingleDoctorBarcodeStatement(docName) {
+  const rows = aggregateDoctorsStats(activeDocRepPeriod);
+  const d = rows.find(x => x.doctor === docName);
+  if (!d) return;
+  const barcode = (typeof makeSvgBarcode === "function") ? makeSvgBarcode("DOC-" + Date.now().toString().slice(-6)) : "";
+
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+  area.innerHTML = `
+    <div style="max-width:780px; margin:auto; border:2px solid #0a192f; padding:24px; font-family:'Segoe UI', Arial, sans-serif;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #0d9488; padding-bottom:10px;">
+        <div>
+          <h2 style="margin:0; color:#0a192f;">DOCTORS HOSPITAL TIMERGARA</h2>
+          <div style="font-size:12px; color:#0f766e; font-weight:800;">CONSULTANT DOCTOR PERFORMANCE &amp; BILLING STATEMENT (${activeDocRepPeriod.toUpperCase()})</div>
+        </div>
+        <div>${barcode}</div>
+      </div>
+      <div style="background:#f8fafc; border:1px solid #cbd5e1; padding:12px; margin-top:12px; font-size:13.5px;">
+        <b>Consultant Name:</b> ${d.doctor} &nbsp;|&nbsp; <b>Total Cases:</b> ${d.cases} &nbsp;|&nbsp; <b>Private Cash:</b> Rs. ${d.privateAmt.toLocaleString()} &nbsp;|&nbsp; <b>Sehat Card/Panel:</b> Rs. ${d.sehatAmt.toLocaleString()} &nbsp;|&nbsp; <b>Gross Total:</b> Rs. ${d.grossAmt.toLocaleString()}
+      </div>
+      <table style="width:100%; border-collapse:collapse; margin-top:14px; font-size:12px;">
+        <thead><tr style="background:#0a192f; color:#fff;">
+          <th style="padding:6px;">MR# / Barcode</th><th style="padding:6px;">Date</th><th style="padding:6px;">Patient Name</th><th style="padding:6px;">Department / Procedure</th><th style="padding:6px;">Billing Mode</th><th style="padding:6px; text-align:right;">Fee (Rs.)</th>
+        </tr></thead>
+        <tbody>
+          ${d.records.map(p => `<tr>
+            <td style="border:1px solid #cbd5e1; padding:6px;"><b>${p.mr || '-'}</b></td>
+            <td style="border:1px solid #cbd5e1; padding:6px;">${p.date || '-'}</td>
+            <td style="border:1px solid #cbd5e1; padding:6px;"><b>${p.name}</b></td>
+            <td style="border:1px solid #cbd5e1; padding:6px;">${p.dept} ${p.notes ? '(' + p.notes + ')' : ''}</td>
+            <td style="border:1px solid #cbd5e1; padding:6px;">${p.type}</td>
+            <td style="border:1px solid #cbd5e1; padding:6px; text-align:right;">Rs. ${Number(p.fee || 0).toLocaleString()}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>
+      <div style="display:flex; justify-content:space-between; margin-top:45px; font-size:12px; font-weight:800;">
+        <span>Consultant Signature (${d.doctor})</span>
+        <span>Owner &amp; Chief Executive Signature (Dr. Raham)</span>
+      </div>
+    </div>
+  `;
+  window.print();
+  area.style.display = "none";
+}
+
+function printAllDoctorsMasterPerformanceReport() {
+  const rows = aggregateDoctorsStats(activeDocRepPeriod);
+  const barcode = (typeof makeSvgBarcode === "function") ? makeSvgBarcode("MDR-" + activeDocRepPeriod.toUpperCase()) : "";
+  const totalGross = rows.reduce((s, r) => s + r.grossAmt, 0);
+  const totalPriv = rows.reduce((s, r) => s + r.privateAmt, 0);
+  const totalSehat = rows.reduce((s, r) => s + r.sehatAmt, 0);
+
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+  area.innerHTML = `
+    <div style="max-width:780px; margin:auto; border:2px solid #0a192f; padding:24px; font-family:'Segoe UI', Arial, sans-serif;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #0d9488; padding-bottom:10px;">
+        <div>
+          <h2 style="margin:0; color:#0a192f;">DOCTORS HOSPITAL TIMERGARA</h2>
+          <div style="font-size:12px; color:#0f766e; font-weight:800;">ALL CONSULTANTS REVENUE &amp; PERFORMANCE SUMMARY (${activeDocRepPeriod.toUpperCase()}) • ${new Date().toLocaleDateString("en-PK")}</div>
+        </div>
+        <div>${barcode}</div>
+      </div>
+      <table style="width:100%; border-collapse:collapse; margin-top:14px; font-size:12.5px;">
+        <thead><tr style="background:#0a192f; color:#fff;">
+          <th style="padding:7px; text-align:left;">Consultant Doctor</th><th style="padding:7px;">Cases</th><th style="padding:7px; text-align:right;">Private Cash</th><th style="padding:7px; text-align:right;">Sehat Card/Panel</th><th style="padding:7px; text-align:right;">Gross Revenue</th>
+        </tr></thead>
+        <tbody>
+          ${rows.map(r => `<tr>
+            <td style="border:1px solid #cbd5e1; padding:7px;"><b>${r.doctor}</b></td>
+            <td style="border:1px solid #cbd5e1; padding:7px; text-align:center;">${r.cases}</td>
+            <td style="border:1px solid #cbd5e1; padding:7px; text-align:right;">Rs. ${r.privateAmt.toLocaleString()}</td>
+            <td style="border:1px solid #cbd5e1; padding:7px; text-align:right;">Rs. ${r.sehatAmt.toLocaleString()}</td>
+            <td style="border:1px solid #cbd5e1; padding:7px; text-align:right;"><b>Rs. ${r.grossAmt.toLocaleString()}</b></td>
+          </tr>`).join("")}
+          <tr style="background:#f0fdf4; font-size:14px;">
+            <td colspan="2" style="border:1px solid #0a192f; padding:8px;"><b>GRAND TOTAL ALL DOCTORS:</b></td>
+            <td style="border:1px solid #0a192f; padding:8px; text-align:right;"><b>Rs. ${totalPriv.toLocaleString()}</b></td>
+            <td style="border:1px solid #0a192f; padding:8px; text-align:right;"><b>Rs. ${totalSehat.toLocaleString()}</b></td>
+            <td style="border:1px solid #0a192f; padding:8px; text-align:right;"><b>Rs. ${totalGross.toLocaleString()}</b></td>
+          </tr>
+        </tbody>
+      </table>
+      <div style="text-align:right; margin-top:45px; font-size:12px; font-weight:800;">Owner &amp; Chief Executive Signature (Dr. Raham)</div>
+    </div>
+  `;
+  window.print();
+  area.style.display = "none";
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  initDoctorsPerformanceMasterReports();
+});
+</script>
 </body>
 </html>
+
+
+
+
+
 
 
 
