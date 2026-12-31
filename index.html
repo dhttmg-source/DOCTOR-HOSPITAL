@@ -1572,7 +1572,171 @@ window.addEventListener("DOMContentLoaded", () => {
   if (typeof renderStaffAccountsList === "function") renderStaffAccountsList();
 });
 </script>
-</body>
-</html>
+  <script>
+// ==================== PART 5: SHIFA EXECUTIVE ANALYTICS, DISCHARGE & TOKEN DISPLAY ====================
+// Paste this block right before </body> (after Part 4; remove any duplicate </body></html> above it)
+
+// 1. Live OPD Queue Token Slip & Calling Display
+function printOpdTokenSlip(recId) {
+  const rec = (appState.patients || []).find(p => p.id === recId);
+  if (!rec) return;
+  const tokenNo = "T-" + String(rec.mr || "000").replace("#", "");
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+  area.innerHTML = `
+    <div style="width:300px; margin:auto; border:2px dashed #0a192f; padding:18px; text-align:center; font-family:'Segoe UI', Arial, sans-serif;">
+      <div style="font-size:14px; font-weight:800; color:#0a192f;">DOCTORS HOSPITAL TIMERGARA</div>
+      <div style="font-size:11px; color:#0f766e; margin-bottom:10px;">OPD CONSULTATION TOKEN</div>
+      <div style="background:#0a192f; color:#fff; font-size:32px; font-weight:900; padding:10px; border-radius:10px; margin:8px 0;">
+        ${tokenNo}
+      </div>
+      <div style="font-size:14px; font-weight:700; margin-top:6px;">${rec.name}</div>
+      <div style="font-size:12px; color:#334155;">MR#: ${rec.mr} | ${rec.date}</div>
+      <hr style="margin:10px 0; border-color:#cbd5e1;">
+      <div style="font-size:13px; font-weight:700; color:#0d9488;">${rec.dept}</div>
+      <div style="font-size:12px; font-weight:600;">${rec.doctor}</div>
+      <div style="font-size:13px; font-weight:800; margin-top:8px;">Paid Fee: Rs. ${Number(rec.fee || 0).toLocaleString()}</div>
+      <div style="font-size:10px; color:#64748b; margin-top:10px;">Please wait for your token number outside clinic</div>
+    </div>
+  `;
+  window.print();
+  area.style.display = "none";
+}
+
+// 2. Standalone Discharge Summary & Clearance Certificate
+function printDischargeCertificate(recId) {
+  const rec = (appState.patients || []).find(p => p.id === recId);
+  if (!rec) return;
+  const barcode = (typeof makeSvgBarcode === "function") ? makeSvgBarcode(rec.visitId || rec.mr) : "";
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+  area.innerHTML = `
+    <div style="max-width:760px; margin:auto; border:2px solid #0a192f; padding:24px; font-family:'Segoe UI', Arial, sans-serif;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #0d9488; padding-bottom:12px;">
+        <div>
+          <h2 style="margin:0; color:#0a192f;">DOCTORS HOSPITAL TIMERGARA</h2>
+          <div style="font-size:12px; color:#0f766e; font-weight:700;">OFFICIAL DISCHARGE SUMMARY &amp; CLEARANCE CERTIFICATE</div>
+        </div>
+        <div style="text-align:right;">${barcode}</div>
+      </div>
+
+      <table style="width:100%; border-collapse:collapse; margin-top:14px; font-size:13px;">
+        <tr>
+          <td style="border:1px solid #cbd5e1; padding:7px;"><b>Patient Name:</b> ${rec.name}</td>
+          <td style="border:1px solid #cbd5e1; padding:7px;"><b>MR #:</b> ${rec.mr}</td>
+          <td style="border:1px solid #cbd5e1; padding:7px;"><b>Visit ID:</b> ${rec.visitId}</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #cbd5e1; padding:7px;"><b>Department:</b> ${rec.dept}</td>
+          <td style="border:1px solid #cbd5e1; padding:7px;"><b>Consultant:</b> ${rec.doctor}</td>
+          <td style="border:1px solid #cbd5e1; padding:7px;"><b>Billing Type:</b> ${rec.category}</td>
+        </tr>
+        <tr>
+          <td colspan="3" style="border:1px solid #cbd5e1; padding:7px;"><b>Final Diagnosis / Procedure Performed:</b> ${rec.procedure}</td>
+        </tr>
+      </table>
+
+      <div style="margin-top:14px; border:1px solid #cbd5e1; padding:12px; min-height:130px;">
+        <b>Brief Hospital Course &amp; Treatment Given:</b>
+        <p style="color:#475569; font-size:12px; margin-top:6px;">Patient admitted under care of ${rec.doctor}, managed conservatively/surgically with standard post-op monitoring, IV antibiotics, and analgesia. Discharged in stable condition.</p>
+      </div>
+
+      <div style="margin-top:12px; border:1px solid #cbd5e1; padding:12px; min-height:130px;">
+        <b>Discharge Medications &amp; Follow-up Plan (ہدایات برائے گھر):</b>
+        <ul style="font-size:12px; color:#1e293b; margin-top:6px; padding-left:18px;">
+          <li>Keep surgical dressing clean and dry; follow up in OPD after 5 days.</li>
+          <li>In case of high fever, severe pain, or bleeding, report immediately to 24/7 Emergency.</li>
+        </ul>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; margin-top:16px; background:#f8fafc; padding:10px; border:1px solid #cbd5e1; font-size:13px;">
+        <span><b>Discharge Date:</b> ${new Date().toLocaleDateString("en-PK")}</span>
+        <span><b>Total Settled Amount:</b> Rs. ${Number(rec.fee || 0).toLocaleString()} (CLEARED)</span>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; margin-top:55px; font-size:12px; font-weight:700;">
+        <span>Medical Officer / RMO Sign</span>
+        <span>Consultant Surgeon / Physician Stamp</span>
+        <span>Billing &amp; Gate Pass Clearance</span>
+      </div>
+    </div>
+  `;
+  window.print();
+  area.style.display = "none";
+}
+
+// 3. Department-Wise Revenue Breakdown Panel on Executive Dashboard
+function renderDepartmentRevenueBreakdown() {
+  const dash = document.getElementById("view-dashboard");
+  if (!dash) return;
+  let box = document.getElementById("deptRevenuePanel");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "deptRevenuePanel";
+    box.className = "panel";
+    dash.appendChild(box);
+  }
+
+  const deptTotals = {};
+  (appState.patients || []).forEach(p => {
+    const d = p.dept || "General";
+    deptTotals[d] = (deptTotals[d] || 0) + (Number(p.fee) || 0);
+  });
+
+  const entries = Object.entries(deptTotals).sort((a, b) => b[1] - a[1]);
+  box.innerHTML = `
+    <div class="panel-header">
+      <h3>Department-Wise Live Revenue Analytics (Shifa Executive View)</h3>
+      <span class="badge badge-sehat">Real-Time Audit</span>
+    </div>
+    <div class="kpi-grid">
+      ${entries.length === 0
+        ? '<p style="color:var(--muted);">No revenue entries recorded yet.</p>'
+        : entries.map(([dept, amt]) => `
+          <div class="kpi-card">
+            <div class="kpi-label">${dept}</div>
+            <div class="kpi-val" style="font-size:18px;">Rs. ${amt.toLocaleString()}</div>
+          </div>
+        `).join("")}
+    </div>
+  `;
+}
+
+// Hook Token & Discharge Buttons into Patient Tables
+const _part4RenderPatientsTable = window.renderPatientsTable;
+window.renderPatientsTable = function () {
+  if (typeof _part4RenderPatientsTable === "function") _part4RenderPatientsTable();
+  ["dashboardRecentBody", "allPatientsBody"].forEach(tbodyId => {
+    const tbody = document.getElementById(tbodyId);
+    if (!tbody) return;
+    Array.from(tbody.querySelectorAll("tr")).forEach(tr => {
+      const printBtn = tr.querySelector("button[onclick^='printSlip']");
+      if (printBtn && !tr.querySelector(".btn-token-slip")) {
+        const match = printBtn.getAttribute("onclick").match(/printSlip\((\d+)\)/);
+        if (match) {
+          const id = match[1];
+          const extra = document.createElement("span");
+          extra.innerHTML = `
+            <button class="btn btn-outline btn-sm btn-token-slip" onclick="printOpdTokenSlip(${id})" title="Print OPD Queue Token">Token</button>
+            <button class="btn btn-outline btn-sm" onclick="printDischargeCertificate(${id})" title="Print Discharge Summary">Discharge</button>
+          `;
+          printBtn.parentNode.insertBefore(extra, printBtn.nextSibling);
+        }
+      }
+    });
+  });
+};
+
+const _part4RefreshAllViews = window.refreshAllViews;
+window.refreshAllViews = function () {
+  if (typeof _part4RefreshAllViews === "function") _part4RefreshAllViews();
+  renderDepartmentRevenueBreakdown();
+};
+
+window.addEventListener("DOMContentLoaded", () => {
+  renderDepartmentRevenueBreakdown();
+  if (typeof renderPatientsTable === "function") renderPatientsTable();
+});
+</script>
 </body>
 </html>
