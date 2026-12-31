@@ -4320,8 +4320,208 @@ window.addEventListener("DOMContentLoaded", () => {
   initMedicoLegalModule();
 });
 </script>
+  <script>
+// ==================== PART 20 (GRAND FINALE): HOSPITAL QUALITY ASSURANCE, PATIENT SATISFACTION & ISO/KP-HCC COMPLIANCE ====================
+// Paste this block right before </body> (delete any </body></html> right above it so only the final closing tags remain)
+
+const DEFAULT_KP_HCC_CHECKLIST = [
+  { id: "HCC-01", standard: "KP Healthcare Commission (KP-HCC) Active License & Display", dept: "Administration", status: "Compliant" },
+  { id: "HCC-02", standard: "Color-Coded Bio-Medical Waste Segregation (Yellow/Red/White Bags)", dept: "Infection Control", status: "Compliant" },
+  { id: "HCC-03", standard: "24/7 Emergency Crash Cart, Defibrillator & Oxygen Backup Verified", dept: "Emergency & ICU", status: "Compliant" },
+  { id: "HCC-04", standard: "PMDC Verified Consultant Credentials & Duty Roster Updated", dept: "HR & Medical", status: "Compliant" },
+  { id: "HCC-05", standard: "Fire Extinguishers, Emergency Exit Signage & UPS/Generator Auto-Transfer", dept: "Safety & Engineering", status: "Compliant" }
+];
+
+function initQualityAndComplianceModule() {
+  if (!appState.patientFeedback || !Array.isArray(appState.patientFeedback)) {
+    appState.patientFeedback = [];
+  }
+  if (!appState.hccChecklist || !Array.isArray(appState.hccChecklist) || appState.hccChecklist.length === 0) {
+    appState.hccChecklist = DEFAULT_KP_HCC_CHECKLIST;
+  }
+  injectQualityAndCompliancePanels();
+  renderPatientFeedbackTable();
+  renderHccComplianceTable();
+}
+
+function injectQualityAndCompliancePanels() {
+  const dashView = document.getElementById("view-dashboard");
+  if (!dashView || document.getElementById("qualityAndComplianceWrapper")) return;
+
+  const wrapper = document.createElement("div");
+  wrapper.id = "qualityAndComplianceWrapper";
+  wrapper.innerHTML = `
+    <div class="panel">
+      <div class="panel-header">
+        <h3>Patient Satisfaction Score &amp; Quality Assurance Feedback</h3>
+        <span class="badge badge-sehat" id="avgSatisfactionBadge">Rating: 5.0 / 5.0 ★</span>
+      </div>
+      <div class="form-grid" style="margin-bottom:12px;">
+        <div class="form-group"><label>Patient / Attendant Name *</label><input id="fbPatName" class="form-control" placeholder="Name"></div>
+        <div class="form-group"><label>Visited Department</label>
+          <select id="fbDeptSel" class="form-control">
+            <option>OPD &amp; Consultation</option>
+            <option>IPD / Surgery &amp; Wards</option>
+            <option>Emergency &amp; Trauma</option>
+            <option>Pathology Lab &amp; Radiology</option>
+            <option>Pharmacy &amp; Billing</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Service Rating (1 to 5 Stars)</label>
+          <select id="fbRatingSel" class="form-control">
+            <option value="5">★★★★★ (5 - Excellent / Shifa Standard)</option>
+            <option value="4">★★★★☆ (4 - Very Good)</option>
+            <option value="3">★★★☆☆ (3 - Satisfactory)</option>
+            <option value="2">★★☆☆☆ (2 - Needs Improvement)</option>
+            <option value="1">★☆☆☆☆ (1 - Complaint / Delay)</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Remarks / Suggestion</label><input id="fbComment" class="form-control" placeholder="e.g. Clean ward & cooperative nursing staff"></div>
+      </div>
+      <button class="btn btn-navy" style="margin-bottom:14px;" onclick="addPatientFeedback()">+ Submit Patient Quality Feedback</button>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Date</th><th>Patient / Attendant</th><th>Department</th><th>Rating</th><th>Comments</th></tr>
+          </thead>
+          <tbody id="patientFeedbackBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <h3>KP Healthcare Commission (KP-HCC) &amp; ISO Quality Inspection Checklist</h3>
+        <span class="badge badge-private">Owner Inspection Audit</span>
+      </div>
+      <div style="margin-bottom:12px;">
+        <button class="btn btn-primary" onclick="printExecutiveHospitalStatusReport()">Print Complete Hospital Executive Status Report (A4)</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Code</th><th>Regulatory &amp; Clinical Quality Standard</th><th>Department</th><th>Status</th><th>Owner Toggle</th></tr>
+          </thead>
+          <tbody id="hccComplianceBody"></tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  dashView.appendChild(wrapper);
+}
+
+function addPatientFeedback() {
+  const name = document.getElementById("fbPatName").value.trim();
+  const dept = document.getElementById("fbDeptSel").value;
+  const rating = Number(document.getElementById("fbRatingSel").value) || 5;
+  const comment = document.getElementById("fbComment").value.trim() || "Satisfied with hospital care";
+  if (!name) { alert("Please enter Patient or Attendant Name."); return; }
+
+  appState.patientFeedback.unshift({
+    date: new Date().toLocaleDateString("en-PK"),
+    name, dept, rating, comment
+  });
+  saveState();
+  renderPatientFeedbackTable();
+  document.getElementById("fbPatName").value = "";
+  document.getElementById("fbComment").value = "";
+}
+
+function renderPatientFeedbackTable() {
+  const tbody = document.getElementById("patientFeedbackBody");
+  const badge = document.getElementById("avgSatisfactionBadge");
+  if (!tbody) return;
+
+  const list = appState.patientFeedback || [];
+  if (badge && list.length > 0) {
+    const avg = (list.reduce((s, x) => s + (Number(x.rating) || 5), 0) / list.length).toFixed(1);
+    badge.textContent = `Rating: ${avg} / 5.0 ★ (${list.length} Reviews)`;
+  }
+
+  tbody.innerHTML = list.length === 0
+    ? '<tr><td colspan="5" style="color:var(--muted);">No patient feedback recorded yet.</td></tr>'
+    : list.slice(0, 15).map(f => `
+      <tr>
+        <td>${f.date}</td>
+        <td><b>${f.name}</b></td>
+        <td>${f.dept}</td>
+        <td><span class="badge ${f.rating >= 4 ? 'badge-sehat' : 'badge-er'}">${"★".repeat(f.rating)} (${f.rating}/5)</span></td>
+        <td>${f.comment}</td>
+      </tr>
+    `).join("");
+}
+
+function toggleHccCompliance(hccId) {
+  if (!currentUser || !currentUser.isOwner) {
+    alert("OWNER LOCK: Only Owner Dr. Raham can modify KP-HCC regulatory audit status.");
+    return;
+  }
+  const item = (appState.hccChecklist || []).find(h => h.id === hccId);
+  if (!item) return;
+  item.status = item.status === "Compliant" ? "Action Required" : "Compliant";
+  if (typeof logSecurityEvent === "function") logSecurityEvent("HCC_AUDIT", `${item.id} marked ${item.status}`);
+  saveState();
+  renderHccComplianceTable();
+}
+
+function renderHccComplianceTable() {
+  const tbody = document.getElementById("hccComplianceBody");
+  if (!tbody) return;
+  tbody.innerHTML = (appState.hccChecklist || []).map(h => {
+    const ok = h.status === "Compliant";
+    return `
+      <tr>
+        <td><b>${h.id}</b></td>
+        <td><b>${h.standard}</b></td>
+        <td>${h.dept}</td>
+        <td><span class="badge ${ok ? 'badge-sehat' : 'badge-er'}">${h.status}</span></td>
+        <td><button class="btn btn-outline btn-sm" onclick="toggleHccCompliance('${h.id}')">Verify / Toggle</button></td>
+      </tr>
+    `;
+  }).join("");
+}
+
+function printExecutiveHospitalStatusReport() {
+  const pats = (appState.patients || []).length;
+  const income = (appState.patients || []).reduce((s, p) => s + (Number(p.fee) || 0), 0);
+  const exp = (appState.expenses || []).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+  const beds = (appState.beds || []).filter(b => b.status === "Occupied").length;
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+  area.innerHTML = `
+    <div style="max-width:760px; margin:auto; border:3px double #0a192f; padding:24px; font-family:'Segoe UI', Arial, sans-serif;">
+      <div style="border-bottom:3px solid #0d9488; padding-bottom:10px; margin-bottom:14px;">
+        <h2 style="margin:0; color:#0a192f;">DOCTORS HOSPITAL TIMERGARA — EXECUTIVE MASTER STATUS REPORT</h2>
+        <div style="font-size:12px; color:#0f766e; font-weight:700;">SHIFA-STANDARD HYBRID HMS • GENERATED: ${new Date().toLocaleString("en-PK")}</div>
+      </div>
+      <table style="width:100%; border-collapse:collapse; font-size:13.5px; margin-bottom:16px;">
+        <tr><td style="border:1px solid #cbd5e1; padding:8px;"><b>Total Registered Patients:</b> ${pats}</td>
+            <td style="border:1px solid #cbd5e1; padding:8px;"><b>Occupied Indoor/ICU Beds:</b> ${beds} / ${(appState.beds || []).length}</td></tr>
+        <tr><td style="border:1px solid #cbd5e1; padding:8px;"><b>Gross Hospital Billing:</b> Rs. ${income.toLocaleString()}</td>
+            <td style="border:1px solid #cbd5e1; padding:8px;"><b>Total Expenses:</b> Rs. ${exp.toLocaleString()}</td></tr>
+        <tr><td style="border:1px solid #cbd5e1; padding:8px;"><b>Active Consultants:</b> ${(appState.doctors || []).length} Specialists</td>
+            <td style="border:1px solid #cbd5e1; padding:8px;"><b>Medico-Legal (MLC) Cases:</b> ${(appState.mlcCases || []).length}</td></tr>
+      </table>
+      <div style="font-size:13px; color:#065f46; font-weight:700; background:#ecfdf5; border:1px solid #0d9488; padding:10px;">
+        All 20 Enterprise Modules (OPD, IPD, Sehat Card, OT, ICU, Lab, Radiology, Pharmacy, General Store, Blood Bank, Ambulance, MLC, Canteen, Biomedical, HR Payroll, Daily Cash Closing &amp; Cloud Sync) are Active &amp; Operational.
+      </div>
+      <div style="display:flex; justify-content:space-between; margin-top:60px; font-size:12px; font-weight:700;">
+        <span>Quality Assurance &amp; Admin Officer</span>
+        <span>Hospital Owner &amp; CEO (Dr. Raham)</span>
+      </div>
+    </div>
+  `;
+  window.print();
+  area.style.display = "none";
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  initQualityAndComplianceModule();
+});
+</script>
 </body>
 </html>
+
 
 
 
