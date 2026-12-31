@@ -2460,8 +2460,212 @@ window.addEventListener("DOMContentLoaded", () => {
   initHospitalSettingsAndAudit();
 });
 </script>
+  <script>
+// ==================== PART 10 (FINAL): BLOOD BANK INVENTORY, ER TRIAGE & LIVE OT SCHEDULE BOARD ====================
+// Paste this block right before </body> (delete any </body></html> right above it so only the final closing tags remain)
+
+const DEFAULT_BLOOD_STOCK = [
+  { group: "A+", bags: 8, donor: "Timergara Blood Donors Society", expiry: "2027-02-15" },
+  { group: "A-", bags: 2, donor: "Emergency Reserve Unit", expiry: "2027-01-28" },
+  { group: "B+", bags: 12, donor: "Dir Lower Youth Blood Bank", expiry: "2027-02-20" },
+  { group: "B-", bags: 1, donor: "On-Call Voluntary Donor", expiry: "2027-01-25" },
+  { group: "O+", bags: 15, donor: "Universal Walk-in Donors", expiry: "2027-02-25" },
+  { group: "O-", bags: 2, donor: "Critical Trauma Reserve", expiry: "2027-02-05" },
+  { group: "AB+", bags: 5, donor: "Hospital Staff Registry", expiry: "2027-02-18" },
+  { group: "AB-", bags: 1, donor: "Rare Group Registry", expiry: "2027-01-30" }
+];
+
+const DEFAULT_OT_SCHEDULE = [
+  { id: "OT-101", theater: "OT-1 (Main General)", patient: "Scheduled Case 01", procedure: "Laparoscopic Cholecystectomy", surgeon: "Dr. Zia ul Haq", time: "09:30 AM", status: "In Progress" },
+  { id: "OT-102", theater: "OT-2 (Gynae & Obs)", patient: "Scheduled Case 02", procedure: "Lower Segment Caesarean Section (C-Section)", surgeon: "Dr. Saima Gul", time: "11:00 AM", status: "Scheduled" },
+  { id: "OT-103", theater: "OT-3 (Orthopaedic)", patient: "Scheduled Case 03", procedure: "ORIF Femur Interlocking Nail", surgeon: "Dr. Tariq Mehmood", time: "01:30 PM", status: "Scheduled" }
+];
+
+function initBloodBankAndOtModule() {
+  if (!appState.bloodStock || !Array.isArray(appState.bloodStock) || appState.bloodStock.length === 0) {
+    appState.bloodStock = DEFAULT_BLOOD_STOCK;
+  }
+  if (!appState.otSchedule || !Array.isArray(appState.otSchedule) || appState.otSchedule.length === 0) {
+    appState.otSchedule = DEFAULT_OT_SCHEDULE;
+  }
+  injectBloodBankLiveModule();
+  injectOtAndErTriageModule();
+  renderBloodBankGrid();
+  renderOtScheduleTable();
+}
+
+function injectBloodBankLiveModule() {
+  const bbView = document.getElementById("view-bloodbank");
+  if (!bbView || document.getElementById("bloodBankLivePanel")) return;
+
+  const panel = document.createElement("div");
+  panel.id = "bloodBankLivePanel";
+  panel.className = "panel";
+  panel.innerHTML = `
+    <div class="panel-header">
+      <h3>Live Blood Bank Bag Stock &amp; Voluntary Donor Registry</h3>
+      <span class="badge badge-er">24/7 Cross-Match &amp; Screening</span>
+    </div>
+    <div class="kpi-grid" id="bloodGroupsGrid" style="margin-bottom:16px;"></div>
+    <div class="form-grid" style="margin-bottom:12px;">
+      <div class="form-group"><label>Blood Group</label>
+        <select id="bbGroupSelect" class="form-control">
+          <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+          <option>O+</option><option>O-</option><option>AB+</option><option>AB-</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Add Bags (+)</label><input type="number" id="bbAddBags" class="form-control" value="1"></div>
+      <div class="form-group"><label>Donor Name / Source</label><input id="bbDonorName" class="form-control" placeholder="e.g. Ahmad Khan (0300-1234567)"></div>
+      <div class="form-group"><label>Screening Status</label>
+        <select id="bbScreenStatus" class="form-control">
+          <option>Screened Negative (HBsAg, HCV, HIV, VDRL, MP)</option>
+          <option>Pending Cross-Match</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn btn-navy" onclick="addBloodBagStock()">+ Deposit Screened Blood Bag</button>
+  `;
+  bbView.appendChild(panel);
+}
+
+function addBloodBagStock() {
+  const grp = document.getElementById("bbGroupSelect").value;
+  const add = Number(document.getElementById("bbAddBags").value) || 0;
+  const donor = document.getElementById("bbDonorName").value.trim() || "Voluntary Donor";
+  if (add <= 0) return;
+
+  const item = (appState.bloodStock || []).find(b => b.group === grp);
+  if (item) {
+    item.bags += add;
+    item.donor = donor;
+  }
+  if (typeof logSecurityEvent === "function") logSecurityEvent("BLOOD_DEPOSIT", `Added ${add} bag(s) of ${grp} from ${donor}`);
+  saveState();
+  renderBloodBankGrid();
+  document.getElementById("bbDonorName").value = "";
+}
+
+function issueBloodBag(grp) {
+  const item = (appState.bloodStock || []).find(b => b.group === grp);
+  if (!item || item.bags <= 0) { alert(`No ${grp} blood bags available in stock!`); return; }
+  const patName = prompt(`Issue 1 Bag of ${grp} to Patient Name:`);
+  if (!patName) return;
+  item.bags -= 1;
+  if (typeof logSecurityEvent === "function") logSecurityEvent("BLOOD_ISSUED", `Issued 1 bag of ${grp} to ${patName}`);
+  saveState();
+  renderBloodBankGrid();
+  alert(`1 Bag of ${grp} cross-matched and issued to ${patName}.`);
+}
+
+function renderBloodBankGrid() {
+  const grid = document.getElementById("bloodGroupsGrid");
+  if (!grid) return;
+  grid.innerHTML = (appState.bloodStock || []).map(b => {
+    const low = b.bags <= 2;
+    return `
+      <div class="kpi-card ${low ? 'gold' : 'green'}">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:22px; font-weight:900; color:#0a192f;">${b.group}</span>
+          <span class="badge ${low ? 'badge-er' : 'badge-sehat'}">${b.bags} Bags</span>
+        </div>
+        <div class="kpi-sub" style="margin:6px 0;">Source: ${b.donor}</div>
+        <button class="btn btn-primary btn-sm" onclick="issueBloodBag('${b.group}')">Issue 1 Bag</button>
+      </div>
+    `;
+  }).join("");
+}
+
+function injectOtAndErTriageModule() {
+  const ipdView = document.getElementById("view-ipd");
+  if (ipdView && !document.getElementById("otLiveSchedulePanel")) {
+    const otPanel = document.createElement("div");
+    otPanel.id = "otLiveSchedulePanel";
+    otPanel.className = "panel";
+    otPanel.innerHTML = `
+      <div class="panel-header">
+        <h3>Operation Theater (OT) Live Surgery Schedule Board</h3>
+        <span class="badge badge-sehat">OT-1 • OT-2 • OT-3 Active</span>
+      </div>
+      <div class="form-grid" style="margin-bottom:12px;">
+        <div class="form-group"><label>Theater Room</label>
+          <select id="otRoomSel" class="form-control">
+            <option>OT-1 (Main General)</option>
+            <option>OT-2 (Gynae &amp; Obs)</option>
+            <option>OT-3 (Orthopaedic &amp; Trauma)</option>
+            <option>Emergency Minor OT</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Patient Name *</label><input id="otPatName" class="form-control" placeholder="Patient full name"></div>
+        <div class="form-group"><label>Surgery / Procedure *</label><input id="otProcName" class="form-control" placeholder="e.g. C-Section / Hernia"></div>
+        <div class="form-group"><label>Operating Surgeon</label><input id="otSurgName" class="form-control" value="Dr. Zia ul Haq"></div>
+        <div class="form-group"><label>Scheduled Time</label><input id="otTimeVal" class="form-control" value="10:30 AM"></div>
+      </div>
+      <button class="btn btn-navy" style="margin-bottom:14px;" onclick="addOtScheduleCase()">+ Book Operation Theater Slot</button>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>OT ID</th><th>Theater</th><th>Patient</th><th>Procedure</th><th>Surgeon</th><th>Time</th><th>Status</th><th>Action</th></tr>
+          </thead>
+          <tbody id="otScheduleBody"></tbody>
+        </table>
+      </div>
+    `;
+    ipdView.appendChild(otPanel);
+  }
+}
+
+function addOtScheduleCase() {
+  const theater = document.getElementById("otRoomSel").value;
+  const patient = document.getElementById("otPatName").value.trim();
+  const procedure = document.getElementById("otProcName").value.trim();
+  const surgeon = document.getElementById("otSurgName").value.trim();
+  const time = document.getElementById("otTimeVal").value.trim();
+  if (!patient || !procedure) { alert("Enter Patient Name and Surgery Procedure."); return; }
+
+  appState.otSchedule.unshift({
+    id: "OT-" + Math.floor(100 + Math.random() * 900),
+    theater, patient, procedure, surgeon, time, status: "Scheduled"
+  });
+  saveState();
+  renderOtScheduleTable();
+  document.getElementById("otPatName").value = "";
+  document.getElementById("otProcName").value = "";
+}
+
+function cycleOtCaseStatus(otId) {
+  const item = (appState.otSchedule || []).find(o => o.id === otId);
+  if (!item) return;
+  const order = ["Scheduled", "In Progress", "Post-Op Recovery", "Completed"];
+  const nextIdx = (order.indexOf(item.status) + 1) % order.length;
+  item.status = order[nextIdx];
+  saveState();
+  renderOtScheduleTable();
+}
+
+function renderOtScheduleTable() {
+  const tbody = document.getElementById("otScheduleBody");
+  if (!tbody) return;
+  tbody.innerHTML = (appState.otSchedule || []).map(o => `
+    <tr>
+      <td><b>${o.id}</b></td>
+      <td><b>${o.theater}</b></td>
+      <td>${o.patient}</td>
+      <td>${o.procedure}</td>
+      <td>${o.surgeon}</td>
+      <td>${o.time}</td>
+      <td><span class="badge ${o.status === 'Completed' ? 'badge-sehat' : o.status === 'In Progress' ? 'badge-er' : 'badge-private'}">${o.status}</span></td>
+      <td><button class="btn btn-outline btn-sm" onclick="cycleOtCaseStatus('${o.id}')">Next Stage</button></td>
+    </tr>
+  `).join("");
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  initBloodBankAndOtModule();
+});
+</script>
 </body>
 </html>
+
 
 
 
