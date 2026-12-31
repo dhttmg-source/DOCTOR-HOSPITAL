@@ -3960,6 +3960,198 @@ window.addEventListener("DOMContentLoaded", () => {
   initSpecialtyClinicsModule();
 });
 </script>
+  <script>
+// ==================== PART 18: GENERAL STORE, SURGICAL DISPOSABLES & VENDOR PURCHASE LEDGER ====================
+// Paste this block right before </body> (delete any </body></html> right above it so only the final closing tags remain)
+
+const DEFAULT_GENERAL_STORE = [
+  { id: "STR-01", item: "Sterile Surgical Gloves (Size 7.5 - Box of 50)", category: "OT Surgical Disposables", stock: 42, unitCost: 2400, vendor: "Peshawar Surgical Corp" },
+  { id: "STR-02", item: "IV Cannula 20G / 22G Vasofix (Box of 100)", category: "Ward & ER Consumables", stock: 28, unitCost: 3800, vendor: "MedLine Distributors" },
+  { id: "STR-03", item: "Disposable Syringes 5cc / 10cc (Box of 100)", category: "Ward & ER Consumables", stock: 65, unitCost: 1350, vendor: "MedLine Distributors" },
+  { id: "STR-04", item: "Vicryl / Silk Surgical Sutures (Dozen Pack)", category: "OT Surgical Disposables", stock: 16, unitCost: 4200, vendor: "Peshawar Surgical Corp" },
+  { id: "STR-05", item: "A4 Thermal & Lab Report Printing Reams", category: "Admin & Stationary", stock: 30, unitCost: 1150, vendor: "Timergara Paper Mart" }
+];
+
+const DEFAULT_VENDOR_BILLS = [
+  { id: "PO-2026-01", date: "2026-12-28", vendor: "Peshawar Surgical Corp", items: "OT Sutures, Spinal Needles & Sterile Gloves", total: 68500, paid: 50000 },
+  { id: "PO-2026-02", date: "2026-12-30", vendor: "MedLine Distributors", items: "IV Fluids, Cannulas & Syringes Bulk Lot", total: 92000, paid: 92000 }
+];
+
+function initGeneralStoreAndVendorsModule() {
+  if (!appState.generalStore || !Array.isArray(appState.generalStore) || appState.generalStore.length === 0) {
+    appState.generalStore = DEFAULT_GENERAL_STORE;
+  }
+  if (!appState.vendorBills || !Array.isArray(appState.vendorBills) || appState.vendorBills.length === 0) {
+    appState.vendorBills = DEFAULT_VENDOR_BILLS;
+  }
+  injectGeneralStoreAndVendorPanels();
+  renderGeneralStoreTable();
+  renderVendorBillsTable();
+}
+
+function injectGeneralStoreAndVendorPanels() {
+  const pharmView = document.getElementById("view-pharmacy");
+  if (!pharmView || document.getElementById("generalStoreAndVendorWrapper")) return;
+
+  const wrapper = document.createElement("div");
+  wrapper.id = "generalStoreAndVendorWrapper";
+  wrapper.innerHTML = `
+    <div class="panel">
+      <div class="panel-header">
+        <h3>Central General Store &amp; Surgical Disposables Stock</h3>
+        <span class="badge badge-sehat">OT, Ward &amp; ER Supply Chain</span>
+      </div>
+      <div class="form-grid" style="margin-bottom:12px;">
+        <div class="form-group"><label>Item Name &amp; Pack Size *</label><input id="strItemName" class="form-control" placeholder="e.g. Foley Catheter 16Fr (Box)"></div>
+        <div class="form-group"><label>Store Category</label>
+          <select id="strCatSel" class="form-control">
+            <option>OT Surgical Disposables</option>
+            <option>Ward &amp; ER Consumables</option>
+            <option>Lab &amp; Radiology Films</option>
+            <option>Admin &amp; Stationary</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Opening / Added Boxes *</label><input type="number" id="strQtyVal" class="form-control" value="10"></div>
+        <div class="form-group"><label>Unit / Box Cost (Rs.)</label><input type="number" id="strCostVal" class="form-control" value="1500"></div>
+        <div class="form-group"><label>Supplier / Vendor Name</label><input id="strVendorVal" class="form-control" placeholder="e.g. Peshawar Surgical Corp"></div>
+      </div>
+      <button class="btn btn-navy" style="margin-bottom:14px;" onclick="addGeneralStoreItem()">+ Receive Stock into Central Store</button>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Code</th><th>Store Item</th><th>Category</th><th>Available Stock</th><th>Unit Cost</th><th>Vendor</th><th>Issue to Dept</th></tr>
+          </thead>
+          <tbody id="generalStoreBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <h3>Supplier / Vendor Purchase Invoices &amp; Balance Ledger</h3>
+        <span class="badge badge-private">Procurement &amp; Payables</span>
+      </div>
+      <div class="form-grid" style="margin-bottom:12px;">
+        <div class="form-group"><label>Vendor / Company Name *</label><input id="poVendor" class="form-control" placeholder="Supplier name"></div>
+        <div class="form-group"><label>Invoice Items Summary *</label><input id="poItems" class="form-control" placeholder="e.g. 20 Boxes Gloves + Lab Reagents"></div>
+        <div class="form-group"><label>Total Invoice Bill (Rs.) *</label><input type="number" id="poTotal" class="form-control" value="25000"></div>
+        <div class="form-group"><label>Amount Paid Now (Rs.)</label><input type="number" id="poPaid" class="form-control" value="25000"></div>
+      </div>
+      <button class="btn btn-navy" style="margin-bottom:14px;" onclick="addVendorPurchaseInvoice()">+ Record Vendor Purchase Invoice</button>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>PO #</th><th>Date</th><th>Supplier / Vendor</th><th>Purchased Goods</th><th>Total Bill</th><th>Paid</th><th>Balance Due</th><th>Action</th></tr>
+          </thead>
+          <tbody id="vendorBillsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  pharmView.appendChild(wrapper);
+}
+
+function addGeneralStoreItem() {
+  const item = document.getElementById("strItemName").value.trim();
+  const category = document.getElementById("strCatSel").value;
+  const stock = Number(document.getElementById("strQtyVal").value) || 0;
+  const unitCost = Number(document.getElementById("strCostVal").value) || 0;
+  const vendor = document.getElementById("strVendorVal").value.trim() || "Approved Supplier";
+  if (!item || stock <= 0) { alert("Enter Item Name and valid Quantity."); return; }
+
+  appState.generalStore.unshift({
+    id: "STR-" + Math.floor(10 + Math.random() * 89),
+    item, category, stock, unitCost, vendor
+  });
+  if (typeof logSecurityEvent === "function") logSecurityEvent("STORE_STOCK_IN", `Added ${stock}x ${item}`);
+  saveState();
+  renderGeneralStoreTable();
+  document.getElementById("strItemName").value = "";
+}
+
+function issueStoreStockToDept(strId) {
+  const row = (appState.generalStore || []).find(s => s.id === strId);
+  if (!row || row.stock <= 0) { alert("Item out of stock!"); return; }
+  const dept = prompt(`Issue 1 Box/Pack of "${row.item}" to which Department?`, "OT-1 / Main Theater");
+  if (!dept) return;
+  row.stock -= 1;
+  if (typeof logSecurityEvent === "function") logSecurityEvent("STORE_ISSUE", `Issued 1x ${row.item} to ${dept}`);
+  saveState();
+  renderGeneralStoreTable();
+}
+
+function renderGeneralStoreTable() {
+  const tbody = document.getElementById("generalStoreBody");
+  if (!tbody) return;
+  tbody.innerHTML = (appState.generalStore || []).map(s => `
+    <tr>
+      <td><b>${s.id}</b></td>
+      <td><b>${s.item}</b></td>
+      <td>${s.category}</td>
+      <td><span class="badge ${s.stock <= 10 ? 'badge-er' : 'badge-sehat'}">${s.stock} Boxes</span></td>
+      <td>Rs. ${Number(s.unitCost).toLocaleString()}</td>
+      <td>${s.vendor}</td>
+      <td><button class="btn btn-outline btn-sm" onclick="issueStoreStockToDept('${s.id}')">Issue (-1)</button></td>
+    </tr>
+  `).join("");
+}
+
+function addVendorPurchaseInvoice() {
+  const vendor = document.getElementById("poVendor").value.trim();
+  const items = document.getElementById("poItems").value.trim();
+  const total = Number(document.getElementById("poTotal").value) || 0;
+  const paid = Number(document.getElementById("poPaid").value) || 0;
+  if (!vendor || !items || total <= 0) { alert("Enter Vendor Name, Items and Total Bill."); return; }
+
+  appState.vendorBills.unshift({
+    id: "PO-" + Date.now().toString().slice(-6),
+    date: new Date().toLocaleDateString("en-PK"),
+    vendor, items, total, paid
+  });
+  if (typeof logSecurityEvent === "function") logSecurityEvent("VENDOR_PO", `PO from ${vendor}: Total Rs.${total}, Paid Rs.${paid}`);
+  saveState();
+  renderVendorBillsTable();
+  document.getElementById("poVendor").value = "";
+  document.getElementById("poItems").value = "";
+}
+
+function settleVendorBalance(poId) {
+  if (!currentUser || !currentUser.isOwner) {
+    alert("OWNER LOCK: Only Owner Dr. Raham can clear vendor balance payments.");
+    return;
+  }
+  const bill = (appState.vendorBills || []).find(b => b.id === poId);
+  if (!bill) return;
+  bill.paid = bill.total;
+  if (typeof logSecurityEvent === "function") logSecurityEvent("VENDOR_PAID", `Cleared full balance for ${bill.id} (${bill.vendor})`);
+  saveState();
+  renderVendorBillsTable();
+}
+
+function renderVendorBillsTable() {
+  const tbody = document.getElementById("vendorBillsBody");
+  if (!tbody) return;
+  tbody.innerHTML = (appState.vendorBills || []).map(b => {
+    const due = (Number(b.total) || 0) - (Number(b.paid) || 0);
+    return `
+      <tr>
+        <td><b>${b.id}</b></td>
+        <td>${b.date}</td>
+        <td><b>${b.vendor}</b></td>
+        <td>${b.items}</td>
+        <td>Rs. ${Number(b.total).toLocaleString()}</td>
+        <td>Rs. ${Number(b.paid).toLocaleString()}</td>
+        <td><span class="badge ${due > 0 ? 'badge-er' : 'badge-sehat'}">Rs. ${due.toLocaleString()}</span></td>
+        <td>${due > 0 ? `<button class="btn btn-navy btn-sm" onclick="settleVendorBalance('${b.id}')">Clear Due</button>` : '<span style="color:#16a34a;font-weight:700;">Settled</span>'}</td>
+      </tr>
+    `;
+  }).join("");
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  initGeneralStoreAndVendorsModule();
+});
+</script>
 </body>
 </html>
 
