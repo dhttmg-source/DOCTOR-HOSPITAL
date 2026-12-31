@@ -2306,8 +2306,163 @@ window.addEventListener("DOMContentLoaded", () => {
   initHrPayrollModule();
 });
 </script>
+  <script>
+// ==================== PART 9: OWNER HOSPITAL SETTINGS, THEME ENGINE & MASTER AUDIT LOG ====================
+// Paste this block right before </body> (delete any </body></html> right above it so only the final closing tags remain)
+
+const HOSPITAL_THEMES = {
+  "shifa": { name: "Shifa International Navy & Teal", primary: "#0a192f", accent: "#0d9488", bg: "#f1f5f9", card: "#ffffff", text: "#0f172a" },
+  "royal": { name: "Royal Emerald Medical", primary: "#064e3b", accent: "#059669", bg: "#ecfdf5", card: "#ffffff", text: "#064e3b" },
+  "dark": { name: "Executive Night Command (Dark)", primary: "#020617", accent: "#38bdf8", bg: "#0f172a", card: "#1e293b", text: "#f8fafc" },
+  "classic": { name: "Classic Surgical Blue", primary: "#1e3a8a", accent: "#2563eb", bg: "#eff6ff", card: "#ffffff", text: "#1e293b" }
+};
+
+function initHospitalSettingsAndAudit() {
+  if (!appState.settings) {
+    appState.settings = {
+      hospitalName: "DOCTORS HOSPITAL TIMERGARA",
+      tagline: "Dir Lower, Khyber Pakhtunkhwa • 24/7 Emergency, OT & Diagnostics",
+      helpline: "0945-821000 / 0300-0000000",
+      theme: "shifa"
+    };
+  }
+  if (!appState.auditLogs) {
+    appState.auditLogs = [];
+  }
+  applyHospitalTheme(appState.settings.theme || "shifa");
+  injectOwnerSettingsPanel();
+  renderAuditLogsTable();
+}
+
+function logSecurityEvent(action, detail) {
+  if (!appState.auditLogs) appState.auditLogs = [];
+  appState.auditLogs.unshift({
+    time: new Date().toLocaleString("en-PK"),
+    user: currentUser ? `${currentUser.name} (${currentUser.role})` : "System",
+    action,
+    detail
+  });
+  if (appState.auditLogs.length > 100) appState.auditLogs.length = 100;
+}
+
+function applyHospitalTheme(themeKey) {
+  const t = HOSPITAL_THEMES[themeKey] || HOSPITAL_THEMES.shifa;
+  const root = document.documentElement;
+  root.style.setProperty("--navy", t.primary);
+  root.style.setProperty("--teal", t.accent);
+  root.style.setProperty("--bg", t.bg);
+  root.style.setProperty("--card", t.card);
+  root.style.setProperty("--text", t.text);
+  document.body.style.background = t.bg;
+  document.body.style.color = t.text;
+}
+
+function injectOwnerSettingsPanel() {
+  const permView = document.getElementById("view-permissions");
+  if (!permView || document.getElementById("ownerHospitalSettingsPanel")) return;
+
+  const panel = document.createElement("div");
+  panel.id = "ownerHospitalSettingsPanel";
+  panel.className = "panel";
+  panel.innerHTML = `
+    <div class="panel-header">
+      <h3>Hospital Branding, Theme Switcher &amp; Master Security Audit Log</h3>
+      <span class="badge badge-sehat">Owner Exclusive</span>
+    </div>
+    <div class="form-grid" style="margin-bottom:12px;">
+      <div class="form-group"><label>Hospital Official Title</label>
+        <input id="setHospName" class="form-control" value="${appState.settings.hospitalName}">
+      </div>
+      <div class="form-group"><label>Address &amp; Services Tagline</label>
+        <input id="setHospTagline" class="form-control" value="${appState.settings.tagline}">
+      </div>
+      <div class="form-group"><label>24/7 Emergency Helpline</label>
+        <input id="setHospPhone" class="form-control" value="${appState.settings.helpline}">
+      </div>
+      <div class="form-group"><label>Software Color Theme</label>
+        <select id="setHospTheme" class="form-control" onchange="applyHospitalTheme(this.value)">
+          ${Object.entries(HOSPITAL_THEMES).map(([k, v]) =>
+            `<option value="${k}" ${appState.settings.theme === k ? "selected" : ""}>${v.name}</option>`
+          ).join("")}
+        </select>
+      </div>
+    </div>
+    <button class="btn btn-navy" style="margin-bottom:18px;" onclick="saveOwnerHospitalSettings()">Save Branding &amp; Theme</button>
+
+    <h4 style="margin:10px 0 8px 0;">Master Security &amp; Activity Audit Trail (Latest 100 Actions)</h4>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Date &amp; Time</th><th>User / Staff</th><th>Action Type</th><th>Record Details</th></tr>
+        </thead>
+        <tbody id="securityAuditBody"></tbody>
+      </table>
+    </div>
+  `;
+  permView.appendChild(panel);
+}
+
+function saveOwnerHospitalSettings() {
+  if (!currentUser || !currentUser.isOwner) {
+    alert("SECURITY LOCK: Only Owner Dr. Raham can update hospital settings.");
+    return;
+  }
+  appState.settings.hospitalName = document.getElementById("setHospName").value.trim() || "DOCTORS HOSPITAL TIMERGARA";
+  appState.settings.tagline = document.getElementById("setHospTagline").value.trim();
+  appState.settings.helpline = document.getElementById("setHospPhone").value.trim();
+  appState.settings.theme = document.getElementById("setHospTheme").value;
+
+  applyHospitalTheme(appState.settings.theme);
+  logSecurityEvent("SETTINGS_UPDATED", `Theme changed to ${appState.settings.theme}`);
+  saveState();
+  renderAuditLogsTable();
+  alert("Hospital branding & theme saved across Cloud and Local storage!");
+}
+
+function renderAuditLogsTable() {
+  const tbody = document.getElementById("securityAuditBody");
+  if (!tbody) return;
+  const logs = appState.auditLogs || [];
+  tbody.innerHTML = logs.length === 0
+    ? '<tr><td colspan="4" style="color:var(--muted);">No activity recorded yet.</td></tr>'
+    : logs.slice(0, 30).map(l => `
+      <tr>
+        <td>${l.time}</td>
+        <td><b>${l.user}</b></td>
+        <td><span class="badge badge-private">${l.action}</span></td>
+        <td>${l.detail}</td>
+      </tr>
+    `).join("");
+}
+
+// Wrap Owner Edit & Delete to record in Security Audit Log
+const _part8OwnerEditRecord = window.ownerEditRecord;
+window.ownerEditRecord = function (recId) {
+  const before = (appState.patients || []).find(p => p.id === recId);
+  const oldSummary = before ? `${before.mr} (${before.name}, Rs.${before.fee})` : String(recId);
+  if (typeof _part8OwnerEditRecord === "function") _part8OwnerEditRecord(recId);
+  logSecurityEvent("OWNER_EDIT", `Edited record ${oldSummary}`);
+  saveState();
+  renderAuditLogsTable();
+};
+
+const _part8OwnerDeleteRecord = window.ownerDeleteRecord;
+window.ownerDeleteRecord = function (recId) {
+  const before = (appState.patients || []).find(p => p.id === recId);
+  const oldSummary = before ? `${before.mr} (${before.name}, Rs.${before.fee})` : String(recId);
+  if (typeof _part8OwnerDeleteRecord === "function") _part8OwnerDeleteRecord(recId);
+  logSecurityEvent("OWNER_DELETE", `Deleted record ${oldSummary}`);
+  saveState();
+  renderAuditLogsTable();
+};
+
+window.addEventListener("DOMContentLoaded", () => {
+  initHospitalSettingsAndAudit();
+});
+</script>
 </body>
 </html>
+
 
 
 
