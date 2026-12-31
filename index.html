@@ -3198,8 +3198,173 @@ window.addEventListener("DOMContentLoaded", () => {
   initBiomedAndOxygenModule();
 });
 </script>
+  <script>
+// ==================== PART 14: SEHAT CARD / STATE LIFE CLAIM BATCH SUBMISSION & RECONCILIATION ====================
+// Paste this block right before </body> (delete any </body></html> right above it so only the final closing tags remain)
+
+function initSehatCardClaimsModule() {
+  if (!appState.sehatClaims || typeof appState.sehatClaims !== "object") {
+    appState.sehatClaims = {};
+  }
+  injectSehatCardClaimsPanel();
+  renderSehatCardClaimsTable();
+}
+
+function injectSehatCardClaimsPanel() {
+  const ipdView = document.getElementById("view-ipd");
+  if (!ipdView || document.getElementById("sehatCardClaimsPanel")) return;
+
+  const panel = document.createElement("div");
+  panel.id = "sehatCardClaimsPanel";
+  panel.className = "panel";
+  panel.innerHTML = `
+    <div class="panel-header">
+      <h3>Sehat Card Plus / State Life Insurance Claim Batch &amp; Reconciliation</h3>
+      <span class="badge badge-sehat">SSP / Panel Billing Desk</span>
+    </div>
+    <div class="kpi-grid" style="margin-bottom:14px;">
+      <div class="kpi-card gold"><div class="kpi-label">Pending Portal Upload</div><div class="kpi-val" id="scPendingAmt">Rs. 0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Submitted to State Life</div><div class="kpi-val" id="scSubmittedAmt">Rs. 0</div></div>
+      <div class="kpi-card green"><div class="kpi-label">Approved &amp; Bank Cleared</div><div class="kpi-val" id="scClearedAmt">Rs. 0</div></div>
+    </div>
+    <div style="margin-bottom:12px;">
+      <button class="btn btn-navy" onclick="printSehatCardBatchSummary()">Print Sehat Card Claim Batch Summary (A4)</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>MR #</th><th>Patient &amp; CNIC</th><th>Department / Package</th><th>Claim Amount</th><th>Claim Status</th><th>Update Status</th></tr>
+        </thead>
+        <tbody id="sehatClaimsTableBody"></tbody>
+      </table>
+    </div>
+  `;
+  ipdView.appendChild(panel);
+}
+
+function cycleSehatClaimStatus(recId) {
+  const order = ["Pending Upload", "Submitted to Portal", "Approved & Cleared", "Query / Objection"];
+  const cur = appState.sehatClaims[recId] || "Pending Upload";
+  const next = order[(order.indexOf(cur) + 1) % order.length];
+  appState.sehatClaims[recId] = next;
+  if (typeof logSecurityEvent === "function") logSecurityEvent("SEHAT_CLAIM_STATUS", `Record #${recId} -> ${next}`);
+  saveState();
+  renderSehatCardClaimsTable();
+}
+
+function renderSehatCardClaimsTable() {
+  const tbody = document.getElementById("sehatClaimsTableBody");
+  if (!tbody) return;
+
+  const scPatients = (appState.patients || []).filter(p =>
+    (p.type || "").toLowerCase().includes("sehat") || (p.type || "").toLowerCase().includes("panel")
+  );
+
+  let pendingTotal = 0, submittedTotal = 0, clearedTotal = 0;
+
+  tbody.innerHTML = scPatients.length === 0
+    ? '<tr><td colspan="6" style="color:var(--muted);">No Sehat Card / Panel cases recorded yet.</td></tr>'
+    : scPatients.map(p => {
+        const status = appState.sehatClaims[p.id] || "Pending Upload";
+        const amt = Number(p.fee) || 0;
+        if (status === "Pending Upload" || status === "Query / Objection") pendingTotal += amt;
+        else if (status === "Submitted to Portal") submittedTotal += amt;
+        else if (status === "Approved & Cleared") clearedTotal += amt;
+
+        const badgeCls = status === "Approved & Cleared" ? "badge-sehat"
+          : status === "Query / Objection" ? "badge-er" : "badge-private";
+
+        return `
+          <tr>
+            <td><b>${p.mr || p.id}</b></td>
+            <td><b>${p.name}</b><br><small style="color:var(--muted);">CNIC: ${p.cnic || "N/A"}</small></td>
+            <td>${p.dept || "-"}<br><small style="color:var(--muted);">${p.notes || ""}</small></td>
+            <td><b>Rs. ${amt.toLocaleString()}</b></td>
+            <td><span class="badge ${badgeCls}">${status}</span></td>
+            <td><button class="btn btn-outline btn-sm" onclick="cycleSehatClaimStatus(${p.id})">Next Stage</button></td>
+          </tr>
+        `;
+      }).join("");
+
+  const elP = document.getElementById("scPendingAmt");
+  const elS = document.getElementById("scSubmittedAmt");
+  const elC = document.getElementById("scClearedAmt");
+  if (elP) elP.textContent = "Rs. " + pendingTotal.toLocaleString();
+  if (elS) elS.textContent = "Rs. " + submittedTotal.toLocaleString();
+  if (elC) elC.textContent = "Rs. " + clearedTotal.toLocaleString();
+}
+
+function printSehatCardBatchSummary() {
+  const scPatients = (appState.patients || []).filter(p =>
+    (p.type || "").toLowerCase().includes("sehat") || (p.type || "").toLowerCase().includes("panel")
+  );
+  let grandTotal = 0;
+  const rowsHtml = scPatients.map((p, i) => {
+    const amt = Number(p.fee) || 0;
+    grandTotal += amt;
+    const status = appState.sehatClaims[p.id] || "Pending Upload";
+    return `<tr>
+      <td style="border:1px solid #cbd5e1; padding:6px;">${i + 1}</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;"><b>${p.mr || p.id}</b></td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">${p.name}</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">${p.cnic || "-"}</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">${p.dept || "-"}</td>
+      <td style="border:1px solid #cbd5e1; padding:6px;">${status}</td>
+      <td style="border:1px solid #cbd5e1; padding:6px; text-align:right;"><b>Rs. ${amt.toLocaleString()}</b></td>
+    </tr>`;
+  }).join("");
+
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+  area.innerHTML = `
+    <div style="max-width:780px; margin:auto; border:2px solid #0a192f; padding:22px; font-family:'Segoe UI', Arial, sans-serif;">
+      <div style="border-bottom:3px solid #0d9488; padding-bottom:10px; margin-bottom:14px;">
+        <h2 style="margin:0; color:#0a192f;">DOCTORS HOSPITAL TIMERGARA — SEHAT CARD CLAIM BATCH</h2>
+        <div style="font-size:12px; color:#0f766e; font-weight:700;">SEHAT SAHULAT PROGRAM / STATE LIFE INSURANCE RECONCILIATION STATEMENT • ${new Date().toLocaleDateString("en-PK")}</div>
+      </div>
+      <table style="width:100%; border-collapse:collapse; font-size:12.5px;">
+        <thead>
+          <tr style="background:#f1f5f9;">
+            <th style="border:1px solid #cbd5e1; padding:7px;">#</th>
+            <th style="border:1px solid #cbd5e1; padding:7px;">MR #</th>
+            <th style="border:1px solid #cbd5e1; padding:7px;">Patient Name</th>
+            <th style="border:1px solid #cbd5e1; padding:7px;">CNIC</th>
+            <th style="border:1px solid #cbd5e1; padding:7px;">Department</th>
+            <th style="border:1px solid #cbd5e1; padding:7px;">Claim Stage</th>
+            <th style="border:1px solid #cbd5e1; padding:7px; text-align:right;">Amount</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+        <tfoot>
+          <tr style="background:#f8fafc;">
+            <td colspan="6" style="border:1px solid #0a192f; padding:8px; font-weight:800;">TOTAL SEHAT CARD / PANEL BATCH AMOUNT (${scPatients.length} CASES)</td>
+            <td style="border:1px solid #0a192f; padding:8px; text-align:right; font-weight:900; font-size:14px;">Rs. ${grandTotal.toLocaleString()}</td>
+          </tr>
+        </tfoot>
+      </table>
+      <div style="display:flex; justify-content:space-between; margin-top:60px; font-size:12px; font-weight:700;">
+        <span>Focal Person Sehat Card Desk</span>
+        <span>Hospital Owner / Medical Director (Dr. Raham)</span>
+      </div>
+    </div>
+  `;
+  window.print();
+  area.style.display = "none";
+}
+
+const _part13RenderAll = window.renderAll;
+window.renderAll = function () {
+  if (typeof _part13RenderAll === "function") _part13RenderAll();
+  renderSehatCardClaimsTable();
+};
+
+window.addEventListener("DOMContentLoaded", () => {
+  initSehatCardClaimsModule();
+});
+</script>
 </body>
 </html>
+
 
 
 
