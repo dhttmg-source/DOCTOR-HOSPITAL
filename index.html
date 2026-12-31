@@ -3565,8 +3565,224 @@ window.addEventListener("DOMContentLoaded", () => {
   initDailyCashClosingModule();
 });
 </script>
+  <script>
+// ==================== PART 16: OUTPATIENT DIGITAL PRESCRIPTION (RX) & FOLLOW-UP APPOINTMENT SCHEDULER ====================
+// Paste this block right before </body> (delete any </body></html> right above it so only the final closing tags remain)
+
+const COMMON_RX_TEMPLATES = {
+  "URTI": "1. Tab. Augmentin 625mg (1+0+1) x 5 Days (After Meal)
+2. Tab. Panadol Extra (1+1+1) x 3 Days
+3. Cap. Risek 40mg (1+0+0) x 5 Days (Before Breakfast)
+4. Syp. Hydryllin 2 TSF (1+1+1) x 5 Days",
+  "GASTRITIS": "1. Cap. Nexum 40mg (1+0+0) x 14 Days (Before Breakfast)
+2. Tab. Motilium 10mg (1+1+1) x 7 Days (Before Meal)
+3. Syp. Mucaine 2 TSF (1+1+1) x 7 Days (After Meal)
+4. Avoid spicy, oily food & tea on empty stomach",
+  "HTN_DM": "1. Tab. Exforge 5/80mg (1+0+0) x 30 Days
+2. Tab. Glucophage 500mg (1+0+1) x 30 Days (With Meal)
+3. Tab. Loprin 75mg (0+1+0) x 30 Days (After Lunch)
+4. Daily BP & Fasting Blood Sugar monitoring",
+  "POST_OP": "1. Tab. Ciproxin 500mg (1+0+1) x 7 Days
+2. Tab. Flagyl 400mg (1+1+1) x 5 Days
+3. Tab. Brufen 400mg (1+0+1) x 5 Days (After Meal)
+4. Alternate day antiseptic dressing & stitch removal on Day 8"
+};
+
+function initDigitalPrescriptionModule() {
+  if (!appState.prescriptions || !Array.isArray(appState.prescriptions)) {
+    appState.prescriptions = [];
+  }
+  injectDigitalPrescriptionPanel();
+  renderPrescriptionsTable();
+}
+
+function injectDigitalPrescriptionPanel() {
+  const opdView = document.getElementById("view-opd");
+  if (!opdView || document.getElementById("digitalRxPanel")) return;
+
+  const panel = document.createElement("div");
+  panel.id = "digitalRxPanel";
+  panel.className = "panel";
+  panel.innerHTML = `
+    <div class="panel-header">
+      <h3>Consultant Digital Prescription (Rx) Pad &amp; Follow-Up Appointment Scheduler</h3>
+      <span class="badge badge-sehat">Shifa OPD Clinical Pad</span>
+    </div>
+    <div class="form-grid" style="margin-bottom:12px;">
+      <div class="form-group"><label>Patient Full Name *</label><input id="rxPatName" class="form-control" placeholder="Patient name"></div>
+      <div class="form-group"><label>Age / Gender / Weight</label><input id="rxPatMeta" class="form-control" placeholder="e.g. 34Y / Male • 72 kg"></div>
+      <div class="form-group"><label>Vitals (BP / Pulse / Temp / SpO2)</label><input id="rxVitals" class="form-control" value="BP: 120/80 • Pulse: 78 • Temp: 98.6°F • SpO2: 99%"></div>
+      <div class="form-group"><label>Patient WhatsApp #</label><input id="rxPhone" class="form-control" placeholder="0300-1234567"></div>
+      <div class="form-group"><label>Prescribing Consultant</label><input id="rxDoctor" class="form-control" value="Dr. Raham (General Physician)"></div>
+      <div class="form-group"><label>Next Follow-Up Visit Date</label><input type="date" id="rxFollowUpDate" class="form-control"></div>
+    </div>
+    <div class="form-grid" style="margin-bottom:12px;">
+      <div class="form-group"><label>Clinical Diagnosis / Chief Complaints *</label>
+        <input id="rxDiagnosis" class="form-control" placeholder="e.g. Acute Upper Respiratory Tract Infection / Hypertension">
+      </div>
+      <div class="form-group"><label>Quick Medicine Protocol Template</label>
+        <select id="rxTemplateSel" class="form-control" onchange="applyRxTemplate(this.value)">
+          <option value="">-- Select Readymade Rx Protocol --</option>
+          <option value="URTI">URTI / Fever &amp; Throat Infection Protocol</option>
+          <option value="GASTRITIS">Acute Gastritis / Acid Peptic Disease</option>
+          <option value="HTN_DM">Hypertension &amp; Type-2 Diabetes Maintenance</option>
+          <option value="POST_OP">Post-Operative Surgical Discharge Rx</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group"><label>Rx — Prescribed Medicines, Dosage &amp; Urdu/English Instructions *</label>
+      <textarea id="rxMedicines" class="form-control" rows="5" placeholder="1. Tab. ... (1+0+1) x 5 Days"></textarea>
+    </div>
+    <div class="form-group"><label>Advised Lab Tests / Investigations</label>
+      <input id="rxInvestigations" class="form-control" placeholder="e.g. CBC, LFTs, Fasting Blood Sugar, Ultrasound Abdomen">
+    </div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; margin-bottom:16px;">
+      <button class="btn btn-navy" onclick="saveAndPrintDigitalRx()">Save &amp; Print Official A4 Prescription (Rx)</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Rx ID</th><th>Date</th><th>Patient</th><th>Diagnosis</th><th>Consultant</th><th>Follow-Up</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="digitalRxTableBody"></tbody>
+      </table>
+    </div>
+  `;
+  opdView.appendChild(panel);
+}
+
+function applyRxTemplate(key) {
+  if (!key || !COMMON_RX_TEMPLATES[key]) return;
+  document.getElementById("rxMedicines").value = COMMON_RX_TEMPLATES[key];
+}
+
+function saveAndPrintDigitalRx() {
+  const name = document.getElementById("rxPatName").value.trim();
+  const diagnosis = document.getElementById("rxDiagnosis").value.trim();
+  const medicines = document.getElementById("rxMedicines").value.trim();
+  if (!name || !medicines) {
+    alert("Please enter Patient Name and Prescribed Medicines.");
+    return;
+  }
+
+  const rx = {
+    id: "RX-" + Date.now().toString().slice(-6),
+    date: new Date().toLocaleDateString("en-PK"),
+    name,
+    meta: document.getElementById("rxPatMeta").value.trim() || "OPD Patient",
+    vitals: document.getElementById("rxVitals").value.trim(),
+    phone: document.getElementById("rxPhone").value.trim(),
+    doctor: document.getElementById("rxDoctor").value.trim() || "Dr. Raham",
+    followUp: document.getElementById("rxFollowUpDate").value || "After 5 Days",
+    diagnosis: diagnosis || "Clinical Evaluation",
+    medicines,
+    investigations: document.getElementById("rxInvestigations").value.trim() || "None"
+  };
+
+  appState.prescriptions.unshift(rx);
+  if (typeof logSecurityEvent === "function") logSecurityEvent("RX_ISSUED", `Prescription ${rx.id} issued for ${rx.name}`);
+  saveState();
+  renderPrescriptionsTable();
+  printDigitalRxById(rx.id);
+}
+
+function printDigitalRxById(rxId) {
+  const rx = (appState.prescriptions || []).find(r => r.id === rxId);
+  if (!rx) return;
+  const barcode = (typeof makeSvgBarcode === "function") ? makeSvgBarcode(rx.id) : "";
+
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+  area.innerHTML = `
+    <div style="max-width:760px; margin:auto; border:2px solid #0a192f; padding:24px; font-family:'Segoe UI', Arial, sans-serif;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #0d9488; padding-bottom:10px;">
+        <div>
+          <h2 style="margin:0; color:#0a192f;">DOCTORS HOSPITAL TIMERGARA</h2>
+          <div style="font-size:12px; color:#0f766e; font-weight:700;">CONSULTANT OUTPATIENT DIGITAL PRESCRIPTION (Rx)</div>
+          <div style="font-size:12px; font-weight:800; color:#0a192f; margin-top:3px;">${rx.doctor}</div>
+        </div>
+        <div style="text-align:right;">${barcode}</div>
+      </div>
+
+      <table style="width:100%; border-collapse:collapse; margin-top:12px; font-size:13px;">
+        <tr><td style="border:1px solid #cbd5e1; padding:6px;"><b>Patient:</b> ${rx.name} (${rx.meta})</td>
+            <td style="border:1px solid #cbd5e1; padding:6px;"><b>Date:</b> ${rx.date} • <b>Rx#:</b> ${rx.id}</td></tr>
+        <tr><td colspan="2" style="border:1px solid #cbd5e1; padding:6px; background:#f8fafc;"><b>Clinical Vitals:</b> ${rx.vitals}</td></tr>
+        <tr><td colspan="2" style="border:1px solid #cbd5e1; padding:7px;"><b>Diagnosis:</b> ${rx.diagnosis}</td></tr>
+      </table>
+
+      <div style="margin-top:14px; border:1px solid #cbd5e1; padding:16px; min-height:280px;">
+        <div style="font-size:24px; font-weight:900; color:#0d9488; font-family:serif; margin-bottom:8px;">&#8478;</div>
+        <div style="font-size:14px; line-height:1.8; white-space:pre-line; font-weight:600; color:#0f172a;">${rx.medicines}</div>
+      </div>
+
+      <table style="width:100%; border-collapse:collapse; margin-top:12px; font-size:13px;">
+        <tr><td style="border:1px solid #cbd5e1; padding:7px;"><b>Advised Investigations:</b> ${rx.investigations}</td>
+            <td style="border:1px solid #cbd5e1; padding:7px; color:#0f766e;"><b>Next Follow-Up:</b> ${rx.followUp}</td></tr>
+      </table>
+
+      <div style="display:flex; justify-content:space-between; margin-top:55px; font-size:12px; font-weight:700;">
+        <span>Pharmacy Dispensing Stamp</span>
+        <span>Consultant Signature &amp; Stamp (${rx.doctor})</span>
+      </div>
+    </div>
+  `;
+  window.print();
+  area.style.display = "none";
+}
+
+function sendRxWhatsAppReminder(rxId) {
+  const rx = (appState.prescriptions || []).find(r => r.id === rxId);
+  if (!rx) return;
+  const cleanPhone = (rx.phone || "").replace(/[^0-9]/g, "");
+  const waPhone = cleanPhone.startsWith("0") ? "92" + cleanPhone.slice(1) : cleanPhone;
+  const msg = encodeURIComponent(
+    `*DOCTORS HOSPITAL TIMERGARA*
+` +
+    `Digital Prescription (${rx.id})
+` +
+    `Patient: ${rx.name}
+` +
+    `Doctor: ${rx.doctor}
+` +
+    `Diagnosis: ${rx.diagnosis}
+` +
+    `Medicines:
+${rx.medicines}
+` +
+    `Next Follow-Up Visit: *${rx.followUp}*`
+  );
+  window.open(waPhone ? `https://wa.me/${waPhone}?text=${msg}` : `https://wa.me/?text=${msg}`, "_blank");
+}
+
+function renderPrescriptionsTable() {
+  const tbody = document.getElementById("digitalRxTableBody");
+  if (!tbody) return;
+  tbody.innerHTML = (appState.prescriptions || []).length === 0
+    ? '<tr><td colspan="7" style="color:var(--muted);">No digital prescriptions issued yet.</td></tr>'
+    : (appState.prescriptions || []).slice(0, 25).map(r => `
+      <tr>
+        <td><b>${r.id}</b></td>
+        <td>${r.date}</td>
+        <td><b>${r.name}</b><br><small style="color:var(--muted);">${r.meta}</small></td>
+        <td>${r.diagnosis}</td>
+        <td>${r.doctor}</td>
+        <td><span class="badge badge-sehat">${r.followUp}</span></td>
+        <td style="white-space:nowrap;">
+          <button class="btn btn-navy btn-sm" onclick="printDigitalRxById('${r.id}')">Print Rx</button>
+          <button class="btn btn-primary btn-sm" onclick="sendRxWhatsAppReminder('${r.id}')">WA Rx</button>
+        </td>
+      </tr>
+    `).join("");
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  initDigitalPrescriptionModule();
+});
+</script>
 </body>
 </html>
+
 
 
 
