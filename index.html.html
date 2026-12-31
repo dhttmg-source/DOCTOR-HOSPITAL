@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Doctors Hospital Timergara - HMS</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #4f46e5;
+      --grad: linear-gradient(135deg, #4f46e5 0%, #0284c7 100%);
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --green: #16a34a;
+      --red: #dc2626;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    body { background: var(--bg); color: var(--text); }
+
+    #lockScreen {
+      position: fixed; inset: 0; z-index: 9999;
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .lock-box {
+      background: #ffffff; padding: 30px 24px; border-radius: 18px;
+      width: 100%; max-width: 380px; text-align: center;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+    }
+    .lock-logo {
+      width: 60px; height: 60px; border-radius: 14px; background: var(--grad);
+      color: #fff; font-size: 22px; font-weight: 900; display: flex;
+      align-items: center; justify-content: center; margin: 0 auto 12px;
+    }
+    .lock-box h2 { font-size: 19px; margin-bottom: 4px; }
+    .lock-box p { font-size: 12.5px; color: var(--muted); margin-bottom: 16px; }
+    .inp {
+      width: 100%; padding: 11px 12px; border: 1.5px solid var(--border);
+      border-radius: 10px; font-size: 14px; margin-bottom: 10px; outline: none; background: #fff;
+    }
+    .inp:focus { border-color: var(--primary); }
+    .btn {
+      width: 100%; padding: 12px; border: none; border-radius: 10px;
+      background: var(--grad); color: #fff; font-size: 14.5px; font-weight: 700; cursor: pointer;
+    }
+    .btn-sm {
+      padding: 6px 11px; border: none; border-radius: 7px; font-size: 12px;
+      font-weight: 700; cursor: pointer; color: #fff;
+    }
+
+    .app { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 245px; background: var(--card); border-right: 1px solid var(--border);
+      padding: 18px 12px; display: flex; flex-direction: column; flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; padding: 0 6px; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 9px; background: var(--grad);
+      color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 900;
+    }
+    .nav-item {
+      padding: 10px 13px; border-radius: 10px; color: var(--text); font-size: 13.5px;
+      font-weight: 600; cursor: pointer; margin-bottom: 5px; border: 1px solid transparent;
+    }
+    .nav-item:hover { background: #f1f5f9; }
+    .nav-item.active { background: var(--grad); color: #fff; font-weight: 700; }
+
+    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      background: var(--card); height: 60px; padding: 0 18px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; position: sticky; top: 0; z-index: 50;
+    }
+    .menu-btn { display: none; background: none; border: none; font-size: 22px; cursor: pointer; }
+    .search-box {
+      background: var(--bg); border-radius: 9px; padding: 6px 11px;
+      display: flex; align-items: center; flex: 1; max-width: 360px; border: 1px solid var(--border);
+    }
+    .search-box input { border: none; background: none; outline: none; width: 100%; font-size: 13px; }
+    .badge { padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 800; white-space: nowrap; }
+    .lock-btn { background: #fee2e2; color: var(--red); border: none; padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+
+    .content { padding: 18px; max-width: 1300px; width: 100%; margin: 0 auto; }
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi { background: var(--card); padding: 15px; border-radius: 12px; border: 1px solid var(--border); }
+    .kpi span { font-size: 11.5px; color: var(--muted); font-weight: 700; display: block; }
+    .kpi h3 { font-size: 20px; font-weight: 900; margin-top: 4px; }
+
+    .card { background: var(--card); padding: 18px; border-radius: 14px; border: 1px solid var(--border); margin-bottom: 16px; }
+    .card h4 { font-size: 15.5px; margin-bottom: 12px; color: var(--text); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .lbl { font-size: 12px; font-weight: 700; margin-bottom: 4px; display: block; color: #334155; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th { text-align: left; padding: 9px 8px; background: #f8fafc; border-bottom: 1.5px solid var(--border); font-size: 11px; text-transform: uppercase; color: #334155; }
+    td { padding: 9px 8px; border-bottom: 1px solid #f1f5f9; }
+    .pill { padding: 3px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; display: inline-block; }
+    .p-green { background: #dcfce7; color: #15803d; }
+    .p-blue { background: #e0f2fe; color: #0369a1; }
+    .p-purple { background: #eef2ff; color: #4338ca; }
+    .p-red { background: #fee2e2; color: #b91c1c; }
+
+    /* A4 Indoor File Print Modal */
+    #printOverlay {
+      display: none; position: fixed; inset: 0; z-index: 20000;
+      background: #334155; overflow-y: auto; padding: 16px;
+    }
+    .print-bar {
+      max-width: 210mm; margin: 0 auto 12px; background: #0f172a; color: #fff;
+      padding: 10px 16px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .a4-sheet {
+      width: 210mm; min-height: 285mm; background: #fff; margin: 0 auto 16px;
+      padding: 14mm; color: #000; font-size: 12.5px;
+    }
+    .a4-tbl { width: 100%; border-collapse: collapse; margin: 8px 0; }
+    .a4-tbl th, .a4-tbl td { border: 1px solid #64748b; padding: 6px 8px; text-align: left; }
+    .urdu-txt {
+      direction: rtl; text-align: right; font-size: 14px; line-height: 2;
+      background: #f8fafc; border: 1px solid #94a3b8; padding: 10px 12px; border-radius: 8px; margin: 10px 0;
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #printOverlay, #printOverlay * { visibility: visible; }
+      #printOverlay { position: absolute; inset: 0; background: #fff; padding: 0; }
+      .print-bar { display: none !important; }
+      .a4-sheet { box-shadow: none; margin: 0; width: 100%; }
+    }
+    @media (max-width: 820px) {
+      .sidebar { position: fixed; left: -260px; top: 0; bottom: 0; z-index: 1000; transition: 0.2s; }
+      .sidebar.open { left: 0; }
+      .menu-btn { display: block; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- LOCK SCREEN -->
+<div id="lockScreen">
+  <div class="lock-box">
+    <div class="lock-logo">DHT</div>
+    <h2>Doctors Hospital Timergara</h2>
+    <p>Fast &amp; Secure Hospital Management Portal</p>
+    <select id="loginRole" class="inp" style="font-weight:700;" onchange="toggleLoginUser()">
+      <option value="Owner">Owner / Admin (Full Access)</option>
+      <option value="Receptionist">Receptionist Portal</option>
+      <option value="Pharmacy">Pharmacy Portal</option>
+      <option value="Lab">Laboratory Portal</option>
+      <option value="Radiology">X-Ray &amp; Ultrasound Portal</option>
+      <option value="Accountant">Accountant Portal</option>
+      <option value="Manager">Manager Portal</option>
+      <option value="MO">Medical Officer (MO)</option>
+      <option value="Nurse">Nurse / Ward Portal</option>
+    </select>
+    <input type="text" id="loginUser" class="inp" placeholder="Staff Username" style="display:none;" />
+    <input type="password" id="loginPass" class="inp" placeholder="Enter Password" onkeydown="if(event.key==='Enter') unlockSystem()" />
+    <button class="btn" onclick="unlockSystem()">Unlock Portal</button>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-icon">DHT</div>
+      <div><h3 style="font-size:15px;">Doctors Hospital</h3><span style="font-size:11px;color:var(--muted);">Timergara • Dir Lower</span></div>
+    </div>
+    <div class="nav-item active" onclick="openTab('dashboard', this)">Dashboard</div>
+    <div class="nav-item" onclick="openTab('admitSec', this)">Admit Patient</div>
+    <div class="nav-item" onclick="openTab('recordsSec', this)">Patients Record</div>
+    <div class="nav-item" onclick="openTab('wardsSec', this)">Wards &amp; Beds</div>
+    <div class="nav-item" onclick="openTab('labSec', this)">Laboratory</div>
+    <div class="nav-item" onclick="openTab('xraySec', this)">X-Ray &amp; Ultrasound</div>
+    <div class="nav-item" onclick="openTab('pharmSec', this)">Pharmacy POS</div>
+    <div class="nav-item" onclick="openTab('accountsSec', this)">Accounts &amp; Expenses</div>
+    <div class="nav-item" onclick="openTab('clinicsSec', this)">Clinics Rent</div>
+    <div class="nav-item" onclick="openTab('doctorsSec', this)">Doctors &amp; Staff</div>
+    <div class="nav-item" onclick="openTab('backupSec', this)">Backup &amp; Export</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+      <div class="search-box">
+        <input type="text" id="topSearch" placeholder="Search MR#, Visit ID, Patient, Mobile or Doctor..." onkeyup="renderAll()">
+      </div>
+      <span id="syncPill" class="badge p-green">Saved Local &amp; Cloud</span>
+      <span id="userPill" class="badge p-purple">Owner / Admin</span>
+      <button class="lock-btn" onclick="logoutSystem()">Logout</button>
+    </header>
+
+    <div class="content">
+      <!-- 1. DASHBOARD -->
+      <div id="dashboard" class="section active">
+        <div class="kpi-grid">
+          <div class="kpi"><span>Total Patients</span><h3 id="kpiPatients">0</h3></div>
+          <div class="kpi"><span>Sehat Card / Private</span><h3 id="kpiSplit">0 / 0</h3></div>
+          <div class="kpi"><span>Total Hospital Income</span><h3 id="kpiIncome">Rs. 0</h3></div>
+          <div class="kpi"><span>Net Cash After Expenses</span><h3 id="kpiNetCash" style="color:var(--green);">Rs. 0</h3></div>
+        </div>
+        <div class="card">
+          <h4>Recent Admissions &amp; Surgeries</h4>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>MR #</th><th>Visit ID</th><th>Patient</th><th>Category</th><th>Department &amp; Doctor</th><th>Procedure</th><th>Net Fee</th><th>Print</th></tr></thead>
+              <tbody id="recentBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. ADMIT PATIENT -->
+      <div id="admitSec" class="section">
+        <div class="card" style="max-width:780px; margin:auto;">
+          <h4>New Patient Admission, Surgery &amp; Consent</h4>
+          <div class="grid-2">
+            <div><label class="lbl">Hospital MR No. (Auto)</label><input type="text" id="fMrNo" class="inp" readonly style="background:#eef2ff;font-weight:800;"></div>
+            <div>
+              <label class="lbl">Admission Category *</label>
+              <select id="fCategory" class="inp" onchange="document.getElementById('fVisitWrap').style.display=(this.value==='Sehat Card'?'block':'none')">
+                <option value="Sehat Card">Sehat Card Patient</option>
+                <option value="Private">Private Patient</option>
+              </select>
+            </div>
+            <div id="fVisitWrap"><label class="lbl">Sehat Card Visit ID (8 Chars) *</label><input type="text" id="fVisitId" class="inp" maxlength="8" placeholder="e.g. 38167326"></div>
+            <div><label class="lbl">Patient Full Name *</label><input type="text" id="fName" class="inp" placeholder="Full Name"></div>
+            <div><label class="lbl">Father / Husband Name *</label><input type="text" id="fFather" class="inp" placeholder="Father / Husband Name"></div>
+            <div><label class="lbl">Attendant Name &amp; Relation</label><input type="text" id="fAttendant" class="inp" placeholder="e.g. Ali Khan (Brother)"></div>
+            <div><label class="lbl">Age (Years) *</label><input type="number" id="fAge" class="inp" placeholder="Age"></div>
+            <div><label class="lbl">Mobile Number *</label><input type="tel" id="fMobile" class="inp" placeholder="03XX-XXXXXXX"></div>
+            <div><label class="lbl">Address</label><input type="text" id="fAddress" class="inp" placeholder="Village / Tehsil / District"></div>
+            <div>
+              <label class="lbl">Department *</label>
+              <select id="fDept" class="inp">
+                <option>GENERAL SURGERY</option><option>ORTHOPAEDIC</option><option>GYNAECOLOGY</option>
+                <option>UROLOGY</option><option>NEUROSURGERY</option><option>ENT</option>
+                <option>OPHTHALMOLOGY</option><option>DENTAL</option><option>PAEDIATRIC</option>
+                <option>GASTROENTROLOGY</option><option>NEPHROLOGY</option><option>MEDICAL CASES</option>
+              </select>
+            </div>
+            <div><label class="lbl">Consultant Doctor *</label><select id="fDoctor" class="inp"></select></div>
+            <div><label class="lbl">Operation / Procedure *</label><input type="text" id="fProc" class="inp" placeholder="Enter Surgery or Diagnosis"></div>
+            <div>
+              <label class="lbl">Ward / Room / NICU *</label>
+              <select id="fLocation" class="inp">
+                <option>MALE WARD</option><option>FEMALE WARD</option><option>PRIVATE ROOM</option><option>NICU</option>
+              </select>
+            </div>
+            <div><label class="lbl">Bed / Room No.</label><input type="text" id="fBed" class="inp" placeholder="e.g. Bed 04 / Room 02"></div>
+            <div><label class="lbl">Net Package / Fee (Rs.) *</label><input type="number" id="fFee" class="inp" value="0"></div>
+            <div><label class="lbl">Discount (Rs.)</label><input type="number" id="fDiscount" class="inp" value="0"></div>
+          </div>
+          <button class="btn" style="margin-top:8px;" onclick="savePatientRecord()">Save Patient Permanently</button>
+        </div>
+      </div>
+
+      <!-- 3. PATIENTS RECORD -->
+      <div id="recordsSec" class="section">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h4 style="margin:0;">All Saved Patients Record</h4>
+            <button class="btn-sm" style="background:var(--green);" onclick="exportPatientsCSV()">Export Excel (CSV)</button>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>MR #</th><th>Date</th><th>Category / Visit ID</th><th>Patient &amp; Attendant</th><th>Ward / Bed</th><th>Dept &amp; Doctor</th><th>Procedure</th><th>Net Fee</th><th>Actions</th></tr></thead>
+              <tbody id="allPatientsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. WARDS & BEDS -->
+      <div id="wardsSec" class="section">
+        <div class="card">
+          <h4>Currently Admitted Patients in Wards, Rooms &amp; NICU</h4>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>MR #</th><th>Location &amp; Bed</th><th>Patient</th><th>Doctor</th><th>Procedure</th><th>Action</th></tr></thead>
+              <tbody id="wardsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. LABORATORY -->
+      <div id="labSec" class="section">
+        <div class="card">
+          <h4>Laboratory Walk-In Test Entry &amp; Receipt</h4>
+          <div class="grid-2">
+            <div><label class="lbl">Patient Name *</label><input type="text" id="lName" class="inp" placeholder="Patient Name"></div>
+            <div><label class="lbl">Age / Gender</label><input type="text" id="lAge" class="inp" placeholder="e.g. 28y M"></div>
+            <div><label class="lbl">Test Name (CBC, LFT, RFT, Sugar...) *</label><input type="text" id="lTest" class="inp" placeholder="e.g. CBC + HBsAg + HCV"></div>
+            <div><label class="lbl">Lab Fee (Rs.) *</label><input type="number" id="lFee" class="inp" placeholder="e.g. 800"></div>
+          </div>
+          <button class="btn" onclick="saveWalkInLab()">Save Lab Test &amp; Print Slip</button>
+        </div>
+        <div class="card">
+          <h4>Saved Laboratory Entries</h4>
+          <table><thead><tr><th>Date</th><th>Patient</th><th>Tests</th><th>Fee</th></tr></thead><tbody id="labBody"></tbody></table>
+        </div>
+      </div>
+
+      <!-- 6. X-RAY & ULTRASOUND -->
+      <div id="xraySec" class="section">
+        <div class="card">
+          <h4>Digital X-Ray &amp; Ultrasound Entry</h4>
+          <div class="grid-2">
+            <div><label class="lbl">Patient Name *</label><input type="text" id="xName" class="inp" placeholder="Patient Name"></div>
+            <div><label class="lbl">Age / Gender</label><input type="text" id="xAge" class="inp" placeholder="e.g. 35y F"></div>
+            <div><label class="lbl">X-Ray / Ultrasound View *</label><input type="text" id="xView" class="inp" placeholder="e.g. X-Ray Chest PA / USG Abdomen"></div>
+            <div><label class="lbl">Fee (Rs.) *</label><input type="number" id="xFee" class="inp" placeholder="e.g. 700"></div>
+          </div>
+          <button class="btn" onclick="saveWalkInXray()">Save X-Ray &amp; Print Slip</button>
+        </div>
+        <div class="card">
+          <h4>Saved X-Ray &amp; Ultrasound Entries</h4>
+          <table><thead><tr><th>Date</th><th>Patient</th><th>View / Scan</th><th>Fee</th></tr></thead><tbody id="xrayBody"></tbody></table>
+        </div>
+      </div>
+
+      <!-- 7. PHARMACY POS -->
+      <div id="pharmSec" class="section">
+        <div class="card">
+          <h4>Pharmacy Quick Sale &amp; Stock</h4>
+          <div class="grid-2">
+            <div><label class="lbl">Patient / Customer Name *</label><input type="text" id="phCust" class="inp" value="Walk-In Customer"></div>
+            <div><label class="lbl">Medicines Issued *</label><input type="text" id="phItems" class="inp" placeholder="e.g. Inj Ceftriaxone 1g x2, Tab Panadol"></div>
+            <div><label class="lbl">Category</label><select id="phCat" class="inp"><option>Private</option><option>Sehat Card</option></select></div>
+            <div><label class="lbl">Total Bill (Rs.) *</label><input type="number" id="phAmt" class="inp" placeholder="e.g. 1250"></div>
+          </div>
+          <button class="btn" onclick="savePharmBill()">Save Pharmacy Bill</button>
+        </div>
+        <div class="card">
+          <h4>Pharmacy Sales Register</h4>
+          <table><thead><tr><th>Date</th><th>Patient</th><th>Category</th><th>Medicines</th><th>Amount</th></tr></thead><tbody id="pharmBody"></tbody></table>
+        </div>
+      </div>
+
+      <!-- 8. ACCOUNTS & EXPENSES -->
+      <div id="accountsSec" class="section">
+        <div class="card">
+          <h4>Record Hospital Daily Expense</h4>
+          <div class="grid-2">
+            <div><label class="lbl">Expense Category</label><select id="eCat" class="inp"><option>Generator Diesel &amp; Fuel</option><option>Electricity / WAPDA</option><option>Staff Salaries</option><option>Surgical &amp; OT Supplies</option><option>Lab &amp; X-Ray Items</option><option>Kitchen / Tea / Misc</option></select></div>
+            <div><label class="lbl">Description *</label><input type="text" id="eDesc" class="inp" placeholder="e.g. 20L Generator Diesel"></div>
+            <div><label class="lbl">Amount (Rs.) *</label><input type="number" id="eAmt" class="inp" placeholder="e.g. 5500"></div>
+          </div>
+          <button class="btn" style="background:var(--red);" onclick="saveExpense()">Save Expense Voucher</button>
+        </div>
+        <div class="card">
+          <h4>Hospital Expenses Ledger</h4>
+          <table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th>Del</th></tr></thead><tbody id="expenseBody"></tbody></table>
+        </div>
+      </div>
+
+      <!-- 9. CLINICS RENT -->
+      <div id="clinicsSec" class="section">
+        <div class="card">
+          <h4>25 Hospital Clinics &amp; Monthly Doctor Rent Status</h4>
+          <div style="overflow-x:auto;">
+            <table><thead><tr><th>Clinic #</th><th>Doctor Name</th><th>Monthly Rent</th><th>Status</th><th>Action</th></tr></thead><tbody id="clinicsBody"></tbody></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 10. DOCTORS & STAFF -->
+      <div id="doctorsSec" class="section">
+        <div class="card">
+          <h4>Create Staff Portal Account</h4>
+          <div class="grid-2">
+            <div><label class="lbl">Staff Name *</label><input type="text" id="sName" class="inp" placeholder="Full Name"></div>
+            <div><label class="lbl">Portal Role *</label><select id="sRole" class="inp"><option>Receptionist</option><option>Pharmacy</option><option>Lab</option><option>Radiology</option><option>Accountant</option><option>Manager</option><option>MO</option><option>Nurse</option></select></div>
+            <div><label class="lbl">Username *</label><input type="text" id="sUser" class="inp" placeholder="e.g. reception1"></div>
+            <div><label class="lbl">Password *</label><input type="text" id="sPass" class="inp" placeholder="e.g. 1234"></div>
+          </div>
+          <button class="btn" onclick="createStaffUser()">Create Staff Account</button>
+          <div id="staffListBox" style="margin-top:14px;"></div>
+        </div>
+        <div class="card">
+          <h4>Registered Consultant Doctors (32)</h4>
+          <div style="overflow-x:auto;"><table><thead><tr><th>#</th><th>Doctor Name</th><th>Department</th><th>PMDC</th><th>Mobile</th></tr></thead><tbody id="doctorsBody"></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- 11. BACKUP & EXPORT -->
+      <div id="backupSec" class="section">
+        <div class="card">
+          <h4>100% Data Safety Backup &amp; Restore</h4>
+          <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">Your data automatically saves in Browser Local Storage AND syncs to Firebase Cloud. You can also download a full backup file anytime.</p>
+          <button class="btn" style="background:var(--green);margin-bottom:10px;" onclick="downloadFullBackup()">Download Complete Hospital Backup (.JSON)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- A4 PRINT OVERLAY -->
+<div id="printOverlay">
+  <div class="print-bar">
+    <b>Official A4 Hospital Admission &amp; Consent File</b>
+    <div>
+      <button class="btn-sm" style="background:var(--green);" onclick="window.print()">Print / Save PDF</button>
+      <button class="btn-sm" style="background:var(--red);margin-left:6px;" onclick="document.getElementById('printOverlay').style.display='none'">Close</button>
+    </div>
+  </div>
+  <div id="printMount"></div>
+</div>
+
+<script>
+  // ====== CLEAN UNIFIED JAVASCRIPT ENGINE (ZERO DUPLICATES, 100% PERSISTENT SAVE) ======
+  const CLOUD_URL = window.atob("aHR0cHM6Ly9kb2N0b3JzLWhvc3BpdGFsLXRpbWVyZ2FyYS1kZWZhdWx0LXJ0ZGIuZmlyZWJhc2Vpby5jb20=") + "/hospitalData.json";
+  const SESSION_KEY = "dh_persistent_login_session";
+
+  const DEFAULT_DOCTORS = [
+    { name: "Dr. Aziz ul Wahab", dept: "UROLOGY", pmdc: "N20939", mobile: "03002959567" },
+    { name: "Dr. Shahab uddin", dept: "MEDICAL CASES", pmdc: "N16550", mobile: "03468000341" },
+    { name: "Dr. Muhammad Jamil", dept: "ORTHOPAEDIC", pmdc: "N18293", mobile: "03434582890" },
+    { name: "Dr. Naeem Shah", dept: "ORTHOPAEDIC", pmdc: "N14440", mobile: "03045271093" },
+    { name: "Dr. Waheed Ullah", dept: "GASTROENTROLOGY", pmdc: "N13236", mobile: "" },
+    { name: "Dr. Farhan ur Rehman", dept: "GENERAL SURGERY", pmdc: "N22358", mobile: "03409002004" },
+    { name: "Dr. Bahar Ali", dept: "MEDICAL CASES", pmdc: "N21812", mobile: "03129085985" },
+    { name: "Dr. Najeebullah", dept: "UROLOGY", pmdc: "N23126", mobile: "03459224733" },
+    { name: "Dr. Abubakar Sadiq", dept: "DENTAL", pmdc: "D23747", mobile: "03469399810" },
+    { name: "Dr. Hanifullah", dept: "NEPHROLOGY", pmdc: "N25282", mobile: "03018094100" },
+    { name: "Dr. Javed Khan", dept: "GENERAL SURGERY", pmdc: "15054", mobile: "03219814966" },
+    { name: "Dr. Muhammad Amin", dept: "GENERAL SURGERY", pmdc: "N9215", mobile: "03018917775" },
+    { name: "Dr. Samiul Haq", dept: "UROLOGY", pmdc: "N14631", mobile: "03449772224" },
+    { name: "Dr. Sadaf Gul", dept: "GYNAECOLOGY", pmdc: "N12481", mobile: "03429799464" },
+    { name: "Dr. Hanna Qasim Khan", dept: "GYNAECOLOGY", pmdc: "N18819", mobile: "03441897355" },
+    { name: "Dr. Yad Zamin Khan", dept: "ORTHOPAEDIC", pmdc: "17029", mobile: "03018703608" },
+    { name: "Dr. Arshad Iqbal", dept: "NEUROSURGERY", pmdc: "N18515", mobile: "03466888613" },
+    { name: "Dr. Masood Shah", dept: "PAEDIATRIC", pmdc: "N15883", mobile: "" },
+    { name: "Dr. Irshad Khan", dept: "UROLOGY", pmdc: "17944", mobile: "03333435698" },
+    { name: "Dr. Hidyat Ullah", dept: "DENTAL", pmdc: "9193", mobile: "03444893282" },
+    { name: "Dr. Muhammad Javeed Khan", dept: "PAEDIATRIC", pmdc: "N15054", mobile: "" },
+    { name: "Dr. Zia ul Haq", dept: "PAEDIATRIC", pmdc: "P78896", mobile: "03459210603" },
+    { name: "Dr. Javaid Khan", dept: "GENERAL SURGERY", pmdc: "N15506", mobile: "03469386217" },
+    { name: "Dr. Jamal Hussain", dept: "OPHTHALMOLOGY", pmdc: "N16859", mobile: "03339974357" },
+    { name: "Dr. M Haleem Khan", dept: "DENTAL", pmdc: "D10413", mobile: "03455127937" },
+    { name: "Dr. Islam Hussain", dept: "ORTHOPAEDIC", pmdc: "N13534", mobile: "03459072456" },
+    { name: "Dr. Anwar Ullah", dept: "NEUROSURGERY", pmdc: "N16809", mobile: "03335093253" },
+    { name: "Dr. Khalid Shahzad", dept: "MEDICAL CASES", pmdc: "N1176", mobile: "03085777888" },
+    { name: "Dr. Gouhar Amin", dept: "ENT", pmdc: "N12487", mobile: "03005849194" },
+    { name: "Dr. Nawab Ali", dept: "OPHTHALMOLOGY", pmdc: "N15209", mobile: "03209186288" },
+    { name: "Dr. Hayat Muhammad", dept: "NEUROSURGERY", pmdc: "12961", mobile: "03339405262" },
+    { name: "Dr. Rahim Shah", dept: "ORTHOPAEDIC", pmdc: "16578", mobile: "03452824441" }
+  ];
+
+  function loadArr(key, fallback) {
+    try {
+      const v = JSON.parse(localStorage.getItem(key) || "null");
+      return Array.isArray(v) ? v : fallback;
+    } catch (e) { return fallback; }
+  }
+
+  let patients = loadArr("dh_patients", []);
+  let doctors = loadArr("dh_doctors", []);
+  if (doctors.length === 0) { doctors = DEFAULT_DOCTORS; localStorage.setItem("dh_doctors", JSON.stringify(doctors)); }
+  let staff = loadArr("dh_staff", []);
+  let labSales = loadArr("dh_lab_walkin_sales", []);
+  let xraySales = loadArr("dh_xray_sales", []);
+  let pharmSales = loadArr("dh_pharm_sales", []);
+  let expenses = loadArr("dh_hospital_expenses", []);
+  let clinics = loadArr("dh_hospital_clinics_list", []);
+  if (clinics.length === 0) {
+    for (let i = 1; i <= 25; i++) clinics.push({ id: "CL-" + i, no: "Clinic #" + i, doctor: "", rent: 15000, paid: false });
+    localStorage.setItem("dh_hospital_clinics_list", JSON.stringify(clinics));
+  }
+
+  function saveAndSync(key, data) {
+    localStorage.setItem(key, JSON.stringify(data));
+    const pill = document.getElementById("syncPill");
+    if (pill) { pill.textContent = "Saving..."; pill.className = "badge p-blue"; }
+
+    const payload = { updatedAt: Date.now() };
+    payload[key] = data;
+
+    fetch(CLOUD_URL, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    }).then(r => {
+      if (pill) {
+        pill.textContent = r.ok ? "Saved Local & Cloud" : "Saved Local";
+        pill.className = "badge p-green";
+      }
+    }).catch(() => {
+      if (pill) { pill.textContent = "Saved Offline (Safe)"; pill.className = "badge p-green"; }
+    });
+  }
+
+  function pullCloudOnce() {
+    if (!navigator.onLine) return;
+    fetch(CLOUD_URL + "?t=" + Date.now())
+      .then(r => r.ok ? r.json() : null)
+      .then(d => {
+        if (!d || typeof d !== "object") return;
+        if (Array.isArray(d.dh_patients) && d.dh_patients.length >= patients.length) {
+          patients = d.dh_patients; localStorage.setItem("dh_patients", JSON.stringify(patients));
+        }
+        if (Array.isArray(d.dh_staff) && d.dh_staff.length > 0) {
+          staff = d.dh_staff; localStorage.setItem("dh_staff", JSON.stringify(staff));
+        }
+        if (Array.isArray(d.dh_hospital_expenses)) {
+          expenses = d.dh_hospital_expenses; localStorage.setItem("dh_hospital_expenses", JSON.stringify(expenses));
+        }
+        renderAll();
+      }).catch(() => {});
+  }
+
+  function toggleLoginUser() {
+    const r = document.getElementById("loginRole").value;
+    document.getElementById("loginUser").style.display = (r === "Owner") ? "none" : "block";
+  }
+
+  function unlockSystem() {
+    const role = document.getElementById("loginRole").value;
+    const user = (document.getElementById("loginUser").value || "").trim().toLowerCase();
+    const pass = (document.getElementById("loginPass").value || "").trim();
+
+    if (role === "Owner") {
+      if (pass === "raham123") {
+        enterPortal("Owner", "Owner / Admin");
+      } else {
+        alert("Incorrect Owner Password!");
+      }
+      return;
+    }
+    const found = staff.find(s => s.role === role && String(s.username).toLowerCase() === user && String(s.password) === pass);
+    if (found) enterPortal(found.role, found.name);
+    else alert("Invalid Username or Password!");
+  }
+
+  function enterPortal(role, name) {
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ role, name, loggedIn: true }));
+    document.getElementById("lockScreen").style.display = "none";
+    document.getElementById("loginPass").value = "";
+    document.getElementById("userPill").textContent = role + ": " + name;
+    const savedTab = localStorage.getItem("dh_pinned_tab") || "dashboard";
+    openTab(savedTab);
+    renderAll();
+  }
+
+  function logoutSystem() {
+    localStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem("dh_pinned_tab");
+    document.getElementById("lockScreen").style.display = "flex";
+  }
+
+  function openTab(tabId, navEl) {
+    document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+    const target = document.getElementById(tabId) || document.getElementById("dashboard");
+    target.classList.add("active");
+    document.querySelectorAll(".nav-item").forEach(n => {
+      const oc = n.getAttribute("onclick") || "";
+      n.classList.toggle("active", navEl ? (n === navEl) : oc.includes("'" + target.id + "'"));
+    });
+    localStorage.setItem("dh_pinned_tab", target.id);
+    document.getElementById("sidebar").classList.remove("open");
+    if (target.id === "admitSec") document.getElementById("fMrNo").value = 1001 + patients.length;
+  }
+
+  function savePatientRecord() {
+    const name = (document.getElementById("fName").value || "").trim();
+    const father = (document.getElementById("fFather").value || "").trim();
+    const age = (document.getElementById("fAge").value || "").trim();
+    const mobile = (document.getElementById("fMobile").value || "").trim();
+    const cat = document.getElementById("fCategory").value;
+    const vRaw = (document.getElementById("fVisitId").value || "").trim().toUpperCase();
+
+    if (!name || !father || !age || !mobile) {
+      alert("Please fill Name, Father/Husband Name, Age, and Mobile Number.");
+      return;
+    }
+    if (cat === "Sehat Card" && vRaw.length !== 8) {
+      alert("Sehat Card Visit ID must be exact 8 characters.");
+      return;
+    }
+
+    const today = new Date().toISOString().slice(0, 10);
+    const id = Date.now();
+    const mrNo = String(1001 + patients.length);
+    const visitId = (cat === "Sehat Card") ? vRaw : ("VIS-" + today.replace(/-/g, "").slice(2) + "-" + String(id).slice(-3));
+    const fee = Math.max(0, Number(document.getElementById("fFee").value || 0) - Number(document.getElementById("fDiscount").value || 0));
+
+    const pat = {
+      id, mrNo, visitId, date: today, category: cat,
+      name, father, attendant: (document.getElementById("fAttendant").value || "Family").trim(),
+      age, mobile, address: (document.getElementById("fAddress").value || "").trim(),
+      dept: document.getElementById("fDept").value,
+      doctor: document.getElementById("fDoctor").value,
+      proc: (document.getElementById("fProc").value || "General Admission").trim(),
+      location: document.getElementById("fLocation").value,
+      bed: (document.getElementById("fBed").value || "-").trim(),
+      fee, status: "Admitted"
+    };
+
+    patients.unshift(pat);
+    saveAndSync("dh_patients", patients);
+    ["fName","fFather","fAttendant","fAge","fMobile","fAddress","fVisitId","fProc","fBed"].forEach(i => document.getElementById(i).value = "");
+    document.getElementById("fFee").value = "0";
+    document.getElementById("fDiscount").value = "0";
+    renderAll();
+    alert("Patient Saved! MR#: " + mrNo + " | Visit ID: " + visitId);
+  }
+
+  function deletePat(id) {
+    if (!confirm("Delete this record?")) return;
+    patients = patients.filter(p => p.id !== id);
+    saveAndSync("dh_patients", patients);
+    renderAll();
+  }
+
+  function dischargePat(id) {
+    const p = patients.find(x => x.id === id);
+    if (!p) return;
+    p.status = "Discharged";
+    saveAndSync("dh_patients", patients);
+    renderAll();
+  }
+
+  function printAdmissionFile(id) {
+    const p = patients.find(x => x.id === id);
+    if (!p) return;
+    document.getElementById("printMount").innerHTML = `
+      <div class="a4-sheet">
+        <div style="text-align:center;border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:10px;">
+          <h2 style="margin:0;color:#15803d;">DOCTORS HOSPITAL TIMERGARA</h2>
+          <p style="font-size:12px;">Main Timergara, District Dir Lower • Indoor Admission &amp; Surgery Consent File</p>
+        </div>
+        <table class="a4-tbl">
+          <tr><th>Hospital MR No.</th><td><b>#${p.mrNo}</b></td><th>Visit ID</th><td><b>${p.visitId}</b></td></tr>
+          <tr><th>Admission Date</th><td>${p.date}</td><th>Category</th><td><b>${p.category}</b></td></tr>
+          <tr><th>Patient Name</th><td><b>${p.name}</b> (${p.age} Yrs)</td><th>S/O or W/O</th><td>${p.father}</td></tr>
+          <tr><th>Attendant</th><td>${p.attendant || "-"}</td><th>Mobile</th><td>${p.mobile}</td></tr>
+          <tr><th>Ward / Bed</th><td>${p.location} (${p.bed})</td><th>Department</th><td>${p.dept}</td></tr>
+          <tr><th>Consultant Doctor</th><td><b>${p.doctor}</b></td><th>Net Charges</th><td><b>Rs. ${Number(p.fee).toLocaleString()}</b></td></tr>
+          <tr><th>Procedure / Diagnosis</th><td colspan="3"><b>${p.proc}</b></td></tr>
+        </table>
+        <div class="urdu-txt">
+          میں مسمی/مسماتہ <b>${p.name}</b> ولد/زوجہ <b>${p.father}</b> پورے ہوش و حواس کے ساتھ اقرار کرتا/کرتی ہوں کہ مجھے/میرے مریض کو ڈاکٹر ہسپتال تیمرگرہ میں داخل کر کے معالج ڈاکٹر <b>${p.doctor}</b> کی زیرِ نگرانی علاج اور آپریشن <b>(${p.proc})</b> کرنے کی مکمل اجازت ہے۔
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:50px;font-size:12px;">
+          <div>_______________________<br>Patient / Attendant Sign</div>
+          <div>_______________________<br>Medical Officer (MO)</div>
+          <div>_______________________<br>Reception Stamp</div>
+        </div>
+      </div>
+    `;
+    document.getElementById("printOverlay").style.display = "block";
+  }
+
+  function saveWalkInLab() {
+    const name = (document.getElementById("lName").value || "").trim();
+    const test = (document.getElementById("lTest").value || "").trim();
+    const amount = Number(document.getElementById("lFee").value || 0);
+    if (!name || !test || amount <= 0) { alert("Fill Name, Test, and Fee."); return; }
+    labSales.unshift({ id: Date.now(), date: new Date().toISOString().slice(0, 10), name, age: document.getElementById("lAge").value, test, amount });
+    saveAndSync("dh_lab_walkin_sales", labSales);
+    ["lName","lAge","lTest","lFee"].forEach(i => document.getElementById(i).value = "");
+    renderAll();
+  }
+
+  function saveWalkInXray() {
+    const name = (document.getElementById("xName").value || "").trim();
+    const view = (document.getElementById("xView").value || "").trim();
+    const amount = Number(document.getElementById("xFee").value || 0);
+    if (!name || !view || amount <= 0) { alert("Fill Name, X-Ray View, and Fee."); return; }
+    xraySales.unshift({ id: Date.now(), date: new Date().toISOString().slice(0, 10), name, age: document.getElementById("xAge").value, view, amount });
+    saveAndSync("dh_xray_sales", xraySales);
+    ["xName","xAge","xView","xFee"].forEach(i => document.getElementById(i).value = "");
+    renderAll();
+  }
+
+  function savePharmBill() {
+    const patient = (document.getElementById("phCust").value || "").trim();
+    const items = (document.getElementById("phItems").value || "").trim();
+    const total = Number(document.getElementById("phAmt").value || 0);
+    if (!patient || !items || total <= 0) { alert("Fill Customer, Medicines, and Bill Amount."); return; }
+    pharmSales.unshift({ id: Date.now(), date: new Date().toISOString().slice(0, 10), patient, category: document.getElementById("phCat").value, items, total });
+    saveAndSync("dh_pharm_sales", pharmSales);
+    document.getElementById("phItems").value = "";
+    document.getElementById("phAmt").value = "";
+    renderAll();
+  }
+
+  function saveExpense() {
+    const desc = (document.getElementById("eDesc").value || "").trim();
+    const amount = Number(document.getElementById("eAmt").value || 0);
+    if (!desc || amount <= 0) { alert("Fill Description and Amount."); return; }
+    expenses.unshift({ id: Date.now(), date: new Date().toISOString().slice(0, 10), category: document.getElementById("eCat").value, desc, amount });
+    saveAndSync("dh_hospital_expenses", expenses);
+    document.getElementById("eDesc").value = "";
+    document.getElementById("eAmt").value = "";
+    renderAll();
+  }
+
+  function delExpense(id) {
+    expenses = expenses.filter(e => e.id !== id);
+    saveAndSync("dh_hospital_expenses", expenses);
+    renderAll();
+  }
+
+  function toggleClinicPaid(id) {
+    const c = clinics.find(x => x.id === id);
+    if (!c) return;
+    if (!c.doctor) {
+      const d = prompt("Enter Doctor Name for " + c.no + ":", "Dr. ");
+      if (d) c.doctor = d.trim();
+    }
+    c.paid = !c.paid;
+    saveAndSync("dh_hospital_clinics_list", clinics);
+    renderAll();
+  }
+
+  function createStaffUser() {
+    const name = (document.getElementById("sName").value || "").trim();
+    const role = document.getElementById("sRole").value;
+    const username = (document.getElementById("sUser").value || "").trim();
+    const password = (document.getElementById("sPass").value || "").trim();
+    if (!name || !username || !password) { alert("Fill Name, Username, and Password."); return; }
+    staff.push({ id: Date.now(), name, role, username, password });
+    saveAndSync("dh_staff", staff);
+    ["sName","sUser","sPass"].forEach(i => document.getElementById(i).value = "");
+    renderAll();
+  }
+
+  function renderAll() {
+    const q = (document.getElementById("topSearch").value || "").trim().toLowerCase();
+    const docSel = document.getElementById("fDoctor");
+    if (docSel) {
+      const cur = docSel.value;
+      docSel.innerHTML = '<option value="On-Duty Doctor">On-Duty Doctor</option>' + doctors.map(d => `<option value="${d.name}">${d.name} (${d.dept})</option>`).join("");
+      if (cur) docSel.value = cur;
+    }
+
+    const filtered = patients.filter(p => `${p.mrNo} ${p.visitId} ${p.name} ${p.mobile} ${p.doctor} ${p.proc}`.toLowerCase().includes(q));
+    const patInc = patients.reduce((s, p) => s + Number(p.fee || 0), 0);
+    const otherInc = [...labSales, ...xraySales, ...pharmSales].reduce((s, x) => s + Number(x.amount || x.total || 0), 0);
+    const totExp = expenses.reduce((s, x) => s + Number(x.amount || 0), 0);
+
+    document.getElementById("kpiPatients").textContent = patients.length;
+    document.getElementById("kpiSplit").textContent = `${patients.filter(p => p.category === "Sehat Card").length} / ${patients.filter(p => p.category !== "Sehat Card").length}`;
+    document.getElementById("kpiIncome").textContent = "Rs. " + (patInc + otherInc).toLocaleString();
+    document.getElementById("kpiNetCash").textContent = "Rs. " + (patInc + otherInc - totExp).toLocaleString();
+
+    document.getElementById("recentBody").innerHTML = filtered.slice(0, 8).map(p => `
+      <tr>
+        <td><b>#${p.mrNo}</b></td><td><span class="pill p-blue">${p.visitId}</span></td>
+        <td><b>${p.name}</b></td><td><span class="pill ${p.category==='Sehat Card'?'p-green':'p-purple'}">${p.category}</span></td>
+        <td>${p.dept}<br><small><b>${p.doctor}</b></small></td><td>${p.proc}</td>
+        <td><b>Rs. ${Number(p.fee).toLocaleString()}</b></td>
+        <td><button class="btn-sm" style="background:var(--green);" onclick="printAdmissionFile(${p.id})">Print A4</button></td>
+      </tr>
+    `).join("") || '<tr><td colspan="8" style="text-align:center;color:var(--muted);">No patients yet</td></tr>';
+
+    document.getElementById("allPatientsBody").innerHTML = filtered.map(p => `
+      <tr>
+        <td><b>#${p.mrNo}</b></td><td>${p.date}</td>
+        <td><span class="pill ${p.category==='Sehat Card'?'p-green':'p-purple'}">${p.category}</span><br><small>${p.visitId}</small></td>
+        <td><b>${p.name}</b> (${p.age}y)<br><small>Att: ${p.attendant || "-"} • ${p.mobile}</small></td>
+        <td>${p.location} (${p.bed})</td><td>${p.dept}<br><small><b>${p.doctor}</b></small></td>
+        <td>${p.proc}</td><td><b>Rs. ${Number(p.fee).toLocaleString()}</b></td>
+        <td>
+          <button class="btn-sm" style="background:var(--green);" onclick="printAdmissionFile(${p.id})">A4</button>
+          <button class="btn-sm" style="background:var(--red);" onclick="deletePat(${p.id})">Del</button>
+        </td>
+      </tr>
+    `).join("");
+
+    document.getElementById("wardsBody").innerHTML = patients.filter(p => p.status !== "Discharged").map(p => `
+      <tr><td><b>#${p.mrNo}</b></td><td><b>${p.location} — ${p.bed}</b></td><td>${p.name}</td><td>${p.doctor}</td><td>${p.proc}</td>
+      <td><button class="btn-sm" style="background:#f59e0b;" onclick="dischargePat(${p.id})">Discharge</button></td></tr>
+    `).join("");
+
+    document.getElementById("labBody").innerHTML = labSales.map(l => `<tr><td>${l.date}</td><td><b>${l.name}</b></td><td>${l.test}</td><td><b>Rs. ${l.amount}</b></td></tr>`).join("");
+    document.getElementById("xrayBody").innerHTML = xraySales.map(x => `<tr><td>${x.date}</td><td><b>${x.name}</b></td><td>${x.view}</td><td><b>Rs. ${x.amount}</b></td></tr>`).join("");
+    document.getElementById("pharmBody").innerHTML = pharmSales.map(m => `<tr><td>${m.date}</td><td><b>${m.patient}</b></td><td>${m.category}</td><td>${m.items}</td><td><b>Rs. ${m.total}</b></td></tr>`).join("");
+    document.getElementById("expenseBody").innerHTML = expenses.map(e => `<tr><td>${e.date}</td><td>${e.category}</td><td>${e.desc}</td><td><b style="color:var(--red);">Rs. ${e.amount}</b></td><td><button class="btn-sm" style="background:var(--red);" onclick="delExpense(${e.id})">Del</button></td></tr>`).join("");
+
+    document.getElementById("clinicsBody").innerHTML = clinics.map(c => `
+      <tr>
+        <td><b>${c.no}</b></td><td><b>${c.doctor || "Vacant"}</b></td><td>Rs. ${Number(c.rent).toLocaleString()}</td>
+        <td><span class="pill ${c.paid ? 'p-green' : 'p-red'}">${c.paid ? 'Paid' : 'Pending'}</span></td>
+        <td><button class="btn-sm" style="background:${c.paid ? '#f59e0b' : 'var(--green)'};" onclick="toggleClinicPaid('${c.id}')">${c.paid ? 'Mark Pending' : 'Mark Paid'}</button></td>
+      </tr>
+    `).join("");
+
+    document.getElementById("doctorsBody").innerHTML = doctors.map((d, i) => `<tr><td>${i+1}</td><td><b>${d.name}</b></td><td>${d.dept}</td><td>${d.pmdc || "-"}</td><td>${d.mobile || "-"}</td></tr>`).join("");
+    document.getElementById("staffListBox").innerHTML = staff.map(s => `<div style="padding:8px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;"><b>${s.name}</b> (${s.role}) — User: <code>${s.username}</code> | Pass: <code>${s.password}</code></div>`).join("");
+  }
+
+  function exportPatientsCSV() {
+    if (patients.length === 0) { alert("No records to export."); return; }
+    let csv = "MR#,Visit ID,Date,Category,Name,Father,Attendant,Age,Mobile,Department,Doctor,Procedure,Ward,Fee\n";
+    patients.forEach(p => {
+      csv += `"${p.mrNo}","${p.visitId}","${p.date}","${p.category}","${p.name}","${p.father}","${p.attendant}","${p.age}","${p.mobile}","${p.dept}","${p.doctor}","${p.proc}","${p.location}","${p.fee}"\n`;
+    });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = "Doctors_Hospital_Timergara_Patients.csv";
+    a.click();
+  }
+
+  function downloadFullBackup() {
+    const backup = { patients, doctors, staff, labSales, xraySales, pharmSales, expenses, clinics };
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }));
+    a.download = "DHT_Full_Backup_" + new Date().toISOString().slice(0, 10) + ".json";
+    a.click();
+  }
+
+  // Boot & Restore Session
+  (function boot() {
+    const s = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+    if (s && s.loggedIn) enterPortal(s.role, s.name);
+    else renderAll();
+    setTimeout(pullCloudOnce, 400);
+  })();
+</script>
+</body>
+</html>
