@@ -1897,6 +1897,228 @@ window.addEventListener("DOMContentLoaded", () => {
   initPharmacyInventory();
 });
 </script>
+  <script>
+// ==================== PART 7: PATHOLOGY LAB & RADIOLOGY DIGITAL A4 REPORT GENERATOR ====================
+// Paste this block right before </body> (delete any </body></html> right above it so only the final closing tags remain)
+
+const LAB_NORMAL_RANGES = {
+  "CBC": [
+    { param: "Hemoglobin (Hb)", unit: "g/dL", range: "12.0 - 16.5", defaultVal: "13.4" },
+    { param: "Total Leukocyte Count (TLC)", unit: "/cmm", range: "4,000 - 11,000", defaultVal: "7,800" },
+    { param: "Platelet Count", unit: "/cmm", range: "150,000 - 450,000", defaultVal: "245,000" },
+    { param: "RBC Count", unit: "million/cmm", range: "4.2 - 5.9", defaultVal: "4.8" },
+    { param: "Hematocrit (PCV)", unit: "%", range: "36 - 50", defaultVal: "41" }
+  ],
+  "LFT": [
+    { param: "Total Bilirubin", unit: "mg/dL", range: "0.2 - 1.2", defaultVal: "0.8" },
+    { param: "ALT (SGPT)", unit: "U/L", range: "7 - 45", defaultVal: "32" },
+    { param: "AST (SGOT)", unit: "U/L", range: "8 - 40", defaultVal: "29" },
+    { param: "Alkaline Phosphatase (ALP)", unit: "U/L", range: "40 - 130", defaultVal: "98" }
+  ],
+  "RFT": [
+    { param: "Blood Urea", unit: "mg/dL", range: "15 - 45", defaultVal: "28" },
+    { param: "Serum Creatinine", unit: "mg/dL", range: "0.6 - 1.3", defaultVal: "0.9" },
+    { param: "Serum Uric Acid", unit: "mg/dL", range: "3.5 - 7.2", defaultVal: "5.1" }
+  ],
+  "GENERAL": [
+    { param: "Test Result / Screening Finding", unit: "-", range: "Non-Reactive / Normal", defaultVal: "Normal / Non-Reactive" }
+  ]
+};
+
+function injectDiagnosticReportBuilder() {
+  const labView = document.getElementById("view-lab");
+  if (labView && !document.getElementById("labReportBuilderPanel")) {
+    const panel = document.createElement("div");
+    panel.id = "labReportBuilderPanel";
+    panel.className = "panel";
+    panel.innerHTML = `
+      <div class="panel-header">
+        <h3>Digital Pathology A4 Report Writer &amp; Normal Range Analyzer</h3>
+        <span class="badge badge-sehat">Shifa Lab Standard</span>
+      </div>
+      <div class="form-grid" style="margin-bottom:12px;">
+        <div class="form-group"><label>Patient Name *</label><input id="repPatName" class="form-control" placeholder="Enter patient name"></div>
+        <div class="form-group"><label>MR # / Age / Gender</label><input id="repPatMeta" class="form-control" placeholder="e.g. #1012 • 35Y / Male"></div>
+        <div class="form-group"><label>Referred By Doctor</label><input id="repRefDoc" class="form-control" value="Dr. Raham"></div>
+        <div class="form-group"><label>Select Report Template</label>
+          <select id="repTemplateSelect" class="form-control" onchange="loadLabTemplateRows()">
+            <option value="CBC">Complete Blood Count (CBC)</option>
+            <option value="LFT">Liver Function Tests (LFTs)</option>
+            <option value="RFT">Renal Function Tests (RFTs)</option>
+            <option value="GENERAL">Serology / Screening / General Lab Report</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap" style="margin-bottom:12px;">
+        <table>
+          <thead>
+            <tr><th>Test Parameter</th><th>Observed Result</th><th>Unit</th><th>Reference Normal Range</th></tr>
+          </thead>
+          <tbody id="labReportRowsBody"></tbody>
+        </table>
+      </div>
+      <div class="form-group"><label>Pathologist Remarks / Clinical Comment</label>
+        <input id="repRemarks" class="form-control" value="Correlate clinically. Verified by Automated Analyzer.">
+      </div>
+      <button class="btn btn-navy" style="margin-top:10px;" onclick="printOfficialLabA4Report()">Print Official A4 Pathology Report</button>
+    `;
+    labView.appendChild(panel);
+    loadLabTemplateRows();
+  }
+
+  const radView = document.getElementById("view-radiology");
+  if (radView && !document.getElementById("radReportBuilderPanel")) {
+    const rPanel = document.createElement("div");
+    rPanel.id = "radReportBuilderPanel";
+    rPanel.className = "panel";
+    rPanel.innerHTML = `
+      <div class="panel-header">
+        <h3>Radiology &amp; Ultrasound Official A4 Report Writer</h3>
+        <span class="badge badge-private">Consultant Radiologist</span>
+      </div>
+      <div class="form-grid" style="margin-bottom:12px;">
+        <div class="form-group"><label>Patient Name *</label><input id="radRepName" class="form-control"></div>
+        <div class="form-group"><label>Age / Gender / MR#</label><input id="radRepMeta" class="form-control" placeholder="28Y / Female • #1015"></div>
+        <div class="form-group"><label>Modality &amp; Study</label><input id="radRepStudy" class="form-control" value="Ultrasound Abdomen & Pelvis"></div>
+      </div>
+      <div class="form-group"><label>Detailed Radiological Findings *</label>
+        <textarea id="radRepFindings" class="form-control" rows="4">Liver is normal in size and parenchymal echotexture. Gallbladder is normal with no calculus. Both kidneys are normal in size, shape and cortical thickness with no hydronephrosis. Urinary bladder is normal.</textarea>
+      </div>
+      <div class="form-group"><label>Impression / Conclusion *</label>
+        <input id="radRepImpression" class="form-control" value="Normal Abdominopelvic Ultrasound Study.">
+      </div>
+      <button class="btn btn-navy" style="margin-top:10px;" onclick="printOfficialRadiologyReport()">Print Official A4 Radiology Report</button>
+    `;
+    radView.appendChild(rPanel);
+  }
+}
+
+function loadLabTemplateRows() {
+  const key = document.getElementById("repTemplateSelect")?.value || "CBC";
+  const rows = LAB_NORMAL_RANGES[key] || LAB_NORMAL_RANGES.GENERAL;
+  const tbody = document.getElementById("labReportRowsBody");
+  if (!tbody) return;
+  tbody.innerHTML = rows.map((r, idx) => `
+    <tr>
+      <td><b>${r.param}</b></td>
+      <td><input id="labVal_${idx}" class="form-control" value="${r.defaultVal}" style="padding:5px 8px;"></td>
+      <td>${r.unit}</td>
+      <td>${r.range}</td>
+    </tr>
+  `).join("");
+}
+
+function printOfficialLabA4Report() {
+  const name = document.getElementById("repPatName").value.trim();
+  if (!name) { alert("Please enter Patient Name."); return; }
+  const meta = document.getElementById("repPatMeta").value.trim() || "OPD / Indoor";
+  const refDoc = document.getElementById("repRefDoc").value.trim() || "Consultant";
+  const key = document.getElementById("repTemplateSelect").value;
+  const templateTitle = document.getElementById("repTemplateSelect").selectedOptions[0].text;
+  const remarks = document.getElementById("repRemarks").value.trim();
+  const rows = LAB_NORMAL_RANGES[key] || LAB_NORMAL_RANGES.GENERAL;
+  const barcode = (typeof makeSvgBarcode === "function") ? makeSvgBarcode("LAB-" + Date.now().toString().slice(-6)) : "";
+
+  const rowsHtml = rows.map((r, idx) => {
+    const val = document.getElementById(`labVal_${idx}`)?.value || r.defaultVal;
+    return `<tr>
+      <td style="border:1px solid #cbd5e1; padding:8px;"><b>${r.param}</b></td>
+      <td style="border:1px solid #cbd5e1; padding:8px; font-weight:800; color:#0a192f;">${val}</td>
+      <td style="border:1px solid #cbd5e1; padding:8px;">${r.unit}</td>
+      <td style="border:1px solid #cbd5e1; padding:8px;">${r.range}</td>
+    </tr>`;
+  }).join("");
+
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+  area.innerHTML = `
+    <div style="max-width:760px; margin:auto; border:2px solid #0a192f; padding:24px; font-family:'Segoe UI', Arial, sans-serif;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #0d9488; padding-bottom:10px;">
+        <div>
+          <h2 style="margin:0; color:#0a192f;">DOCTORS HOSPITAL TIMERGARA</h2>
+          <div style="font-size:12px; color:#0f766e; font-weight:700;">DEPARTMENT OF PATHOLOGY &amp; CLINICAL DIAGNOSTICS</div>
+        </div>
+        <div style="text-align:right;">${barcode}</div>
+      </div>
+      <table style="width:100%; border-collapse:collapse; margin-top:12px; font-size:13px;">
+        <tr><td style="border:1px solid #cbd5e1; padding:6px;"><b>Patient:</b> ${name}</td>
+            <td style="border:1px solid #cbd5e1; padding:6px;"><b>Details:</b> ${meta}</td></tr>
+        <tr><td style="border:1px solid #cbd5e1; padding:6px;"><b>Referred By:</b> ${refDoc}</td>
+            <td style="border:1px solid #cbd5e1; padding:6px;"><b>Report Date:</b> ${new Date().toLocaleString("en-PK")}</td></tr>
+      </table>
+      <div style="background:#0a192f; color:#fff; padding:7px 12px; font-weight:bold; margin-top:14px;">${templateTitle}</div>
+      <table style="width:100%; border-collapse:collapse; font-size:13px;">
+        <thead>
+          <tr style="background:#f1f5f9;">
+            <th style="border:1px solid #cbd5e1; padding:8px; text-align:left;">Investigation / Parameter</th>
+            <th style="border:1px solid #cbd5e1; padding:8px; text-align:left;">Result</th>
+            <th style="border:1px solid #cbd5e1; padding:8px; text-align:left;">Unit</th>
+            <th style="border:1px solid #cbd5e1; padding:8px; text-align:left;">Normal Reference Range</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+      <div style="margin-top:14px; padding:10px; background:#f8fafc; border:1px solid #cbd5e1; font-size:12px;">
+        <b>Pathologist Remarks:</b> ${remarks}
+      </div>
+      <div style="display:flex; justify-content:space-between; margin-top:60px; font-size:12px; font-weight:700;">
+        <span>Lab Technologist Sign</span>
+        <span>Consultant Pathologist (MBBS, M.Phil / FCPS)</span>
+      </div>
+    </div>
+  `;
+  window.print();
+  area.style.display = "none";
+}
+
+function printOfficialRadiologyReport() {
+  const name = document.getElementById("radRepName").value.trim();
+  if (!name) { alert("Please enter Patient Name."); return; }
+  const meta = document.getElementById("radRepMeta").value.trim() || "OPD / Indoor";
+  const study = document.getElementById("radRepStudy").value.trim();
+  const findings = document.getElementById("radRepFindings").value.trim();
+  const impression = document.getElementById("radRepImpression").value.trim();
+  const barcode = (typeof makeSvgBarcode === "function") ? makeSvgBarcode("RAD-" + Date.now().toString().slice(-6)) : "";
+
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+  area.innerHTML = `
+    <div style="max-width:760px; margin:auto; border:2px solid #0a192f; padding:24px; font-family:'Segoe UI', Arial, sans-serif;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #0d9488; padding-bottom:10px;">
+        <div>
+          <h2 style="margin:0; color:#0a192f;">DOCTORS HOSPITAL TIMERGARA</h2>
+          <div style="font-size:12px; color:#0f766e; font-weight:700;">DEPARTMENT OF RADIOLOGY, ULTRASOUND &amp; IMAGING</div>
+        </div>
+        <div style="text-align:right;">${barcode}</div>
+      </div>
+      <table style="width:100%; border-collapse:collapse; margin-top:12px; font-size:13px;">
+        <tr><td style="border:1px solid #cbd5e1; padding:6px;"><b>Patient:</b> ${name}</td>
+            <td style="border:1px solid #cbd5e1; padding:6px;"><b>Age/Sex/MR#:</b> ${meta}</td></tr>
+        <tr><td style="border:1px solid #cbd5e1; padding:6px;"><b>Examination:</b> ${study}</td>
+            <td style="border:1px solid #cbd5e1; padding:6px;"><b>Date:</b> ${new Date().toLocaleDateString("en-PK")}</td></tr>
+      </table>
+      <div style="margin-top:16px; border:1px solid #cbd5e1; padding:14px; min-height:240px; font-size:13.5px; line-height:1.6;">
+        <b>RADIOLOGICAL FINDINGS:</b>
+        <p style="margin-top:8px; white-space:pre-line;">${findings}</p>
+      </div>
+      <div style="margin-top:12px; background:#f8fafc; border:1px solid #0a192f; padding:12px; font-size:14px;">
+        <b>IMPRESSION / CONCLUSION:</b> ${impression}
+      </div>
+      <div style="display:flex; justify-content:space-between; margin-top:65px; font-size:12px; font-weight:700;">
+        <span>Radiographer / Sonography Tech</span>
+        <span>Consultant Radiologist / Sonologist</span>
+      </div>
+    </div>
+  `;
+  window.print();
+  area.style.display = "none";
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  injectDiagnosticReportBuilder();
+});
+</script>
 </body>
 </html>
+
 
