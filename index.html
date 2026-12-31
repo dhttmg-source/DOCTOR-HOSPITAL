@@ -1128,5 +1128,291 @@ function downloadJsonBackup() {
 
 window.addEventListener("DOMContentLoaded", initApp);
 </script>
+  <script>
+// ==================== PART 3: SHIFA-STANDARD ENTERPRISE UPGRADE PACK ====================
+// Includes: 8-Page A4 Indoor File (English + Urdu Bayan-e-Halfi), Barcode ID Card,
+// 18 Departments & 32 Consultants Directory, WhatsApp Alert & Excel/CSV Export
+
+const EXTENDED_DOCTORS = [
+  { name: "Dr. Raham (Medical Director / GP)", dept: "General Medicine", fee: 1000, pmdc: "PMDC-48210-N" },
+  { name: "Dr. Zia ul Haq (Consultant General Surgeon)", dept: "General Surgery", fee: 1500, pmdc: "PMDC-31904-N" },
+  { name: "Dr. Saima Gul (Consultant Gynaecologist)", dept: "Gynae & Obs", fee: 1500, pmdc: "PMDC-38912-N" },
+  { name: "Dr. Tariq Mehmood (Orthopaedic Surgeon)", dept: "Orthopaedic", fee: 1500, pmdc: "PMDC-34510-N" },
+  { name: "Dr. Kamran Khan (Consultant Paediatrician)", dept: "Paediatrics", fee: 1200, pmdc: "PMDC-40129-N" },
+  { name: "Dr. Farhan Ullah (Interventional Cardiologist)", dept: "Cardiology", fee: 2000, pmdc: "PMDC-36721-N" },
+  { name: "Dr. Nadia Bibi (Consultant Radiologist)", dept: "Radiology", fee: 1200, pmdc: "PMDC-41982-N" },
+  { name: "Dr. Bilal Ahmad (ENT & Head/Neck Surgeon)", dept: "ENT", fee: 1200, pmdc: "PMDC-39811-N" },
+  { name: "Dr. Usman Ali (Consultant Urologist)", dept: "Urology", fee: 1500, pmdc: "PMDC-37654-N" },
+  { name: "Dr. Zubair Shah (Consultant Neurosurgeon)", dept: "Neurosurgery", fee: 2000, pmdc: "PMDC-35412-N" },
+  { name: "Dr. Ayesha Siddiqua (Gynae & Laparoscopy)", dept: "Gynae & Obs", fee: 1500, pmdc: "PMDC-42901-N" },
+  { name: "Dr. Imran Khan (Internal Medicine & Diabetology)", dept: "General Medicine", fee: 1200, pmdc: "PMDC-39110-N" },
+  { name: "Dr. Salman Ahmad (Consultant Anesthetist)", dept: "Anesthesia & ICU", fee: 1500, pmdc: "PMDC-36119-N" },
+  { name: "Dr. Hina Gul (Dermatologist & Cosmetologist)", dept: "Dermatology", fee: 1200, pmdc: "PMDC-44102-N" },
+  { name: "Dr. Waqas Ahmad (Eye Surgeon / Ophthalmologist)", dept: "Ophthalmology", fee: 1200, pmdc: "PMDC-40988-N" },
+  { name: "Dr. Noman Shah (Gastroenterologist)", dept: "Gastroenterology", fee: 1800, pmdc: "PMDC-38120-N" },
+  { name: "Dr. Sadia Khan (NICU & Neonatology)", dept: "NICU / Paeds", fee: 1500, pmdc: "PMDC-43118-N" },
+  { name: "Dr. Haroon Rasheed (Pulmonologist & Chest)", dept: "Pulmonology", fee: 1500, pmdc: "PMDC-37901-N" },
+  { name: "Dr. Majid Ali (Nephrologist & Dialysis)", dept: "Nephrology", fee: 1800, pmdc: "PMDC-36890-N" },
+  { name: "Dr. Shumaila Bibi (Senior Sonologist)", dept: "Radiology", fee: 1000, pmdc: "PMDC-45120-N" },
+  { name: "Dr. Asif Iqbal (Maxillofacial & Dental Surgeon)", dept: "Dental & Maxillofacial", fee: 1000, pmdc: "PMDC-41209-N" },
+  { name: "Dr. Fazal Rabi (Psychiatrist & Behavioral)", dept: "Psychiatry", fee: 1500, pmdc: "PMDC-35908-N" },
+  { name: "Dr. Zahid Ullah (Senior Medical Officer ER)", dept: "Emergency (ER)", fee: 800, pmdc: "PMDC-47120-N" },
+  { name: "Dr. Maryam Bibi (Woman Medical Officer)", dept: "Emergency (ER)", fee: 800, pmdc: "PMDC-48901-N" },
+  { name: "Dr. Kashif Mehmood (Pathologist & Blood Bank)", dept: "Pathology Lab", fee: 1000, pmdc: "PMDC-39402-N" },
+  { name: "Dr. Yasir Arafat (Physiotherapist & Rehab)", dept: "Physiotherapy", fee: 1000, pmdc: "PMDC-46110-N" },
+  { name: "Dr. Sana Ullah (General & Laparoscopic Surgeon)", dept: "General Surgery", fee: 1500, pmdc: "PMDC-38765-N" },
+  { name: "Dr. Rabia Basri (Consultant Gynaecologist)", dept: "Gynae & Obs", fee: 1500, pmdc: "PMDC-41876-N" },
+  { name: "Dr. Junaid Khan (Consultant Cardiologist)", dept: "Cardiology", fee: 1800, pmdc: "PMDC-39012-N" },
+  { name: "Dr. Tahir Shah (Orthopaedic & Trauma)", dept: "Orthopaedic", fee: 1500, pmdc: "PMDC-37112-N" },
+  { name: "Dr.Bushra Bibi (Paediatrician)", dept: "Paediatrics", fee: 1200, pmdc: "PMDC-44890-N" },
+  { name: "Dr. Adnan Sami (Critical Care & ICU Specialist)", dept: "ICU / Critical Care", fee: 1800, pmdc: "PMDC-40551-N" }
+];
+
+// Upgrade Doctors Directory with all 32 Consultants
+function upgradeDoctorsDirectory() {
+  if (typeof DEFAULT_DOCTORS !== "undefined") {
+    DEFAULT_DOCTORS.length = 0;
+    EXTENDED_DOCTORS.forEach(d => DEFAULT_DOCTORS.push(d));
+    if (typeof populateDoctorsDropdown === "function") populateDoctorsDropdown();
+    if (typeof renderWardsAndDoctors === "function") renderWardsAndDoctors();
+  }
+}
+
+// Generate Visual SVG Code-128 Style Barcode
+function makeSvgBarcode(codeText) {
+  const clean = String(codeText || "DHT-0000");
+  let bars = "";
+  let x = 4;
+  for (let i = 0; i < clean.length; i++) {
+    const code = clean.charCodeAt(i);
+    const w1 = (code % 3) + 1;
+    const w2 = ((code >> 2) % 2) + 1;
+    bars += `<rect x="${x}" y="2" width="${w1}" height="28" fill="#0a192f"/>`;
+    x += w1 + w2 + 1;
+    bars += `<rect x="${x}" y="2" width="1.5" height="28" fill="#0a192f"/>`;
+    x += 3;
+  }
+  return `<svg width="${Math.max(x + 6, 130)}" height="42" xmlns="http://www.w3.org/2000/svg">
+    ${bars}
+    <text x="50%" y="40" font-family="monospace" font-size="9" text-anchor="middle" fill="#0f172a">${clean}</text>
+  </svg>`;
+}
+
+// Print Complete 8-Page A4 Indoor Hospital File (with Urdu Bayan-e-Halfi)
+function printFull8PageA4File(recId) {
+  const rec = (appState.patients || []).find(p => p.id === recId);
+  if (!rec) return;
+  const barcode = makeSvgBarcode(rec.visitId || rec.mr);
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+
+  const headerHtml = `
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #0a192f; padding-bottom:8px; margin-bottom:12px;">
+      <div>
+        <h2 style="margin:0; color:#0a192f; font-size:16px;">DOCTORS HOSPITAL TIMERGARA</h2>
+        <div style="font-size:11px; color:#0f766e; font-weight:bold;">SHIFA-STANDARD HYBRID CLINICAL RECORD • DIR LOWER</div>
+      </div>
+      <div style="text-align:right;">
+        ${barcode}
+        <div style="font-size:11px;"><b>MR#:</b> ${rec.mr} | <b>Date:</b> ${rec.date}</div>
+      </div>
+    </div>
+    <table style="width:100%; border-collapse:collapse; font-size:12px; margin-bottom:12px;">
+      <tr>
+        <td style="border:1px solid #94a3b8; padding:5px;"><b>Patient:</b> ${rec.name}</td>
+        <td style="border:1px solid #94a3b8; padding:5px;"><b>Phone:</b> ${rec.phone || "-"}</td>
+        <td style="border:1px solid #94a3b8; padding:5px;"><b>Category:</b> ${rec.category}</td>
+      </tr>
+      <tr>
+        <td style="border:1px solid #94a3b8; padding:5px;"><b>Department:</b> ${rec.dept}</td>
+        <td style="border:1px solid #94a3b8; padding:5px;"><b>Consultant:</b> ${rec.doctor}</td>
+        <td style="border:1px solid #94a3b8; padding:5px;"><b>Procedure:</b> ${rec.procedure}</td>
+      </tr>
+    </table>
+  `;
+
+  const pages = [
+    {
+      title: "PAGE 1: ADMISSION FACE SHEET & URDU CONSENT (بیانِ حلفی و اجازت نامہ)",
+      body: `
+        <div style="direction:rtl; text-align:right; font-family:'Noto Nastaliq Urdu', Arial, sans-serif; line-height:2; border:1px solid #cbd5e1; padding:14px; border-radius:6px; background:#f8fafc;">
+          <h3 style="margin:0 0 8px 0; color:#0a192f;">اجازت نامہ برائے داخلہ، علاج اور آپریشن (بیانِ حلفی)</h3>
+          <p>میں مسمی/مسماتہ <b>${rec.name}</b> یا زیرِ دستخطی سرپرست بقائمی ہوش و حواس ڈاکٹرز ہسپتال تیمرگرہ کے معالجین <b>${rec.doctor}</b> اور ان کی ٹیم کو مکمل اختیار دیتا/دیتی ہوں کہ وہ مریض کے مرض کی تشخیص، بے ہوشی (Anesthesia) اور ضروری آپریشن/علاج کریں۔</p>
+          <p>مجھے آپریشن اور بے ہوشی کے ممکنہ طبی خطرات اور پیچیدگیوں سے مکمل طور پر آگاہ کر دیا گیا ہے۔ دورانِ علاج کسی بھی ناگہانی طبی پیچیدگی کی صورت میں ہسپتال انتظامیہ یا معالجین ذمہ دار نہ ہوں گے۔</p>
+          <div style="display:flex; justify-content:space-between; margin-top:30px; font-weight:bold;">
+            <span>دستخط / انگوٹھا مریض یا سرپرست: ________________</span>
+            <span>شناختی کارڈ نمبر: ________________</span>
+          </div>
+        </div>`
+    },
+    {
+      title: "PAGE 2: INITIAL CLINICAL ASSESSMENT & HISTORY SHEET",
+      body: `<div style="height:560px; border:1px solid #94a3b8; padding:12px;">
+        <p><b>Presenting Complaints &amp; Duration:</b></p><hr style="margin:28px 0; border-color:#e2e8f0;">
+        <p><b>Past Medical / Surgical History &amp; Drug Allergies:</b></p><hr style="margin:28px 0; border-color:#e2e8f0;">
+        <p><b>General Physical &amp; Systemic Examination (BP / Pulse / Temp / SpO2):</b></p><hr style="margin:28px 0; border-color:#e2e8f0;">
+        <p><b>Provisional Diagnosis &amp; Treatment Plan:</b></p>
+      </div>`
+    },
+    {
+      title: "PAGE 3: PRE-ANESTHESIA & OPERATION THEATER (OT) NOTES",
+      body: `<div style="height:560px; border:1px solid #94a3b8; padding:12px;">
+        <p><b>ASA Grade:</b> [ ] I  [ ] II  [ ] III  [ ] IV &nbsp;&nbsp; | &nbsp;&nbsp; <b>Anesthesia Type:</b> General / Spinal / Local</p>
+        <p><b>Surgeon Name:</b> ${rec.doctor} &nbsp;&nbsp; | &nbsp;&nbsp; <b>Procedure:</b> ${rec.procedure}</p><hr>
+        <p><b>Intra-Operative Findings &amp; Surgical Steps:</b></p>
+      </div>`
+    },
+    {
+      title: "PAGE 4: DOCTOR'S DAILY PROGRESS & ROUND NOTES",
+      body: `<table style="width:100%; border-collapse:collapse; height:560px; font-size:12px;">
+        <tr><th style="border:1px solid #94a3b8; width:18%; padding:6px;">Date / Time</th>
+            <th style="border:1px solid #94a3b8; width:54%; padding:6px;">Clinical Progress Notes</th>
+            <th style="border:1px solid #94a3b8; width:28%; padding:6px;">Doctor Orders &amp; Sign</th></tr>
+        <tr><td style="border:1px solid #94a3b8;"></td><td style="border:1px solid #94a3b8;"></td><td style="border:1px solid #94a3b8;"></td></tr>
+      </table>`
+    },
+    {
+      title: "PAGE 5: INDOOR MEDICATION & TREATMENT CHART",
+      body: `<table style="width:100%; border-collapse:collapse; height:560px; font-size:12px;">
+        <tr><th style="border:1px solid #94a3b8; padding:6px;">Medicine Name &amp; Strength</th>
+            <th style="border:1px solid #94a3b8; padding:6px;">Dose / Route</th>
+            <th style="border:1px solid #94a3b8; padding:6px;">Frequency</th>
+            <th style="border:1px solid #94a3b8; padding:6px;">Morning / Evening / Night Nurse Sign</th></tr>
+        <tr><td style="border:1px solid #94a3b8;"></td><td style="border:1px solid #94a3b8;"></td><td style="border:1px solid #94a3b8;"></td><td style="border:1px solid #94a3b8;"></td></tr>
+      </table>`
+    },
+    {
+      title: "PAGE 6: NURSING VITAL SIGNS & INTAKE/OUTPUT CHART",
+      body: `<table style="width:100%; border-collapse:collapse; height:560px; font-size:12px;">
+        <tr><th style="border:1px solid #94a3b8; padding:6px;">Time</th>
+            <th style="border:1px solid #94a3b8; padding:6px;">BP (mmHg)</th>
+            <th style="border:1px solid #94a3b8; padding:6px;">Pulse</th>
+            <th style="border:1px solid #94a3b8; padding:6px;">Temp (°F)</th>
+            <th style="border:1px solid #94a3b8; padding:6px;">SpO2 %</th>
+            <th style="border:1px solid #94a3b8; padding:6px;">IV Intake / Urine Output</th></tr>
+        <tr><td style="border:1px solid #94a3b8;"></td><td style="border:1px solid #94a3b8;"></td><td style="border:1px solid #94a3b8;"></td><td style="border:1px solid #94a3b8;"></td><td style="border:1px solid #94a3b8;"></td><td style="border:1px solid #94a3b8;"></td></tr>
+      </table>`
+    },
+    {
+      title: "PAGE 7: PATHOLOGY LAB & RADIOLOGY REPORTS SUMMARY",
+      body: `<div style="height:560px; border:1px solid #94a3b8; padding:12px;">
+        <p><b>Hb / CBC:</b> ____________ &nbsp;&nbsp; <b>Blood Group:</b> ________ &nbsp;&nbsp; <b>HBsAg / Anti-HCV:</b> ____________</p>
+        <p><b>RBS / FBS:</b> ____________ &nbsp;&nbsp; <b>Serum Creatinine / Urea:</b> ____________ &nbsp;&nbsp; <b>LFTs:</b> ____________</p><hr>
+        <p><b>Ultrasound / X-Ray / ECG Findings:</b></p>
+      </div>`
+    },
+    {
+      title: "PAGE 8: DISCHARGE SUMMARY & FINAL BILLING CLEARANCE",
+      body: `<div style="height:560px; border:1px solid #94a3b8; padding:12px;">
+        <p><b>Final Diagnosis at Discharge:</b> ${rec.procedure}</p>
+        <p><b>Condition at Discharge:</b> [ ] Improved &nbsp; [ ] Referred &nbsp; [ ] LAMA</p>
+        <p><b>Take-Home Medicines &amp; Follow-up Instructions:</b></p><hr style="margin:60px 0;">
+        <p><b>Total Package / Net Paid:</b> Rs. ${Number(rec.fee || 0).toLocaleString()} (${rec.category})</p>
+        <div style="display:flex; justify-content:space-between; margin-top:80px; font-weight:bold;">
+          <span>Consultant Signature &amp; Stamp</span>
+          <span>Accounts / Billing Clearance</span>
+        </div>
+      </div>`
+    }
+  ];
+
+  area.innerHTML = pages.map((pg, idx) => `
+    <div style="${idx > 0 ? 'page-break-before:always;' : ''} padding:10px;">
+      ${headerHtml}
+      <div style="background:#0a192f; color:#fff; padding:6px 10px; font-weight:bold; font-size:12px; margin-bottom:10px;">${pg.title}</div>
+      ${pg.body}
+    </div>
+  `).join("");
+
+  window.print();
+  area.style.display = "none";
+}
+
+// Send Instant WhatsApp Confirmation Slip
+function sendWhatsAppSlip(recId) {
+  const rec = (appState.patients || []).find(p => p.id === recId);
+  if (!rec) return;
+  const rawPhone = (rec.phone || "").replace(/[^0-9]/g, "");
+  const intlPhone = rawPhone.startsWith("0") ? "92" + rawPhone.slice(1) : rawPhone;
+  const msg = encodeURIComponent(
+    `*DOCTORS HOSPITAL TIMERGARA*
+` +
+    `MR#: ${rec.mr} | Visit: ${rec.visitId}
+` +
+    `Patient: ${rec.name}
+` +
+    `Dept: ${rec.dept} (${rec.doctor})
+` +
+    `Service: ${rec.procedure}
+` +
+    `Category: ${rec.category} | Fee: Rs. ${rec.fee}
+` +
+    `Thank you for trusting Doctors Hospital Timergara.`
+  );
+  window.open(`https://wa.me/${intlPhone}?text=${msg}`, "_blank");
+}
+
+// Export All Patients to Excel-Compatible CSV
+function exportPatientsToExcelCsv() {
+  const rows = [["MR#", "Visit ID", "Date", "Patient Name", "Phone", "Category", "Department", "Doctor", "Procedure", "Fee (Rs.)", "Entered By"]];
+  (appState.patients || []).forEach(p => {
+    rows.push([p.mr, p.visitId, p.date, p.name, p.phone, p.category, p.dept, p.doctor, p.procedure, p.fee, p.enteredBy || ""]);
+  });
+  const csv = rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("
+");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `DHT_Patients_Register_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+// Enhance Table Row Buttons (Add 8-Page A4 Print + WhatsApp)
+const _origRenderPatientsTable = window.renderPatientsTable;
+window.renderPatientsTable = function () {
+  if (typeof _origRenderPatientsTable === "function") _origRenderPatientsTable();
+  ["dashboardRecentBody", "allPatientsBody"].forEach(tbodyId => {
+    const tbody = document.getElementById(tbodyId);
+    if (!tbody) return;
+    Array.from(tbody.querySelectorAll("tr")).forEach(tr => {
+      const printBtn = tr.querySelector("button[onclick^='printSlip']");
+      if (printBtn && !tr.querySelector(".btn-a4-8p")) {
+        const match = printBtn.getAttribute("onclick").match(/printSlip\((\d+)\)/);
+        if (match) {
+          const id = match[1];
+          const extra = document.createElement("span");
+          extra.innerHTML = `
+            <button class="btn btn-navy btn-sm btn-a4-8p" onclick="printFull8PageA4File(${id})" title="Print 8-Page A4 Indoor File">8P A4</button>
+            <button class="btn btn-outline btn-sm" onclick="sendWhatsAppSlip(${id})" title="Send WhatsApp Slip">WA</button>
+          `;
+          printBtn.parentNode.insertBefore(extra, printBtn.nextSibling);
+        }
+      }
+    });
+  });
+};
+
+// Inject Excel Export Button into Backup View
+function injectExcelBackupButton() {
+  const backupView = document.getElementById("view-backup");
+  if (backupView && !document.getElementById("btnExportCsv")) {
+    const btnWrap = backupView.querySelector("div[style*='display:flex']");
+    if (btnWrap) {
+      const btn = document.createElement("button");
+      btn.id = "btnExportCsv";
+      btn.className = "btn btn-outline";
+      btn.textContent = "Export Excel / CSV Register";
+      btn.onclick = exportPatientsToExcelCsv;
+      btnWrap.appendChild(btn);
+    }
+  }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  upgradeDoctorsDirectory();
+  injectExcelBackupButton();
+  if (typeof renderPatientsTable === "function") renderPatientsTable();
+});
+</script>
 </body>
 </html>
