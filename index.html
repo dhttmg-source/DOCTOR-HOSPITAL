@@ -3043,8 +3043,164 @@ window.addEventListener("DOMContentLoaded", () => {
   initCanteenAndHousekeepingModule();
 });
 </script>
+  <script>
+// ==================== PART 13: BIOMEDICAL EQUIPMENT, MEDICAL OXYGEN CYLINDERS & GENERATOR FUEL LOG ====================
+// Paste this block right before </body> (delete any </body></html> right above it so only the final closing tags remain)
+
+const DEFAULT_OXYGEN_STOCK = [
+  { id: "OXY-01", type: "Jumbo Medical Oxygen Cylinder (6800L)", location: "Central Manifold / ICU", full: 18, empty: 4 },
+  { id: "OXY-02", type: "Medium Ward Oxygen Cylinder (3400L)", location: "General Wards & ER", full: 14, empty: 3 },
+  { id: "OXY-03", type: "Portable Ambulance Oxygen Cylinder", location: "Ambulance Fleet & OT", full: 8, empty: 1 }
+];
+
+const DEFAULT_BIOMED_ASSETS = [
+  { id: "BIO-101", name: "Mindray ICU Ventilator V3", dept: "ICU / Critical Care", status: "Operational", nextService: "2027-03-15" },
+  { id: "BIO-102", name: "Digital X-Ray 500mA High-Freq Unit", dept: "Radiology", status: "Operational", nextService: "2027-02-28" },
+  { id: "BIO-103", name: "Automated Hematology & Chemistry Analyzer", dept: "Pathology Lab", status: "Operational", nextService: "2027-02-10" },
+  { id: "BIO-104", name: "OT Anesthesia Workstation & Boyle Machine", dept: "OT-1 & OT-2", status: "Operational", nextService: "2027-04-01" },
+  { id: "BIO-105", name: "250 kVA Perkins Diesel Backup Generator", dept: "Power House", status: "Standby Ready (Diesel 85%)", nextService: "2027-01-30" }
+];
+
+function initBiomedAndOxygenModule() {
+  if (!appState.oxygenStock || !Array.isArray(appState.oxygenStock) || appState.oxygenStock.length === 0) {
+    appState.oxygenStock = DEFAULT_OXYGEN_STOCK;
+  }
+  if (!appState.biomedAssets || !Array.isArray(appState.biomedAssets) || appState.biomedAssets.length === 0) {
+    appState.biomedAssets = DEFAULT_BIOMED_ASSETS;
+  }
+  injectBiomedAndOxygenPanels();
+  renderOxygenStockTable();
+  renderBiomedAssetsTable();
+}
+
+function injectBiomedAndOxygenPanels() {
+  const accView = document.getElementById("view-accounts");
+  if (!accView || document.getElementById("biomedOxygenWrapper")) return;
+
+  const wrapper = document.createElement("div");
+  wrapper.id = "biomedOxygenWrapper";
+  wrapper.innerHTML = `
+    <div class="panel">
+      <div class="panel-header">
+        <h3>Medical Oxygen Cylinders Live Stock &amp; Refill Tracker</h3>
+        <span class="badge badge-er">Life-Support Gas Control</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Code</th><th>Cylinder Size &amp; Location</th><th>Full Cylinders</th><th>Empty Cylinders</th><th>Quick Action</th></tr>
+          </thead>
+          <tbody id="oxygenStockBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <h3>Biomedical Equipment, Calibration &amp; Backup Generator Log</h3>
+        <span class="badge badge-sehat">ISO / Shifa Engineering Standard</span>
+      </div>
+      <div class="form-grid" style="margin-bottom:12px;">
+        <div class="form-group"><label>Machine / Equipment Name *</label><input id="bioName" class="form-control" placeholder="e.g. Color Doppler Ultrasound"></div>
+        <div class="form-group"><label>Department</label><input id="bioDept" class="form-control" placeholder="e.g. Radiology / OT"></div>
+        <div class="form-group"><label>Next Calibration / Service Date</label><input id="bioDate" class="form-control" placeholder="2027-05-01"></div>
+      </div>
+      <button class="btn btn-navy" style="margin-bottom:14px;" onclick="addBiomedEquipment()">+ Register Biomedical Machine</button>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Asset ID</th><th>Equipment Name</th><th>Department</th><th>Status</th><th>Next Service</th><th>Action</th></tr>
+          </thead>
+          <tbody id="biomedAssetsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  accView.appendChild(wrapper);
+}
+
+function updateOxygenCylinder(oxyId, action) {
+  const item = (appState.oxygenStock || []).find(o => o.id === oxyId);
+  if (!item) return;
+  if (action === "use") {
+    if (item.full <= 0) { alert("No full oxygen cylinders left in this category!"); return; }
+    item.full -= 1;
+    item.empty += 1;
+  } else if (action === "refill") {
+    if (item.empty <= 0) { alert("No empty cylinders pending refill."); return; }
+    item.empty -= 1;
+    item.full += 1;
+  }
+  if (typeof logSecurityEvent === "function") logSecurityEvent("OXYGEN_UPDATE", `${item.id} (${action}): Full=${item.full}, Empty=${item.empty}`);
+  saveState();
+  renderOxygenStockTable();
+}
+
+function renderOxygenStockTable() {
+  const tbody = document.getElementById("oxygenStockBody");
+  if (!tbody) return;
+  tbody.innerHTML = (appState.oxygenStock || []).map(o => `
+    <tr>
+      <td><b>${o.id}</b></td>
+      <td><b>${o.type}</b><br><small style="color:var(--muted);">${o.location}</small></td>
+      <td><span class="badge ${o.full <= 4 ? 'badge-er' : 'badge-sehat'}">${o.full} Full</span></td>
+      <td><b>${o.empty} Empty</b></td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-outline btn-sm" onclick="updateOxygenCylinder('${o.id}', 'use')">Consume 1 (-Full/+Empty)</button>
+        <button class="btn btn-primary btn-sm" onclick="updateOxygenCylinder('${o.id}', 'refill')">Refill Received (+Full)</button>
+      </td>
+    </tr>
+  `).join("");
+}
+
+function addBiomedEquipment() {
+  const name = document.getElementById("bioName").value.trim();
+  const dept = document.getElementById("bioDept").value.trim() || "General Hospital";
+  const nextService = document.getElementById("bioDate").value.trim() || "2027-06-01";
+  if (!name) { alert("Enter Equipment Name."); return; }
+
+  appState.biomedAssets.unshift({
+    id: "BIO-" + Math.floor(106 + Math.random() * 890),
+    name, dept, status: "Operational", nextService
+  });
+  saveState();
+  renderBiomedAssetsTable();
+  document.getElementById("bioName").value = "";
+}
+
+function toggleBiomedStatus(bioId) {
+  const item = (appState.biomedAssets || []).find(b => b.id === bioId);
+  if (!item) return;
+  item.status = item.status === "Operational" ? "Under Maintenance" : "Operational";
+  saveState();
+  renderBiomedAssetsTable();
+}
+
+function renderBiomedAssetsTable() {
+  const tbody = document.getElementById("biomedAssetsBody");
+  if (!tbody) return;
+  tbody.innerHTML = (appState.biomedAssets || []).map(b => {
+    const ok = b.status !== "Under Maintenance";
+    return `
+      <tr>
+        <td><b>${b.id}</b></td>
+        <td><b>${b.name}</b></td>
+        <td>${b.dept}</td>
+        <td><span class="badge ${ok ? 'badge-sehat' : 'badge-er'}">${b.status}</span></td>
+        <td>${b.nextService}</td>
+        <td><button class="btn btn-outline btn-sm" onclick="toggleBiomedStatus('${b.id}')">Toggle Status</button></td>
+      </tr>
+    `;
+  }).join("");
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  initBiomedAndOxygenModule();
+});
+</script>
 </body>
 </html>
+
 
 
 
