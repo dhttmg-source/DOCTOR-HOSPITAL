@@ -2118,7 +2118,196 @@ window.addEventListener("DOMContentLoaded", () => {
   injectDiagnosticReportBuilder();
 });
 </script>
+  <script>
+// ==================== PART 8: STAFF ATTENDANCE, DUTY ROSTER & AUTOMATIC SALARY PAYROLL ====================
+// Paste this block right before </body> (delete any </body></html> right above it so only the final closing tags remain)
+
+const DEFAULT_HR_STAFF = [
+  { id: "EMP-01", name: "Tariq Mehmood", designation: "Senior Receptionist", shift: "Morning (08am-04pm)", salary: 35000, presentDays: 28, lateDays: 2, deductionPerLate: 300 },
+  { id: "EMP-02", name: "Sajid Khan", designation: "OT Technician", shift: "Morning (08am-04pm)", salary: 42000, presentDays: 29, lateDays: 0, deductionPerLate: 300 },
+  { id: "EMP-03", name: "Nadia Gul", designation: "Staff Nurse (ICU/Ward)", shift: "Evening (04pm-12am)", salary: 38000, presentDays: 27, lateDays: 1, deductionPerLate: 300 },
+  { id: "EMP-04", name: "Bilal Ahmad", designation: "Lab Technologist", shift: "Morning (08am-04pm)", salary: 40000, presentDays: 30, lateDays: 0, deductionPerLate: 300 },
+  { id: "EMP-05", name: "Usman Ghani", designation: "Pharmacist", shift: "Night (12am-08am)", salary: 36000, presentDays: 28, lateDays: 1, deductionPerLate: 300 },
+  { id: "EMP-06", name: "Farhan Ullah", designation: "Security & Gate Guard", shift: "Night (12am-08am)", salary: 28000, presentDays: 30, lateDays: 0, deductionPerLate: 200 }
+];
+
+function initHrPayrollModule() {
+  if (!appState.hrStaff || !Array.isArray(appState.hrStaff) || appState.hrStaff.length === 0) {
+    appState.hrStaff = DEFAULT_HR_STAFF;
+    saveState();
+  }
+  injectHrPayrollPanel();
+  renderHrPayrollTable();
+}
+
+function injectHrPayrollPanel() {
+  const docView = document.getElementById("view-doctors");
+  if (!docView || document.getElementById("hrPayrollPanel")) return;
+
+  const panel = document.createElement("div");
+  panel.id = "hrPayrollPanel";
+  panel.className = "panel";
+  panel.innerHTML = `
+    <div class="panel-header">
+      <h3>Hospital Staff Attendance, Duty Roster &amp; Automatic Salary Payroll</h3>
+      <span class="badge badge-sehat">HR &amp; Payroll Engine</span>
+    </div>
+    <div class="form-grid" style="margin-bottom:12px;">
+      <div class="form-group"><label>Staff Full Name *</label><input id="hrName" class="form-control" placeholder="e.g. Zubair Khan"></div>
+      <div class="form-group"><label>Designation / Role *</label><input id="hrDesig" class="form-control" placeholder="e.g. Ward Boy / Nurse"></div>
+      <div class="form-group"><label>Duty Shift Roster</label>
+        <select id="hrShift" class="form-control">
+          <option>Morning (08am-04pm)</option>
+          <option>Evening (04pm-12am)</option>
+          <option>Night (12am-08am)</option>
+          <option>24/7 On-Call</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Monthly Basic Salary (Rs.) *</label><input type="number" id="hrSalary" class="form-control" value="30000"></div>
+    </div>
+    <button class="btn btn-navy" style="margin-bottom:14px;" onclick="addNewHrEmployee()">+ Add Staff to Duty Roster</button>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Emp ID</th>
+            <th>Staff Name &amp; Role</th>
+            <th>Duty Shift</th>
+            <th>Basic Salary</th>
+            <th>Present Days</th>
+            <th>Late Days</th>
+            <th>Net Payable Salary</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="hrPayrollBody"></tbody>
+      </table>
+    </div>
+  `;
+  docView.appendChild(panel);
+}
+
+function addNewHrEmployee() {
+  if (!currentUser || !currentUser.isOwner) {
+    alert("SECURITY LOCK: Only Owner Dr. Raham can add or modify staff payroll.");
+    return;
+  }
+  const name = document.getElementById("hrName").value.trim();
+  const designation = document.getElementById("hrDesig").value.trim() || "Hospital Staff";
+  const shift = document.getElementById("hrShift").value;
+  const salary = Number(document.getElementById("hrSalary").value) || 0;
+  if (!name || salary <= 0) { alert("Please enter valid Staff Name and Salary."); return; }
+
+  appState.hrStaff.push({
+    id: "EMP-" + String(appState.hrStaff.length + 1).padStart(2, "0"),
+    name, designation, shift, salary, presentDays: 30, lateDays: 0, deductionPerLate: 300
+  });
+  saveState();
+  renderHrPayrollTable();
+  document.getElementById("hrName").value = "";
+  document.getElementById("hrDesig").value = "";
+}
+
+function markStaffAttendance(empId, type) {
+  const emp = (appState.hrStaff || []).find(e => e.id === empId);
+  if (!emp) return;
+  if (type === "present") {
+    emp.presentDays = Math.min(31, (Number(emp.presentDays) || 0) + 1);
+  } else if (type === "late") {
+    emp.lateDays = (Number(emp.lateDays) || 0) + 1;
+  } else if (type === "reset") {
+    if (!currentUser || !currentUser.isOwner) { alert("Only Owner can reset monthly attendance."); return; }
+    emp.presentDays = 30;
+    emp.lateDays = 0;
+  }
+  saveState();
+  renderHrPayrollTable();
+}
+
+function calculateNetSalary(emp) {
+  const basic = Number(emp.salary) || 0;
+  const perDay = basic / 30;
+  const present = Math.min(30, Number(emp.presentDays) || 0);
+  const earned = Math.round(perDay * present);
+  const lateDed = (Number(emp.lateDays) || 0) * (Number(emp.deductionPerLate) || 300);
+  return Math.max(0, earned - lateDed);
+}
+
+function printSalarySlip(empId) {
+  const emp = (appState.hrStaff || []).find(e => e.id === empId);
+  if (!emp) return;
+  const netPay = calculateNetSalary(emp);
+  const lateDed = (Number(emp.lateDays) || 0) * (Number(emp.deductionPerLate) || 300);
+  const absentDays = Math.max(0, 30 - (Number(emp.presentDays) || 0));
+  const barcode = (typeof makeSvgBarcode === "function") ? makeSvgBarcode(emp.id) : "";
+
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+  area.innerHTML = `
+    <div style="max-width:650px; margin:auto; border:2px solid #0a192f; padding:22px; font-family:'Segoe UI', Arial, sans-serif;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #0d9488; padding-bottom:10px;">
+        <div>
+          <h2 style="margin:0; color:#0a192f;">DOCTORS HOSPITAL TIMERGARA</h2>
+          <div style="font-size:12px; color:#0f766e; font-weight:700;">MONTHLY EMPLOYEE SALARY PAYSLIP</div>
+        </div>
+        <div style="text-align:right;">${barcode}</div>
+      </div>
+      <table style="width:100%; border-collapse:collapse; margin-top:14px; font-size:13px;">
+        <tr><td style="border:1px solid #cbd5e1; padding:7px;"><b>Employee Name:</b> ${emp.name}</td>
+            <td style="border:1px solid #cbd5e1; padding:7px;"><b>Employee ID:</b> ${emp.id}</td></tr>
+        <tr><td style="border:1px solid #cbd5e1; padding:7px;"><b>Designation:</b> ${emp.designation}</td>
+            <td style="border:1px solid #cbd5e1; padding:7px;"><b>Duty Shift:</b> ${emp.shift}</td></tr>
+        <tr><td style="border:1px solid #cbd5e1; padding:7px;"><b>Present Days:</b> ${emp.presentDays} / 30</td>
+            <td style="border:1px solid #cbd5e1; padding:7px;"><b>Absent / Late Days:</b> ${absentDays} Absent, ${emp.lateDays} Late</td></tr>
+        <tr><td style="border:1px solid #cbd5e1; padding:7px;"><b>Basic Monthly Salary:</b> Rs. ${Number(emp.salary).toLocaleString()}</td>
+            <td style="border:1px solid #cbd5e1; padding:7px; color:#dc2626;"><b>Late Fine Deduction:</b> - Rs. ${lateDed.toLocaleString()}</td></tr>
+        <tr style="background:#f8fafc;"><td colspan="2" style="border:1px solid #0a192f; padding:10px; font-size:16px;">
+          <b>NET PAYABLE SALARY: Rs. ${netPay.toLocaleString()}</b>
+        </td></tr>
+      </table>
+      <div style="display:flex; justify-content:space-between; margin-top:55px; font-size:12px; font-weight:700;">
+        <span>Employee Receiver Signature</span>
+        <span>Approved By: Dr. Raham (Owner / CEO)</span>
+      </div>
+    </div>
+  `;
+  window.print();
+  area.style.display = "none";
+}
+
+function renderHrPayrollTable() {
+  const tbody = document.getElementById("hrPayrollBody");
+  if (!tbody) return;
+  tbody.innerHTML = (appState.hrStaff || []).map(emp => {
+    const netPay = calculateNetSalary(emp);
+    return `
+      <tr>
+        <td><b>${emp.id}</b></td>
+        <td><b>${emp.name}</b><br><small style="color:var(--muted);">${emp.designation}</small></td>
+        <td><span class="badge badge-private">${emp.shift}</span></td>
+        <td>Rs. ${Number(emp.salary).toLocaleString()}</td>
+        <td><b>${emp.presentDays} / 30</b></td>
+        <td><span style="color:${emp.lateDays > 0 ? '#dc2626' : '#16a34a'}; font-weight:700;">${emp.lateDays} Late</span></td>
+        <td><b style="color:#0f766e;">Rs. ${netPay.toLocaleString()}</b></td>
+        <td style="white-space:nowrap;">
+          <button class="btn btn-primary btn-sm" onclick="markStaffAttendance('${emp.id}', 'present')">+Present</button>
+          <button class="btn btn-outline btn-sm" onclick="markStaffAttendance('${emp.id}', 'late')">+Late</button>
+          <button class="btn btn-navy btn-sm" onclick="printSalarySlip('${emp.id}')">Salary Slip</button>
+          ${currentUser && currentUser.isOwner
+            ? `<button class="btn btn-danger btn-sm" onclick="markStaffAttendance('${emp.id}', 'reset')">Reset</button>`
+            : ''}
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  initHrPayrollModule();
+});
+</script>
 </body>
 </html>
+
 
 
