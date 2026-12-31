@@ -2663,6 +2663,186 @@ window.addEventListener("DOMContentLoaded", () => {
   initBloodBankAndOtModule();
 });
 </script>
+  <script>
+// ==================== PART 11: EMERGENCY (ER) TRIAGE, AMBULANCE DISPATCH & BIRTH/DEATH CERTIFICATES ====================
+// Paste this block right before </body> (delete any </body></html> right above it so only the final closing tags remain)
+
+const DEFAULT_AMBULANCES = [
+  { id: "AMB-01", reg: "KPK-9012 (ICU Cardiac Ambulance)", driver: "Gul Zaman", phone: "0301-8901234", status: "Available at Hospital", destination: "-" },
+  { id: "AMB-02", reg: "KPK-4418 (Emergency Trauma Van)", driver: "Shabir Ahmad", phone: "0345-9123450", status: "Available at Hospital", destination: "-" },
+  { id: "AMB-03", reg: "KPK-7720 (Timergara - Peshawar Referral)", driver: "Noor Muhammad", phone: "0313-5567890", status: "On Referral Duty", destination: "LRH Peshawar" }
+];
+
+function initErAmbulanceAndCertificates() {
+  if (!appState.ambulances || !Array.isArray(appState.ambulances) || appState.ambulances.length === 0) {
+    appState.ambulances = DEFAULT_AMBULANCES;
+  }
+  injectErTriageAndAmbulancePanel();
+  injectBirthDeathCertificatePanel();
+  renderAmbulanceFleetTable();
+}
+
+function injectErTriageAndAmbulancePanel() {
+  const opdView = document.getElementById("view-opd");
+  if (!opdView || document.getElementById("erAmbulancePanel")) return;
+
+  const panel = document.createElement("div");
+  panel.id = "erAmbulancePanel";
+  panel.className = "panel";
+  panel.innerHTML = `
+    <div class="panel-header">
+      <h3>24/7 Emergency (ER) Triage &amp; Ambulance Fleet Dispatch</h3>
+      <span class="badge badge-er">Trauma &amp; Referral Control</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Unit ID</th><th>Ambulance &amp; Equipment</th><th>Driver &amp; Contact</th><th>Current Status</th><th>Destination / Route</th><th>Dispatch Action</th></tr>
+        </thead>
+        <tbody id="ambulanceFleetBody"></tbody>
+      </table>
+    </div>
+  `;
+  opdView.appendChild(panel);
+}
+
+function toggleAmbulanceDispatch(ambId) {
+  const amb = (appState.ambulances || []).find(a => a.id === ambId);
+  if (!amb) return;
+  if (amb.status === "Available at Hospital") {
+    const dest = prompt(`Dispatch ${amb.reg} — Enter Destination (e.g. Chakdara / Peshawar / Maidan):`, "Peshawar Referral");
+    if (!dest) return;
+    amb.status = "Dispatched / En Route";
+    amb.destination = dest;
+  } else {
+    amb.status = "Available at Hospital";
+    amb.destination = "-";
+  }
+  if (typeof logSecurityEvent === "function") logSecurityEvent("AMBULANCE_STATUS", `${amb.id}: ${amb.status} (${amb.destination})`);
+  saveState();
+  renderAmbulanceFleetTable();
+}
+
+function renderAmbulanceFleetTable() {
+  const tbody = document.getElementById("ambulanceFleetBody");
+  if (!tbody) return;
+  tbody.innerHTML = (appState.ambulances || []).map(a => {
+    const isAvail = a.status === "Available at Hospital";
+    return `
+      <tr>
+        <td><b>${a.id}</b></td>
+        <td><b>${a.reg}</b></td>
+        <td>${a.driver} (${a.phone})</td>
+        <td><span class="badge ${isAvail ? 'badge-sehat' : 'badge-er'}">${a.status}</span></td>
+        <td>${a.destination}</td>
+        <td><button class="btn ${isAvail ? 'btn-navy' : 'btn-primary'} btn-sm" onclick="toggleAmbulanceDispatch('${a.id}')">
+          ${isAvail ? 'Dispatch Unit' : 'Mark Returned'}
+        </button></td>
+      </tr>
+    `;
+  }).join("");
+}
+
+function injectBirthDeathCertificatePanel() {
+  const patView = document.getElementById("view-patients");
+  if (!patView || document.getElementById("vitalCertificatesPanel")) return;
+
+  const panel = document.createElement("div");
+  panel.id = "vitalCertificatesPanel";
+  panel.className = "panel";
+  panel.innerHTML = `
+    <div class="panel-header">
+      <h3>Official Hospital Birth &amp; Medico-Legal Death Certificate Generator</h3>
+      <span class="badge badge-private">NADRA / Union Council Format</span>
+    </div>
+    <div class="form-grid" style="margin-bottom:12px;">
+      <div class="form-group"><label>Certificate Type</label>
+        <select id="certType" class="form-control">
+          <option value="BIRTH">Official Live Birth Certificate</option>
+          <option value="DEATH">Hospital Death / Mortality Certificate</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Baby / Deceased Full Name *</label><input id="certSubjectName" class="form-control" placeholder="e.g. Baby of Saima / Muhammad Ali"></div>
+      <div class="form-group"><label>Father / Husband Name *</label><input id="certGuardianName" class="form-control" placeholder="Father or Husband name"></div>
+      <div class="form-group"><label>Gender &amp; Weight / Age</label><input id="certBio" class="form-control" placeholder="e.g. Male • 3.2 kg  OR  62 Years / Male"></div>
+      <div class="form-group"><label>Date &amp; Exact Time</label><input id="certDateTime" class="form-control" value="${new Date().toLocaleString('en-PK')}"></div>
+      <div class="form-group"><label>Attending Consultant</label><input id="certDoctor" class="form-control" value="Dr. Saima Gul / Dr. Raham"></div>
+    </div>
+    <div class="form-group"><label>Address / Cause of Death or Delivery Mode</label>
+      <input id="certNotes" class="form-control" placeholder="e.g. Normal Delivery, Village Ouch, Dir Lower">
+    </div>
+    <button class="btn btn-navy" style="margin-top:10px;" onclick="printOfficialVitalCertificate()">Print Official A4 Certificate</button>
+  `;
+  patView.appendChild(panel);
+}
+
+function printOfficialVitalCertificate() {
+  const type = document.getElementById("certType").value;
+  const name = document.getElementById("certSubjectName").value.trim();
+  const guardian = document.getElementById("certGuardianName").value.trim();
+  if (!name || !guardian) { alert("Please enter Name and Father/Husband Name."); return; }
+
+  const bio = document.getElementById("certBio").value.trim();
+  const dt = document.getElementById("certDateTime").value.trim();
+  const doc = document.getElementById("certDoctor").value.trim();
+  const notes = document.getElementById("certNotes").value.trim();
+  const regNo = (type === "BIRTH" ? "DHT-B-" : "DHT-D-") + Date.now().toString().slice(-6);
+  const barcode = (typeof makeSvgBarcode === "function") ? makeSvgBarcode(regNo) : "";
+  const isBirth = type === "BIRTH";
+
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+  area.innerHTML = `
+    <div style="max-width:740px; margin:auto; border:4px double #0a192f; padding:28px; font-family:'Segoe UI', Arial, sans-serif;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #0d9488; padding-bottom:12px;">
+        <div>
+          <h2 style="margin:0; color:#0a192f; font-size:20px;">DOCTORS HOSPITAL TIMERGARA</h2>
+          <div style="font-size:12px; color:#0f766e; font-weight:700;">DIR LOWER, KHYBER PAKHTUNKHWA • REGISTERED MEDICAL FACILITY</div>
+        </div>
+        <div style="text-align:right;">${barcode}</div>
+      </div>
+
+      <div style="text-align:center; margin:20px 0;">
+        <span style="background:#0a192f; color:#fff; padding:8px 24px; font-size:16px; font-weight:800; letter-spacing:1px; border-radius:4px;">
+          ${isBirth ? "OFFICIAL CERTIFICATE OF LIVE BIRTH" : "OFFICIAL HOSPITAL DEATH CERTIFICATE"}
+        </span>
+        <div style="font-size:12px; color:#475569; margin-top:6px;">Registration No: <b>${regNo}</b></div>
+      </div>
+
+      <p style="font-size:14px; line-height:1.8; color:#1e293b; margin:18px 0;">
+        This is to certify from the official indoor clinical records of <b>Doctors Hospital Timergara</b> that
+        ${isBirth ? "a live baby was born" : "the patient expired"} with the following verified particulars:
+      </p>
+
+      <table style="width:100%; border-collapse:collapse; font-size:13.5px; margin-bottom:20px;">
+        <tr><td style="border:1px solid #94a3b8; padding:9px; width:38%;"><b>${isBirth ? "Child Name:" : "Deceased Name:"}</b></td>
+            <td style="border:1px solid #94a3b8; padding:9px;"><b>${name}</b></td></tr>
+        <tr><td style="border:1px solid #94a3b8; padding:9px;"><b>Father / Husband Name:</b></td>
+            <td style="border:1px solid #94a3b8; padding:9px;">${guardian}</td></tr>
+        <tr><td style="border:1px solid #94a3b8; padding:9px;"><b>Gender &amp; ${isBirth ? "Birth Weight:" : "Age:"}</b></td>
+            <td style="border:1px solid #94a3b8; padding:9px;">${bio}</td></tr>
+        <tr><td style="border:1px solid #94a3b8; padding:9px;"><b>Date &amp; Time of ${isBirth ? "Birth:" : "Death:"}</b></td>
+            <td style="border:1px solid #94a3b8; padding:9px;">${dt}</td></tr>
+        <tr><td style="border:1px solid #94a3b8; padding:9px;"><b>Attending Consultant:</b></td>
+            <td style="border:1px solid #94a3b8; padding:9px;">${doc}</td></tr>
+        <tr><td style="border:1px solid #94a3b8; padding:9px;"><b>${isBirth ? "Delivery Mode &amp; Address:" : "Clinical Cause &amp; Address:"}</b></td>
+            <td style="border:1px solid #94a3b8; padding:9px;">${notes}</td></tr>
+      </table>
+
+      <div style="display:flex; justify-content:space-between; margin-top:70px; font-size:12.5px; font-weight:700;">
+        <span>Attending Doctor Sign &amp; Stamp</span>
+        <span>Medical Superintendent / Owner (Dr. Raham)</span>
+      </div>
+    </div>
+  `;
+  window.print();
+  area.style.display = "none";
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  initErAmbulanceAndCertificates();
+});
+</script>
 </body>
 </html>
 
