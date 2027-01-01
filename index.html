@@ -13402,8 +13402,108 @@ window.addEventListener("DOMContentLoaded", () => {
   document.head.appendChild(styleFix);
 })();
 </script>
+  <!-- =========================================================================
+     DOCTORS HOSPITAL TIMERGARA - PART 69 (SAME-TAB ZERO-POPUP CLEAN A4 PRINT)
+     Fixes both blank pages AND dashboard sidebar printing (works even if pop-ups blocked)
+     ========================================================================= -->
+<style id="dht-same-tab-print-css">
+  #dht-same-tab-print-stage {
+    display: none;
+  }
+  @media print {
+    @page {
+      size: A4 portrait;
+      margin: 5mm;
+    }
+    html, body {
+      background: #ffffff !important;
+      color: #000000 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      width: 100% !important;
+      height: auto !important;
+      overflow: visible !important;
+    }
+    /* Hide ALL dashboard UI, sidebars, modals, headers completely when printing */
+    body > *:not(#dht-same-tab-print-stage) {
+      display: none !important;
+    }
+    #dht-same-tab-print-stage {
+      display: block !important;
+      position: static !important;
+      width: 100% !important;
+      background: #ffffff !important;
+      color: #000000 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      visibility: visible !important;
+    }
+    #dht-same-tab-print-stage * {
+      visibility: visible !important;
+    }
+  }
+</style>
+
+<div id="dht-same-tab-print-stage"></div>
+
+<script>
+(function() {
+  // Ensure clean print stage exists right under <body>
+  function getPrintStage() {
+    let stage = document.getElementById('dht-same-tab-print-stage');
+    if (!stage) {
+      stage = document.createElement('div');
+      stage.id = 'dht-same-tab-print-stage';
+      document.body.appendChild(stage);
+    }
+    return stage;
+  }
+
+  // Override universal print function to render directly inside #dht-same-tab-print-stage
+  // No pop-up window needed, never prints dashboard sidebar, never prints blank!
+  window.dhtOpenIsolatedPrint = function(innerHtmlContent, docTitle) {
+    const stage = getPrintStage();
+    stage.innerHTML = innerHtmlContent;
+    const prevTitle = document.title;
+    if (docTitle) document.title = docTitle;
+
+    setTimeout(function() {
+      window.print();
+      setTimeout(function() {
+        document.title = prevTitle;
+      }, 800);
+    }, 150);
+  };
+
+  // Re-bind 8-Page Full A4 Admission File Print to Same-Tab Stage
+  window.printFull8PageDHT = function(patientId) {
+    if (typeof buildDHT8PageHTML !== 'function') {
+      alert('Please ensure Part 67 is pasted above Part 69.');
+      return;
+    }
+    const pts = JSON.parse(localStorage.getItem('dht_patients') || localStorage.getItem('patients') || '[]');
+    const p = patientId ? (pts.find(x => String(x.id) === String(patientId) || String(x.mr) === String(patientId)) || {}) : (pts[pts.length - 1] || {});
+    const fullHtml = buildDHT8PageHTML(p);
+    window.dhtOpenIsolatedPrint(fullHtml, 'DHT_8Page_Admission_File_' + (p.name || 'Patient'));
+  };
+
+  window.print8PageIndoorFile = window.printFull8PageDHT;
+  window.printFull8Page = window.printFull8PageDHT;
+
+  // Also intercept Ctrl+P so if user presses Ctrl+P after opening any print preview, it prints cleanly
+  window.addEventListener('beforeprint', function() {
+    const stage = getPrintStage();
+    if (!stage.innerHTML.trim() && typeof buildDHT8PageHTML === 'function') {
+      const pts = JSON.parse(localStorage.getItem('dht_patients') || localStorage.getItem('patients') || '[]');
+      const p = pts[pts.length - 1] || {};
+      stage.innerHTML = buildDHT8PageHTML(p);
+    }
+  });
+})();
+</script>
 </body>
 </html>
+
 
 
 
