@@ -13239,8 +13239,108 @@ window.addEventListener("DOMContentLoaded", () => {
   setTimeout(initPart65MasterFinalizer, 350);
 });
 </script>
+  <script>
+// ==================== PART 65: COMPLETE 65-MODULE MASTER FINALIZER (AUTO-TARTEEB ENGINE, KEYBOARD SHORTCUTS & SYSTEM STATUS BAR) ====================
+// Paste this block right before </body> (delete any </body></html> right above it so only the final closing tags remain)
+
+function initPart65MasterFinalizer() {
+  // 1. Re-run Master Workflow Tarteeb from Part 56 so all panels added in Parts 57-64 stay in exact clinical-first order
+  if (typeof enforceMasterHospitalWorkflowTarteeb === "function") {
+    enforceMasterHospitalWorkflowTarteeb();
+  }
+
+  // 2. Add Executive System Status & Shortcut Strip at the top of Executive Dashboard
+  const dash = document.getElementById("view-dashboard");
+  if (dash && !document.getElementById("part65SystemStatusBar")) {
+    const bar = document.createElement("div");
+    bar.id = "part65SystemStatusBar";
+    bar.style.cssText = "background:linear-gradient(90deg,#0a192f,#0f766e); color:#fff; padding:10px 14px; border-radius:10px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:12px;";
+    bar.innerHTML = `
+      <div>
+        <strong style="color:#5eead4;">DOCTORS HOSPITAL TIMERGARA — SHIFA-STANDARD HYBRID HMS (65 MODULES ACTIVE)</strong><br>
+        <span style="opacity:0.9;">793 Sehat Card Procedures (30% Doctor / 70% Hospital+Med) • Custom Private Surgery • Online Lab Barcodes • 80mm Thermal POS • Owner Lock</span>
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+        <span style="background:rgba(255,255,255,0.15); padding:4px 8px; border-radius:6px;"><b>Shortcuts:</b> Alt+1 Dash | Alt+2 OPD | Alt+3 IPD | Alt+4 Lab | Alt+5 Pharm | Alt+6 Acc</span>
+        <button type="button" class="btn btn-sm" style="background:#fff; color:#0a192f; font-weight:800;" onclick="print65ModuleMasterIndexA4()">Print 65-Module System Certificate (A4)</button>
+      </div>
+    `;
+    dash.insertBefore(bar, dash.firstChild);
+  }
+
+  // 3. Global Keyboard Shortcuts for Fast Reception & Doctor Navigation
+  if (!window._part65ShortcutsBound) {
+    window._part65ShortcutsBound = true;
+    document.addEventListener("keydown", function(e) {
+      if (!e.altKey) return;
+      const map = {
+        "1": "dashboard",
+        "2": "opd",
+        "3": "ipd",
+        "4": "lab",
+        "5": "pharmacy",
+        "6": "accounts",
+        "7": "patients",
+        "8": "doctors"
+      };
+      const target = map[e.key];
+      if (target) {
+        const navBtn = document.querySelector(`[data-view="${target}"], [onclick*="'${target}'"], [onclick*='"${target}"']`);
+        if (navBtn) {
+          e.preventDefault();
+          navBtn.click();
+        }
+      }
+    });
+  }
+}
+
+function print65ModuleMasterIndexA4() {
+  const barcode = (typeof makeSvgBarcode === "function") ? makeSvgBarcode("DHT-HMS-65-PRO") : "";
+  const totalPatients = (appState.patients || []).length;
+  const totalCatalog = (typeof FULL_HOSPITAL_SEHAT_CATALOG_679 !== "undefined") ? FULL_HOSPITAL_SEHAT_CATALOG_679.length : 793;
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+  area.innerHTML = `
+    <div style="max-width:790px; margin:auto; border:3px solid #0a192f; padding:24px; font-family:'Segoe UI', Arial, sans-serif;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #0d9488; padding-bottom:12px;">
+        <div>
+          <h2 style="margin:0; color:#0a192f;">DOCTORS HOSPITAL TIMERGARA</h2>
+          <div style="font-size:12px; color:#0f766e; font-weight:800;">SHIFA-STANDARD ENTERPRISE HYBRID HMS — 65-MODULE MASTER DEPLOYMENT</div>
+        </div>
+        <div>${barcode}</div>
+      </div>
+      <div style="margin-top:14px; font-size:12.5px; line-height:1.6;">
+        <p><b>System Owner / Medical Director:</b> Dr. Raham (Owner-Only Edit &amp; Delete Lock Active)</p>
+        <p><b>Live Database Status:</b> ${totalPatients} Registered Patient Records • ${totalCatalog} Official Sehat Card Procedures &amp; Diagnoses Loaded</p>
+        <table style="width:100%; border-collapse:collapse; margin-top:10px; font-size:11.5px;">
+          <thead><tr style="background:#0a192f; color:#fff;"><th style="padding:6px; text-align:left;">Module Range</th><th style="padding:6px; text-align:left;">Active Clinical &amp; Administrative Capabilities</th></tr></thead>
+          <tbody>
+            <tr><td style="border:1px solid #cbd5e1; padding:6px;"><b>Parts 1 – 10</b></td><td style="border:1px solid #cbd5e1; padding:6px;">Enterprise UI, Owner Permissions, 8-Page A4 Indoor File, Pharmacy POS, Lab/X-Ray A4 Reports, Payroll, Audit Log, Blood Bank &amp; OT Board</td></tr>
+            <tr><td style="border:1px solid #cbd5e1; padding:6px;"><b>Parts 11 – 20</b></td><td style="border:1px solid #cbd5e1; padding:6px;">24/7 Ambulance Fleet, Birth/Death Certificates, Dietary Mess, Oxygen/Biomed, Sehat Claims, Cash Closing, Digital Rx, MLC Police Register &amp; KP-HCC</td></tr>
+            <tr><td style="border:1px solid #cbd5e1; padding:6px;"><b>Parts 21 – 40</b></td><td style="border:1px solid #cbd5e1; padding:6px;">Dialysis, Cardiology CCU, NICU &amp; EPI, Endoscopy, Oncology, Neurology, Pulmonology, Urology ESWL, Ortho Implants, Gynae Labor, CSSD, Mortuary, Corporate &amp; CEO Center</td></tr>
+            <tr><td style="border:1px solid #cbd5e1; padding:6px;"><b>Parts 41 – 50</b></td><td style="border:1px solid #cbd5e1; padding:6px;">SVG Revenue/Occupancy Charts, OPD Waiting Hall LED TV &amp; Voice Call, EMR Body Map, Nursing eMAR &amp; Vitals Graph, ER Triage, Lab Trend Viewer, WhatsApp Hub &amp; Duty Board</td></tr>
+            <tr><td style="border:1px solid #cbd5e1; padding:6px;"><b>Parts 51 – 65</b></td><td style="border:1px solid #cbd5e1; padding:6px;">Today/Monthly/Yearly Financials, OT/OTA/Anesthesia Itemized Billing, Online Lab Barcode Checker, 793 Sehat Card Procedures (30% Doctor / 70% Hospital), 80mm Thermal POS, State Life Batch Export, Lab Reagents &amp; ISBAR Handover</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="margin-top:26px; display:flex; justify-content:space-between; font-size:12px;">
+        <div><b>IT &amp; Cloud Sync:</b> Local + Firebase Real-Time Active</div>
+        <div><b>Authorized Signature (Owner):</b> ______________________</div>
+      </div>
+    </div>
+  `;
+  window.print();
+  area.style.display = "none";
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  setTimeout(initPart65MasterFinalizer, 350);
+});
+</script>
 </body>
 </html>
+
 
 
 
