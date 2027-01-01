@@ -11371,6 +11371,102 @@ window.addEventListener("DOMContentLoaded", () => {
   initDoctorsPerformanceMasterReports();
 });
 </script>
+  <script>
+// ==================== PART 56: MASTER HOSPITAL WORKFLOW ORDERING ENGINE (CLINICAL ADMISSION / ENTRY TOP -> BILLING & REPORTS BOTTOM) ====================
+// Paste this block right before </body> (delete any </body></html> right above it so only the final closing tags remain)
+
+function enforceProperHospitalWorkflowOrder() {
+  // 1. IPD Admission & OT: Admission Form Top -> OT Schedule Board -> Itemized Surgical/OTA/Anesthesia Billing -> Specialty Logs
+  const ipdView = document.getElementById("view-ipd");
+  if (ipdView) {
+    const firstCorePanel = Array.from(ipdView.children).find(el => el.classList.contains("panel") && !el.id);
+    const otBoard = document.getElementById("otLiveSchedulePanel");
+    const surgBill = document.getElementById("itemizedSurgicalOtaPanel");
+    const claimsPanel = document.getElementById("sehatCardClaimsPanel");
+    if (firstCorePanel) ipdView.insertBefore(firstCorePanel, ipdView.firstChild);
+    if (otBoard && firstCorePanel) firstCorePanel.after(otBoard);
+    if (surgBill) ipdView.appendChild(surgBill);
+    if (claimsPanel) ipdView.appendChild(claimsPanel);
+  }
+
+  // 2. OPD & Emergency (ER): Core OPD/ER Registration Top -> ER Triage -> TV Queue -> Digital Rx & EMR -> Ambulance & MLC
+  const opdView = document.getElementById("view-opd");
+  if (opdView) {
+    const coreOpd = Array.from(opdView.children).find(el => el.classList.contains("panel") && !el.id);
+    const triage = document.getElementById("erTriageCommandPanel");
+    const tvQueue = document.getElementById("opdTvQueueControlPanel");
+    const rxPad = document.getElementById("digitalRxPadPanel");
+    const emrMap = document.getElementById("emrBodyDiagramPanel");
+    if (coreOpd) opdView.insertBefore(coreOpd, opdView.firstChild);
+    if (triage && coreOpd) coreOpd.after(triage);
+    if (tvQueue && triage) triage.after(tvQueue);
+    if (rxPad) opdView.appendChild(rxPad);
+    if (emrMap) opdView.appendChild(emrMap);
+  }
+
+  // 3. All Patients Registry: Master Patient Table Top -> WhatsApp Lifecycle Hub -> Birth/Death & MRD Archive Bottom
+  const patView = document.getElementById("view-patients");
+  if (patView) {
+    const corePat = Array.from(patView.children).find(el => el.classList.contains("panel") && !el.id);
+    const waHub = document.getElementById("waLifecycleHubPanel");
+    if (corePat) patView.insertBefore(corePat, patView.firstChild);
+    if (waHub) patView.appendChild(waHub);
+  }
+
+  // 4. Pathology Laboratory: Core Lab Booking Top -> Online Barcode Lab Report Publisher -> Longitudinal Trend Viewer Bottom
+  const labView = document.getElementById("view-lab");
+  if (labView) {
+    const coreLab = Array.from(labView.children).find(el => el.classList.contains("panel") && !el.id);
+    const onlineLab = document.getElementById("onlineBarcodeLabPanel");
+    const trendLab = document.getElementById("pacsLabTrendViewerPanel");
+    if (coreLab) labView.insertBefore(coreLab, labView.firstChild);
+    if (onlineLab && coreLab) coreLab.after(onlineLab);
+    if (trendLab) labView.appendChild(trendLab);
+  }
+
+  // 5. Pharmacy POS: Core Pharmacy POS & Safety Guard Top -> Stock Inventory -> General Store & Vendors Bottom
+  const pharmView = document.getElementById("view-pharmacy");
+  if (pharmView) {
+    const corePharm = Array.from(pharmView.children).find(el => el.classList.contains("panel") && !el.id);
+    const safetyPos = document.getElementById("pharmacySafetyPosPanel");
+    if (corePharm) pharmView.insertBefore(corePharm, pharmView.firstChild);
+    if (safetyPos && corePharm) corePharm.after(safetyPos);
+  }
+
+  // 6. Accounts & Expenses: Core Accounts & Expenses Entry Top -> Upgraded Expenses Analytics -> Daily Cash Closing -> Corporate Billing
+  const accView = document.getElementById("view-accounts");
+  if (accView) {
+    const coreAcc = Array.from(accView.children).find(el => el.classList.contains("panel") && !el.id);
+    const upgExp = document.getElementById("upgradedExpensesMasterPanel");
+    if (coreAcc) accView.insertBefore(coreAcc, accView.firstChild);
+    if (upgExp && coreAcc) coreAcc.after(upgExp);
+  }
+
+  // 7. Consultants & HR: Core Consultants Directory Top -> Live Biometric Duty Board -> Doctors Performance Reports -> Fee Share & Payroll
+  const hrView = document.getElementById("view-hr");
+  if (hrView) {
+    const coreHr = Array.from(hrView.children).find(el => el.classList.contains("panel") && !el.id);
+    const dutyBoard = document.getElementById("liveBiometricDutyPanel");
+    const docReps = document.getElementById("doctorsMasterReportsPanel");
+    if (coreHr) hrView.insertBefore(coreHr, hrView.firstChild);
+    if (dutyBoard && coreHr) coreHr.after(dutyBoard);
+    if (docReps) hrView.appendChild(docReps);
+  }
+
+  // 8. Cloud Sync & Backup: Core Firebase & JSON/Excel Backup Top -> Multi-Branch Satellite Network Bottom
+  const bkpView = document.getElementById("view-backup");
+  if (bkpView) {
+    const coreBkp = Array.from(bkpView.children).find(el => el.classList.contains("panel") && !el.id);
+    const multiBr = document.getElementById("multiBranchMasterHubPanel");
+    if (coreBkp) bkpView.insertBefore(coreBkp, bkpView.firstChild);
+    if (multiBr) bkpView.appendChild(multiBr);
+  }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  setTimeout(enforceProperHospitalWorkflowOrder, 150);
+});
+</script>
 </body>
 </html>
 
