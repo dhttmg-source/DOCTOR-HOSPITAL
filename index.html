@@ -12700,8 +12700,550 @@ window.addEventListener("DOMContentLoaded", () => {
   setTimeout(initPart62SehatExportAndAssets, 350);
 });
 </script>
+  <script>
+// ==================== PART 63: PATHOLOGY LAB REAGENT KIT STOCK & AUTOMATED TEST-PER-KIT CONSUMPTION TRACKER ====================
+// Paste this block right before </body> (delete any </body></html> right above it so only the final closing tags remain)
+
+function initLabReagentKitTracker() {
+  const labView = document.getElementById("view-lab");
+  if (!labView || document.getElementById("labReagentKitPanel")) return;
+
+  if (!Array.isArray(appState.labReagents) || appState.labReagents.length === 0) {
+    appState.labReagents = [
+      { id: "KIT-01", name: "CBC Hematology Diluent + Lyse Pack", analyzer: "Sysmex XN-350", batch: "HM-904", expiry: "2027-11-30", testsLeft: 320, minAlert: 60, kitCost: 24000 },
+      { id: "KIT-02", name: "LFTs & RFTs Biochemistry Reagent Set", analyzer: "Cobas C111", batch: "BC-412", expiry: "2027-09-15", testsLeft: 185, minAlert: 40, kitCost: 19500 },
+      { id: "KIT-03", name: "HBsAg / Anti-HCV / HIV Rapid ELISA Strips", analyzer: "Manual / ELISA", batch: "SR-228", expiry: "2028-02-20", testsLeft: 140, minAlert: 30, kitCost: 12000 },
+      { id: "KIT-04", name: "Electrolytes (Na+ / K+ / Cl-) Pack", analyzer: "EasyLyte Plus", batch: "EL-119", expiry: "2027-08-10", testsLeft: 28, minAlert: 35, kitCost: 16500 },
+      { id: "KIT-05", name: "PT / APTT / INR Coagulation Reagent", analyzer: "CA-600 Coag", batch: "CG-507", expiry: "2027-10-05", testsLeft: 75, minAlert: 25, kitCost: 14000 }
+    ];
+  }
+
+  const panel = document.createElement("div");
+  panel.id = "labReagentKitPanel";
+  panel.className = "panel";
+  panel.innerHTML = `
+    <div class="panel-header">
+      <h3>Pathology Lab Reagent Kits &amp; Test-Per-Kit Consumption Tracker</h3>
+      <span class="badge badge-sehat" id="labReagentLowAlertBadge">Analyzer Stock Healthy</span>
+    </div>
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:8px; margin-bottom:12px;">
+      <input id="lrName" class="form-control" placeholder="Reagent / Kit Name">
+      <input id="lrAnalyzer" class="form-control" placeholder="Analyzer (e.g. Sysmex / Cobas)">
+      <input id="lrBatch" class="form-control" placeholder="Batch #">
+      <input id="lrExpiry" type="date" class="form-control" value="2027-12-31">
+      <input id="lrTests" type="number" class="form-control" placeholder="Total Tests in Kit (e.g. 200)">
+      <input id="lrCost" type="number" class="form-control" placeholder="Kit Purchase Cost (Rs.)">
+      <button type="button" class="btn btn-teal" onclick="addLabReagentKit()">+ Add Reagent Kit</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Kit ID</th>
+            <th>Reagent / Kit Name</th>
+            <th>Analyzer</th>
+            <th>Batch &amp; Expiry</th>
+            <th>Tests Remaining</th>
+            <th>Status</th>
+            <th>Quick Action</th>
+          </tr>
+        </thead>
+        <tbody id="labReagentTableBody"></tbody>
+      </table>
+    </div>
+    <div style="margin-top:10px; text-align:right;">
+      <button type="button" class="btn btn-navy btn-sm" onclick="printLabReagentAuditA4()">Print Lab Reagent &amp; Expiry Audit (A4 Barcode)</button>
+    </div>
+  `;
+  labView.appendChild(panel);
+  renderLabReagentTable();
+}
+
+function addLabReagentKit() {
+  const name = document.getElementById("lrName")?.value.trim();
+  const analyzer = document.getElementById("lrAnalyzer")?.value.trim() || "Main Lab Analyzer";
+  const batch = document.getElementById("lrBatch")?.value.trim() || "B-2027";
+  const expiry = document.getElementById("lrExpiry")?.value || "2027-12-31";
+  const testsLeft = Number(document.getElementById("lrTests")?.value || 0);
+  const kitCost = Number(document.getElementById("lrCost")?.value || 0);
+
+  if (!name || testsLeft <= 0) {
+    alert("Please enter Reagent Name and Total Tests count.");
+    return;
+  }
+
+  const nextId = "KIT-" + String((appState.labReagents?.length || 0) + 1).padStart(2, "0");
+  appState.labReagents.unshift({ id: nextId, name, analyzer, batch, expiry, testsLeft, minAlert: 30, kitCost });
+
+  document.getElementById("lrName").value = "";
+  document.getElementById("lrTests").value = "";
+  document.getElementById("lrCost").value = "";
+
+  if (typeof saveAllData === "function") saveAllData();
+  renderLabReagentTable();
+}
+
+function consumeLabReagentTest(idx, count) {
+  const item = appState.labReagents?.[idx];
+  if (!item) return;
+  item.testsLeft = Math.max(0, Number(item.testsLeft) + Number(count));
+  if (typeof saveAllData === "function") saveAllData();
+  renderLabReagentTable();
+}
+
+function deleteLabReagentKit(idx) {
+  if (appState.currentUserRole !== "Owner") {
+    alert("Owner Lock: Only Dr. Raham (Owner) can delete lab reagent kits.");
+    return;
+  }
+  if (!confirm("Delete this reagent kit from inventory?")) return;
+  appState.labReagents.splice(idx, 1);
+  if (typeof saveAllData === "function") saveAllData();
+  renderLabReagentTable();
+}
+
+function renderLabReagentTable() {
+  const tbody = document.getElementById("labReagentTableBody");
+  if (!tbody) return;
+  const list = appState.labReagents || [];
+  let lowCount = 0;
+
+  tbody.innerHTML = list.map((k, idx) => {
+    const isLow = Number(k.testsLeft) <= Number(k.minAlert || 30);
+    if (isLow) lowCount++;
+    return `
+      <tr>
+        <td><b>${k.id}</b></td>
+        <td><b>${k.name}</b></td>
+        <td>${k.analyzer}</td>
+        <td>${k.batch} • Exp: ${k.expiry}</td>
+        <td style="font-weight:800; color:${isLow ? '#dc2626' : '#0f766e'};">${k.testsLeft} tests</td>
+        <td>${isLow ? '<span class="badge" style="background:#fee2e2;color:#b91c1c;">REORDER SOON</span>' : '<span class="badge badge-sehat">OK</span>'}</td>
+        <td style="display:flex; gap:4px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm btn-navy" onclick="consumeLabReagentTest(${idx}, -1)">Use 1 Test</button>
+          <button type="button" class="btn btn-sm btn-teal" onclick="consumeLabReagentTest(${idx}, 100)">+100 Refill</button>
+          <button type="button" class="btn btn-sm" style="background:#fee2e2;color:#b91c1c;" onclick="deleteLabReagentKit(${idx})">Del</button>
+        </td>
+      </tr>
+    `;
+  }).join("");
+
+  const badge = document.getElementById("labReagentLowAlertBadge");
+  if (badge) {
+    badge.innerText = lowCount > 0 ? `${lowCount} Reagent Kit(s) Low — Reorder Needed` : "All Analyzer Reagents Healthy";
+    badge.style.background = lowCount > 0 ? "#fee2e2" : "";
+    badge.style.color = lowCount > 0 ? "#b91c1c" : "";
+  }
+}
+
+function printLabReagentAuditA4() {
+  const list = appState.labReagents || [];
+  const barcode = (typeof makeSvgBarcode === "function") ? makeSvgBarcode("LAB-KIT-2027") : "";
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+  area.innerHTML = `
+    <div style="max-width:780px; margin:auto; border:2px solid #0a192f; padding:20px; font-family:'Segoe UI', Arial, sans-serif;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #0d9488; padding-bottom:10px;">
+        <div>
+          <h2 style="margin:0; color:#0a192f;">DOCTORS HOSPITAL TIMERGARA</h2>
+          <div style="font-size:12px; color:#0f766e; font-weight:800;">PATHOLOGY LAB REAGENT &amp; KIT STOCK AUDIT</div>
+        </div>
+        <div>${barcode}</div>
+      </div>
+      <table style="width:100%; border-collapse:collapse; margin-top:14px; font-size:12px;">
+        <thead><tr style="background:#0a192f; color:#fff;">
+          <th style="padding:6px;">Kit ID</th><th style="padding:6px; text-align:left;">Reagent Name</th><th style="padding:6px;">Analyzer</th><th style="padding:6px;">Batch / Expiry</th><th style="padding:6px; text-align:right;">Tests Left</th>
+        </tr></thead>
+        <tbody>
+          ${list.map(k => `<tr>
+            <td style="border:1px solid #cbd5e1; padding:6px;">${k.id}</td>
+            <td style="border:1px solid #cbd5e1; padding:6px;"><b>${k.name}</b></td>
+            <td style="border:1px solid #cbd5e1; padding:6px;">${k.analyzer}</td>
+            <td style="border:1px solid #cbd5e1; padding:6px;">${k.batch} (${k.expiry})</td>
+            <td style="border:1px solid #cbd5e1; padding:6px; text-align:right;"><b>${k.testsLeft}</b></td>
+          </tr>`).join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
+  window.print();
+  area.style.display = "none";
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  setTimeout(initLabReagentKitTracker, 320);
+});
+</script>
+  <script>
+// ==================== PART 64: NURSE SHIFT HANDOVER (ISBAR) LOGBOOK & HOSPITAL INCIDENT / QUALITY REPORTING ====================
+// Paste this block right before </body> (delete any </body></html> right above it so only the final closing tags remain)
+
+function initNurseHandoverAndIncidents() {
+  if (!Array.isArray(appState.nurseHandovers)) {
+    appState.nurseHandovers = [
+      { id: "NH-101", date: new Date().toLocaleDateString("en-CA"), shift: "Morning → Evening", ward: "ICU / Critical Care", outgoing: "Nurse Saima", incoming: "Nurse Nadia", criticalPatients: "2 Ventilator, 1 Post-Op Laparotomy (Stable)", pendingMeds: "Inj. Meronem 1g at 18:00, Repeat ABGs at 20:00", signedOff: true }
+    ];
+  }
+  if (!Array.isArray(appState.hospitalIncidents)) {
+    appState.hospitalIncidents = [
+      { id: "INC-01", date: new Date().toLocaleDateString("en-CA"), dept: "Pharmacy Counter", severity: "Low / Near-Miss", summary: "Similar packaging alert flagged for Inj. Potassium Chloride; separated into high-alert red bin.", actionTaken: "Double-check sticker applied by Senior Pharmacist", status: "Resolved" }
+    ];
+  }
+
+  injectNurseHandoverInWards();
+  injectIncidentReportingInDashboard();
+}
+
+// 1. Nurse Shift Handover (ISBAR) Logbook inside Wards, ICU & Beds
+function injectNurseHandoverInWards() {
+  const wardsView = document.getElementById("view-wards");
+  if (!wardsView || document.getElementById("nurseHandoverPanel")) return;
+
+  const panel = document.createElement("div");
+  panel.id = "nurseHandoverPanel";
+  panel.className = "panel";
+  panel.innerHTML = `
+    <div class="panel-header">
+      <h3>Nursing Shift Handover (ISBAR Clinical Logbook) &amp; Critical Patient Brief</h3>
+      <span class="badge badge-sehat">Morning / Evening / Night Duty Sign-Off • Barcode A4</span>
+    </div>
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:8px; margin-bottom:10px;">
+      <select id="nhShiftSel" class="form-control">
+        <option value="Morning → Evening">Morning → Evening (14:00)</option>
+        <option value="Evening → Night">Evening → Night (20:00)</option>
+        <option value="Night → Morning">Night → Morning (08:00)</option>
+      </select>
+      <select id="nhWardSel" class="form-control">
+        <option value="ICU / Critical Care">ICU / Critical Care</option>
+        <option value="Surgical &amp; OT Post-Op">Surgical &amp; OT Post-Op</option>
+        <option value="Gynae &amp; Labor Room">Gynae &amp; Labor Room</option>
+        <option value="Medical &amp; Private Rooms">Medical &amp; Private Rooms</option>
+        <option value="NICU / Nursery">NICU / Nursery</option>
+      </select>
+      <input id="nhOutgoingInp" class="form-control" placeholder="Outgoing Charge Nurse">
+      <input id="nhIncomingInp" class="form-control" placeholder="Incoming Charge Nurse">
+    </div>
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:8px; margin-bottom:10px;">
+      <input id="nhCriticalInp" class="form-control" placeholder="Critical / Post-Op Patients &amp; Vitals Summary...">
+      <input id="nhPendingInp" class="form-control" placeholder="Pending IV Doses, Lab Samples or OT Prep...">
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+      <button type="button" class="btn btn-teal" onclick="saveNurseShiftHandover()">+ Record Shift Handover</button>
+      <button type="button" class="btn btn-navy" onclick="printNurseHandoverA4()">Print Shift Handover Register (A4)</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID &amp; Date</th>
+            <th>Shift &amp; Ward</th>
+            <th>Outgoing → Incoming</th>
+            <th>Critical Clinical Summary</th>
+            <th>Pending Orders / Doses</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="nurseHandoverBody"></tbody>
+      </table>
+    </div>
+  `;
+  wardsView.appendChild(panel);
+  renderNurseHandovers();
+}
+
+function saveNurseShiftHandover() {
+  const outgoing = (document.getElementById("nhOutgoingInp")?.value || "").trim();
+  const incoming = (document.getElementById("nhIncomingInp")?.value || "").trim();
+  const criticalPatients = (document.getElementById("nhCriticalInp")?.value || "").trim();
+  const pendingMeds = (document.getElementById("nhPendingInp")?.value || "").trim();
+  if (!outgoing || !incoming || !criticalPatients) {
+    alert("Please enter Outgoing Nurse, Incoming Nurse, and Critical Patient Summary.");
+    return;
+  }
+  appState.nurseHandovers.unshift({
+    id: "NH-" + Math.floor(100 + Math.random() * 900),
+    date: new Date().toLocaleDateString("en-CA"),
+    shift: document.getElementById("nhShiftSel")?.value || "Morning → Evening",
+    ward: document.getElementById("nhWardSel")?.value || "ICU / Critical Care",
+    outgoing, incoming, criticalPatients, pendingMeds: pendingMeds || "None pending",
+    signedOff: true
+  });
+  document.getElementById("nhOutgoingInp").value = "";
+  document.getElementById("nhIncomingInp").value = "";
+  document.getElementById("nhCriticalInp").value = "";
+  document.getElementById("nhPendingInp").value = "";
+  if (typeof saveAll === "function") saveAll();
+  renderNurseHandovers();
+}
+
+function deleteNurseHandover(idx) {
+  if (appState.currentRole !== "Owner") {
+    alert("Access Denied: Only Owner Dr. Raham can delete clinical handover logs.");
+    return;
+  }
+  const removed = appState.nurseHandovers.splice(idx, 1)[0];
+  if (typeof logAuditEvent === "function") logAuditEvent("Deleted Nurse Handover", removed?.id || "");
+  if (typeof saveAll === "function") saveAll();
+  renderNurseHandovers();
+}
+
+function renderNurseHandovers() {
+  const tbody = document.getElementById("nurseHandoverBody");
+  if (!tbody) return;
+  const isOwner = appState.currentRole === "Owner";
+  tbody.innerHTML = appState.nurseHandovers.map((h, idx) => `
+    <tr>
+      <td><b>${h.id}</b><br><span style="font-size:11px; color:var(--muted);">${h.date}</span></td>
+      <td><b>${h.shift}</b><br><span class="badge badge-sehat">${h.ward}</span></td>
+      <td>${h.outgoing} → <b>${h.incoming}</b></td>
+      <td>${h.criticalPatients}</td>
+      <td style="color:#b45309; font-weight:600;">${h.pendingMeds}</td>
+      <td>${isOwner ? `<button class="btn btn-red btn-sm" onclick="deleteNurseHandover(${idx})">Del</button>` : '<span style="font-size:11px; color:var(--muted);">Locked</span>'}</td>
+    </tr>
+  `).join("");
+}
+
+function printNurseHandoverA4() {
+  const barcode = (typeof makeSvgBarcode === "function") ? makeSvgBarcode("NH-ISBAR-LOG") : "";
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+  area.innerHTML = `
+    <div style="max-width:790px; margin:auto; border:2px solid #0a192f; padding:20px; font-family:'Segoe UI', Arial, sans-serif;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #0d9488; padding-bottom:10px;">
+        <div>
+          <h2 style="margin:0; color:#0a192f;">DOCTORS HOSPITAL TIMERGARA</h2>
+          <div style="font-size:12px; color:#0f766e; font-weight:800;">NURSING SHIFT HANDOVER (ISBAR) CLINICAL REGISTER</div>
+        </div>
+        <div>${barcode}</div>
+      </div>
+      <table style="width:100%; border-collapse:collapse; margin-top:14px; font-size:11.5px;">
+        <thead><tr style="background:#0a192f; color:#fff;">
+          <th style="padding:6px;">Date / Shift</th><th style="padding:6px;">Ward</th><th style="padding:6px;">Nurses</th><th style="padding:6px;">Clinical Summary</th><th style="padding:6px;">Pending Orders</th>
+        </tr></thead>
+        <tbody>
+          ${appState.nurseHandovers.map(h => `<tr>
+            <td style="border:1px solid #cbd5e1; padding:6px;">${h.date}<br><b>${h.shift}</b></td>
+            <td style="border:1px solid #cbd5e1; padding:6px;">${h.ward}</td>
+            <td style="border:1px solid #cbd5e1; padding:6px;">${h.outgoing} → ${h.incoming}</td>
+            <td style="border:1px solid #cbd5e1; padding:6px;">${h.criticalPatients}</td>
+            <td style="border:1px solid #cbd5e1; padding:6px;">${h.pendingMeds}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
+  window.print();
+  area.style.display = "none";
+}
+
+// 2. Hospital Incident, Safety & Complaint Reporting inside Executive Dashboard
+function injectIncidentReportingInDashboard() {
+  const dashView = document.getElementById("view-dashboard");
+  if (!dashView || document.getElementById("hospitalIncidentPanel")) return;
+
+  const panel = document.createElement("div");
+  panel.id = "hospitalIncidentPanel";
+  panel.className = "panel";
+  panel.innerHTML = `
+    <div class="panel-header">
+      <h3>Hospital Clinical Incident, Safety &amp; Patient Complaint Resolution Log</h3>
+      <span class="badge badge-priv">KP-HCC Risk Management • Owner Resolution Lock</span>
+    </div>
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:8px; margin-bottom:10px;">
+      <input id="incDeptInp" class="form-control" placeholder="Department (e.g. ER, OT, Lab)">
+      <select id="incSevSel" class="form-control">
+        <option value="Low / Near-Miss">Low / Near-Miss</option>
+        <option value="Moderate / Service Delay">Moderate / Service Delay</option>
+        <option value="High / Clinical Safety">High / Clinical Safety</option>
+      </select>
+      <input id="incSumInp" class="form-control" placeholder="Incident or Complaint Summary...">
+      <input id="incActInp" class="form-control" placeholder="Corrective Action Taken...">
+      <button type="button" class="btn btn-navy" onclick="addHospitalIncident()">+ Log Incident</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID &amp; Date</th>
+            <th>Department</th>
+            <th>Severity</th>
+            <th>Incident / Complaint</th>
+            <th>Corrective Action</th>
+            <th>Status &amp; Owner Control</th>
+          </tr>
+        </thead>
+        <tbody id="hospitalIncidentBody"></tbody>
+      </table>
+    </div>
+  `;
+  dashView.appendChild(panel);
+  renderHospitalIncidents();
+}
+
+function addHospitalIncident() {
+  const dept = (document.getElementById("incDeptInp")?.value || "").trim();
+  const summary = (document.getElementById("incSumInp")?.value || "").trim();
+  const actionTaken = (document.getElementById("incActInp")?.value || "").trim();
+  if (!dept || !summary) {
+    alert("Please enter Department and Incident/Complaint summary.");
+    return;
+  }
+  appState.hospitalIncidents.unshift({
+    id: "INC-" + Math.floor(10 + Math.random() * 90),
+    date: new Date().toLocaleDateString("en-CA"),
+    dept,
+    severity: document.getElementById("incSevSel")?.value || "Low / Near-Miss",
+    summary,
+    actionTaken: actionTaken || "Under Owner Review",
+    status: "Open"
+  });
+  document.getElementById("incDeptInp").value = "";
+  document.getElementById("incSumInp").value = "";
+  document.getElementById("incActInp").value = "";
+  if (typeof saveAll === "function") saveAll();
+  renderHospitalIncidents();
+}
+
+function toggleIncidentResolved(idx) {
+  if (appState.currentRole !== "Owner") {
+    alert("Access Denied: Only Owner Dr. Raham can close/resolve hospital incidents.");
+    return;
+  }
+  const item = appState.hospitalIncidents[idx];
+  if (!item) return;
+  item.status = item.status === "Resolved" ? "Open" : "Resolved";
+  if (typeof logAuditEvent === "function") logAuditEvent("Incident Status Changed", `${item.id} → ${item.status}`);
+  if (typeof saveAll === "function") saveAll();
+  renderHospitalIncidents();
+}
+
+function renderHospitalIncidents() {
+  const tbody = document.getElementById("hospitalIncidentBody");
+  if (!tbody) return;
+  const isOwner = appState.currentRole === "Owner";
+  tbody.innerHTML = appState.hospitalIncidents.map((inc, idx) => `
+    <tr>
+      <td><b>${inc.id}</b><br><span style="font-size:11px; color:var(--muted);">${inc.date}</span></td>
+      <td><b>${inc.dept}</b></td>
+      <td><span class="badge ${inc.severity.startsWith('High') ? 'badge-priv' : 'badge-sehat'}">${inc.severity}</span></td>
+      <td>${inc.summary}</td>
+      <td>${inc.actionTaken}</td>
+      <td>
+        <span class="badge ${inc.status === 'Resolved' ? 'badge-sehat' : 'badge-priv'}">${inc.status}</span>
+        ${isOwner ? `<button class="btn btn-teal btn-sm" style="margin-left:4px;" onclick="toggleIncidentResolved(${idx})">Toggle</button>` : ''}
+      </td>
+    </tr>
+  `).join("");
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  setTimeout(initNurseHandoverAndIncidents, 340);
+});
+</script>
+  <script>
+// ==================== PART 65: COMPLETE 65-MODULE MASTER FINALIZER (AUTO-TARTEEB ENGINE, KEYBOARD SHORTCUTS & SYSTEM STATUS BAR) ====================
+// Paste this block right before </body> (delete any </body></html> right above it so only the final closing tags remain)
+
+function initPart65MasterFinalizer() {
+  // 1. Re-run Master Workflow Tarteeb from Part 56 so all panels added in Parts 57-64 stay in exact clinical-first order
+  if (typeof enforceMasterHospitalWorkflowTarteeb === "function") {
+    enforceMasterHospitalWorkflowTarteeb();
+  }
+
+  // 2. Add Executive System Status & Shortcut Strip at the top of Executive Dashboard
+  const dash = document.getElementById("view-dashboard");
+  if (dash && !document.getElementById("part65SystemStatusBar")) {
+    const bar = document.createElement("div");
+    bar.id = "part65SystemStatusBar";
+    bar.style.cssText = "background:linear-gradient(90deg,#0a192f,#0f766e); color:#fff; padding:10px 14px; border-radius:10px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:12px;";
+    bar.innerHTML = `
+      <div>
+        <strong style="color:#5eead4;">DOCTORS HOSPITAL TIMERGARA — SHIFA-STANDARD HYBRID HMS (65 MODULES ACTIVE)</strong><br>
+        <span style="opacity:0.9;">793 Sehat Card Procedures (30% Doctor / 70% Hospital+Med) • Custom Private Surgery • Online Lab Barcodes • 80mm Thermal POS • Owner Lock</span>
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+        <span style="background:rgba(255,255,255,0.15); padding:4px 8px; border-radius:6px;"><b>Shortcuts:</b> Alt+1 Dash | Alt+2 OPD | Alt+3 IPD | Alt+4 Lab | Alt+5 Pharm | Alt+6 Acc</span>
+        <button type="button" class="btn btn-sm" style="background:#fff; color:#0a192f; font-weight:800;" onclick="print65ModuleMasterIndexA4()">Print 65-Module System Certificate (A4)</button>
+      </div>
+    `;
+    dash.insertBefore(bar, dash.firstChild);
+  }
+
+  // 3. Global Keyboard Shortcuts for Fast Reception & Doctor Navigation
+  if (!window._part65ShortcutsBound) {
+    window._part65ShortcutsBound = true;
+    document.addEventListener("keydown", function(e) {
+      if (!e.altKey) return;
+      const map = {
+        "1": "dashboard",
+        "2": "opd",
+        "3": "ipd",
+        "4": "lab",
+        "5": "pharmacy",
+        "6": "accounts",
+        "7": "patients",
+        "8": "doctors"
+      };
+      const target = map[e.key];
+      if (target) {
+        const navBtn = document.querySelector(`[data-view="${target}"], [onclick*="'${target}'"], [onclick*='"${target}"']`);
+        if (navBtn) {
+          e.preventDefault();
+          navBtn.click();
+        }
+      }
+    });
+  }
+}
+
+function print65ModuleMasterIndexA4() {
+  const barcode = (typeof makeSvgBarcode === "function") ? makeSvgBarcode("DHT-HMS-65-PRO") : "";
+  const totalPatients = (appState.patients || []).length;
+  const totalCatalog = (typeof FULL_HOSPITAL_SEHAT_CATALOG_679 !== "undefined") ? FULL_HOSPITAL_SEHAT_CATALOG_679.length : 793;
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+  area.innerHTML = `
+    <div style="max-width:790px; margin:auto; border:3px solid #0a192f; padding:24px; font-family:'Segoe UI', Arial, sans-serif;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #0d9488; padding-bottom:12px;">
+        <div>
+          <h2 style="margin:0; color:#0a192f;">DOCTORS HOSPITAL TIMERGARA</h2>
+          <div style="font-size:12px; color:#0f766e; font-weight:800;">SHIFA-STANDARD ENTERPRISE HYBRID HMS — 65-MODULE MASTER DEPLOYMENT</div>
+        </div>
+        <div>${barcode}</div>
+      </div>
+      <div style="margin-top:14px; font-size:12.5px; line-height:1.6;">
+        <p><b>System Owner / Medical Director:</b> Dr. Raham (Owner-Only Edit &amp; Delete Lock Active)</p>
+        <p><b>Live Database Status:</b> ${totalPatients} Registered Patient Records • ${totalCatalog} Official Sehat Card Procedures &amp; Diagnoses Loaded</p>
+        <table style="width:100%; border-collapse:collapse; margin-top:10px; font-size:11.5px;">
+          <thead><tr style="background:#0a192f; color:#fff;"><th style="padding:6px; text-align:left;">Module Range</th><th style="padding:6px; text-align:left;">Active Clinical &amp; Administrative Capabilities</th></tr></thead>
+          <tbody>
+            <tr><td style="border:1px solid #cbd5e1; padding:6px;"><b>Parts 1 – 10</b></td><td style="border:1px solid #cbd5e1; padding:6px;">Enterprise UI, Owner Permissions, 8-Page A4 Indoor File, Pharmacy POS, Lab/X-Ray A4 Reports, Payroll, Audit Log, Blood Bank &amp; OT Board</td></tr>
+            <tr><td style="border:1px solid #cbd5e1; padding:6px;"><b>Parts 11 – 20</b></td><td style="border:1px solid #cbd5e1; padding:6px;">24/7 Ambulance Fleet, Birth/Death Certificates, Dietary Mess, Oxygen/Biomed, Sehat Claims, Cash Closing, Digital Rx, MLC Police Register &amp; KP-HCC</td></tr>
+            <tr><td style="border:1px solid #cbd5e1; padding:6px;"><b>Parts 21 – 40</b></td><td style="border:1px solid #cbd5e1; padding:6px;">Dialysis, Cardiology CCU, NICU &amp; EPI, Endoscopy, Oncology, Neurology, Pulmonology, Urology ESWL, Ortho Implants, Gynae Labor, CSSD, Mortuary, Corporate &amp; CEO Center</td></tr>
+            <tr><td style="border:1px solid #cbd5e1; padding:6px;"><b>Parts 41 – 50</b></td><td style="border:1px solid #cbd5e1; padding:6px;">SVG Revenue/Occupancy Charts, OPD Waiting Hall LED TV &amp; Voice Call, EMR Body Map, Nursing eMAR &amp; Vitals Graph, ER Triage, Lab Trend Viewer, WhatsApp Hub &amp; Duty Board</td></tr>
+            <tr><td style="border:1px solid #cbd5e1; padding:6px;"><b>Parts 51 – 65</b></td><td style="border:1px solid #cbd5e1; padding:6px;">Today/Monthly/Yearly Financials, OT/OTA/Anesthesia Itemized Billing, Online Lab Barcode Checker, 793 Sehat Card Procedures (30% Doctor / 70% Hospital), 80mm Thermal POS, State Life Batch Export, Lab Reagents &amp; ISBAR Handover</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="margin-top:26px; display:flex; justify-content:space-between; font-size:12px;">
+        <div><b>IT &amp; Cloud Sync:</b> Local + Firebase Real-Time Active</div>
+        <div><b>Authorized Signature (Owner):</b> ______________________</div>
+      </div>
+    </div>
+  `;
+  window.print();
+  area.style.display = "none";
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  setTimeout(initPart65MasterFinalizer, 350);
+});
+</script>
 </body>
 </html>
+
+
+
 
 
 
