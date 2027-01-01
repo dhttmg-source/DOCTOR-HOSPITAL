@@ -11810,6 +11810,374 @@ window.addEventListener("DOMContentLoaded", () => {
   setTimeout(initComplete793SehatEverywhere, 260);
 });
 </script>
+  <script>
+// ==================== PART 60: SEHAT CARD CNIC/PRE-AUTH TRACKER + AUTO 30% DOCTOR PAYOUT LEDGER + OWNER NIGHTLY WHATSAPP SUMMARY ====================
+// Paste this block right before </body> (delete any </body></html> right above it so only the final closing tags remain)
+
+function initPart60SehatAndPayoutSuite() {
+  if (!appState.sehatPreAuthCases || !Array.isArray(appState.sehatPreAuthCases)) {
+    appState.sehatPreAuthCases = [];
+  }
+  injectSehatPreAuthAndDoc30PayoutPanels();
+  injectOwnerNightlyWhatsAppButton();
+  renderSehatPreAuthCasesTable();
+  renderDoctor30PercentPayoutSummary();
+}
+
+// 1. Owner Nightly WhatsApp Executive Summary Button on Dashboard
+function injectOwnerNightlyWhatsAppButton() {
+  const dashView = document.getElementById("view-dashboard");
+  if (!dashView || document.getElementById("ownerNightlyWaBar")) return;
+
+  const bar = document.createElement("div");
+  bar.id = "ownerNightlyWaBar";
+  bar.style.cssText = "background:linear-gradient(90deg,#0a192f,#0f766e); color:#fff; border-radius:10px; padding:12px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;";
+  bar.innerHTML = `
+    <div>
+      <strong style="font-size:14px;">Doctors Hospital Timergara — Nightly Executive Closing &amp; 30% Surgeon Share Sync</strong>
+      <div style="font-size:11.5px; color:#99f6e4;">1-Click Owner WhatsApp Nightly Report • Sehat Card SSP Pre-Auth &amp; 30% Doctor Payout Ready</div>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn btn-teal btn-sm" onclick="sendOwnerNightlyWhatsAppReport()">Send Nightly Summary to Owner WhatsApp</button>
+    </div>
+  `;
+  dashView.insertBefore(bar, dashView.firstChild);
+}
+
+function sendOwnerNightlyWhatsAppReport() {
+  const todayStr = new Date().toLocaleDateString("en-PK");
+  const pats = appState.patients || [];
+  const exps = appState.expenses || [];
+  const surgLedger = appState.sehatPrivateSurgeryLedger || [];
+
+  const totalBilling = pats.reduce((s, p) => s + Number(p.fee || 0), 0);
+  const sehatTotal = pats.filter(p => (p.type || "").toLowerCase().includes("sehat")).reduce((s, p) => s + Number(p.fee || 0), 0);
+  const privateTotal = totalBilling - sehatTotal;
+  const totalExp = exps.reduce((s, e) => s + Number(e.amount || 0), 0);
+  const doc30Total = surgLedger.reduce((s, r) => s + Number(r.doctorShare || 0), 0);
+  const hosp70Total = surgLedger.reduce((s, r) => s + Number(r.hospitalMedShare || 0), 0);
+
+  const msg = `*DOCTORS HOSPITAL TIMERGARA — OWNER EXECUTIVE REPORT (${todayStr})*%0A` +
+    `• Total Registered Cases: ${pats.length}%0A` +
+    `• Private Cash Billing: Rs. ${privateTotal.toLocaleString()}%0A` +
+    `• Sehat Card Plus Billing: Rs. ${sehatTotal.toLocaleString()}%0A` +
+    `• Surgery Doctor Share (30% / Agreed): Rs. ${doc30Total.toLocaleString()}%0A` +
+    `• Hospital + Medicine Share (70%): Rs. ${hosp70Total.toLocaleString()}%0A` +
+    `• Total Hospital Expenses: Rs. ${totalExp.toLocaleString()}%0A` +
+    `• Net Surplus: Rs. ${(totalBilling - totalExp).toLocaleString()}%0A` +
+    `_Verified by Shifa-Standard Hybrid HMS_`;
+
+  const ownerPhone = prompt("Enter Owner WhatsApp Number (with 92, e.g. 923001234567):", "923000000000");
+  if (!ownerPhone) return;
+  const cleanPhone = ownerPhone.replace(/[^0-9]/g, "");
+  window.open(`https://wa.me/${cleanPhone}?text=${msg}`, "_blank");
+}
+
+// 2. Sehat Card Plus CNIC / SSP Pre-Auth Tracker & Auto 30% Doctor Payout Ledger
+function injectSehatPreAuthAndDoc30PayoutPanels() {
+  // A) Sehat Card CNIC & Pre-Auth Panel inside IPD View
+  const ipdView = document.getElementById("view-ipd");
+  if (ipdView && !document.getElementById("sehatCnicPreAuthPanel")) {
+    const p1 = document.createElement("div");
+    p1.id = "sehatCnicPreAuthPanel";
+    p1.className = "panel";
+    p1.innerHTML = `
+      <div class="panel-header">
+        <h3>Sehat Card Plus (KP SSP) — CNIC Verification, Pre-Authorization &amp; State Life Audit Tracker</h3>
+        <span class="badge badge-sehat">13-Digit CNIC • SSP Visit # • Portal Approval Status</span>
+      </div>
+      <div class="form-grid" style="margin-bottom:12px;">
+        <div class="form-group"><label>Patient Full Name *</label><input id="spaPatName" class="form-control" placeholder="e.g. Muhammad Tariq"></div>
+        <div class="form-group"><label>13-Digit Patient / Head CNIC *</label><input id="spaCnic" class="form-control" placeholder="15302-1234567-1"></div>
+        <div class="form-group"><label>SSP Pre-Auth / Visit Number *</label><input id="spaVisitNo" class="form-control" placeholder="e.g. SSP-2027-88412"></div>
+        <div class="form-group"><label>Approved Surgery / Diagnosis *</label><input id="spaProc" class="form-control" placeholder="e.g. Laparoscopic Cholecystectomy"></div>
+        <div class="form-group"><label>Package Rate (Rs.)</label><input type="number" id="spaPkgAmt" class="form-control" value="55000"></div>
+        <div class="form-group"><label>Portal Approval Stage</label>
+          <select id="spaStatus" class="form-control">
+            <option value="Pre-Auth Approved">Pre-Auth Approved (Admitted)</option>
+            <option value="Docs & OT Notes Uploaded">Docs &amp; OT Notes Uploaded</option>
+            <option value="Claim Submitted to State Life">Claim Submitted to State Life</option>
+            <option value="Payment Cleared">Payment Cleared</option>
+            <option value="Objection / Query">Objection / Query (Needs Fix)</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+        <button class="btn btn-navy" onclick="saveSehatPreAuthCase()">+ Save Sehat Card Pre-Auth Case</button>
+        <button class="btn btn-teal" onclick="printSehatPreAuthChecklistA4()">Print State Life Audit Checklist (A4 Barcode)</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>SSP Visit #</th>
+              <th>Patient &amp; CNIC</th>
+              <th>Surgery / Diagnosis</th>
+              <th>Package (Rs.)</th>
+              <th>30% Doctor</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="sehatPreAuthTableBody"></tbody>
+        </table>
+      </div>
+    `;
+    ipdView.appendChild(p1);
+  }
+
+  // B) Automatic 30% Doctor Share & Private Surgery Payout Ledger inside Consultants & HR View
+  const hrView = document.getElementById("view-hr");
+  if (hrView && !document.getElementById("autoDoc30PayoutPanel")) {
+    const p2 = document.createElement("div");
+    p2.id = "autoDoc30PayoutPanel";
+    p2.className = "panel";
+    p2.innerHTML = `
+      <div class="panel-header">
+        <h3>Surgeon &amp; Consultant Monthly Payout Sheet (Auto-Calculated 30% Sehat Card + Custom Private Fees)</h3>
+        <span class="badge badge-sehat">Synced Directly from All 793 Surgeries &amp; Private Operations</span>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+        <button class="btn btn-navy" onclick="printAllSurgeons30PercentPayoutA4()">Print All Surgeons 30% Share Payout Register (A4 Barcode)</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Operating Consultant</th>
+              <th>Sehat Card Surgeries</th>
+              <th>Sehat Gross (Rs.)</th>
+              <th>Doctor 30% Share (Rs.)</th>
+              <th>Private Surgeries</th>
+              <th>Private Doctor Fee (Rs.)</th>
+              <th>Total Doctor Payable (Rs.)</th>
+              <th>Voucher</th>
+            </tr>
+          </thead>
+          <tbody id="autoDoc30PayoutBody"></tbody>
+        </table>
+      </div>
+    `;
+    hrView.appendChild(p2);
+  }
+}
+
+function saveSehatPreAuthCase() {
+  const patName = document.getElementById("spaPatName").value.trim();
+  const cnic = document.getElementById("spaCnic").value.trim();
+  const visitNo = document.getElementById("spaVisitNo").value.trim();
+  if (!patName || !cnic || !visitNo) { alert("Please enter Patient Name, 13-Digit CNIC, and SSP Visit Number."); return; }
+
+  const proc = document.getElementById("spaProc").value.trim() || "Sehat Card Surgery";
+  const pkgAmt = Number(document.getElementById("spaPkgAmt").value) || 0;
+  const status = document.getElementById("spaStatus").value;
+
+  appState.sehatPreAuthCases.unshift({
+    id: "SSP-" + Date.now().toString().slice(-5),
+    date: new Date().toLocaleDateString("en-PK"),
+    patName,
+    cnic,
+    visitNo,
+    proc,
+    pkgAmt,
+    doc30: Math.round(pkgAmt * 0.30),
+    status
+  });
+
+  saveState();
+  renderSehatPreAuthCasesTable();
+  document.getElementById("spaPatName").value = "";
+  document.getElementById("spaCnic").value = "";
+  document.getElementById("spaVisitNo").value = "";
+}
+
+function advanceSehatPreAuthStage(id) {
+  const stages = ["Pre-Auth Approved", "Docs & OT Notes Uploaded", "Claim Submitted to State Life", "Payment Cleared", "Objection / Query"];
+  const item = (appState.sehatPreAuthCases || []).find(x => x.id === id);
+  if (!item) return;
+  const nextIdx = (stages.indexOf(item.status) + 1) % stages.length;
+  item.status = stages[nextIdx];
+  saveState();
+  renderSehatPreAuthCasesTable();
+}
+
+function renderSehatPreAuthCasesTable() {
+  const tbody = document.getElementById("sehatPreAuthTableBody");
+  if (!tbody) return;
+  const list = appState.sehatPreAuthCases || [];
+  tbody.innerHTML = list.length === 0
+    ? '<tr><td colspan="7" style="color:var(--muted);">No Sehat Card SSP Pre-Auth cases added yet.</td></tr>'
+    : list.map(c => `
+      <tr>
+        <td><b>${c.visitNo}</b><br><small>${c.date}</small></td>
+        <td><b>${c.patName}</b><br><small style="color:#0369a1; font-weight:700;">CNIC: ${c.cnic}</small></td>
+        <td>${c.proc}</td>
+        <td><b>Rs. ${Number(c.pkgAmt).toLocaleString()}</b></td>
+        <td style="color:#15803d; font-weight:800;">Rs. ${Number(c.doc30).toLocaleString()}</td>
+        <td><span class="badge ${c.status.includes('Objection') ? 'badge-er' : 'badge-sehat'}">${c.status}</span></td>
+        <td><button class="btn btn-outline btn-sm" onclick="advanceSehatPreAuthStage('${c.id}')">Next Stage</button></td>
+      </tr>
+    `).join("");
+}
+
+function printSehatPreAuthChecklistA4() {
+  const list = appState.sehatPreAuthCases || [];
+  const barcode = (typeof makeSvgBarcode === "function") ? makeSvgBarcode("SSP-AUDIT-60") : "";
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+  area.innerHTML = `
+    <div style="max-width:780px; margin:auto; border:2px solid #0a192f; padding:22px; font-family:'Segoe UI', Arial, sans-serif;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #0d9488; padding-bottom:10px;">
+        <div>
+          <h2 style="margin:0; color:#0a192f;">DOCTORS HOSPITAL TIMERGARA</h2>
+          <div style="font-size:12px; color:#0f766e; font-weight:800;">SEHAT CARD PLUS (STATE LIFE) CNIC &amp; PRE-AUTH RECONCILIATION REGISTER</div>
+        </div>
+        <div>${barcode}</div>
+      </div>
+      <table style="width:100%; border-collapse:collapse; margin-top:14px; font-size:12px;">
+        <thead><tr style="background:#0a192f; color:#fff;">
+          <th style="padding:6px;">SSP Visit #</th><th style="padding:6px;">Patient Name</th><th style="padding:6px;">13-Digit CNIC</th><th style="padding:6px;">Procedure</th><th style="padding:6px; text-align:right;">Package</th><th style="padding:6px;">Portal Status</th>
+        </tr></thead>
+        <tbody>
+          ${list.map(c => `<tr>
+            <td style="border:1px solid #cbd5e1; padding:6px;"><b>${c.visitNo}</b></td>
+            <td style="border:1px solid #cbd5e1; padding:6px;">${c.patName}</td>
+            <td style="border:1px solid #cbd5e1; padding:6px;">${c.cnic}</td>
+            <td style="border:1px solid #cbd5e1; padding:6px;">${c.proc}</td>
+            <td style="border:1px solid #cbd5e1; padding:6px; text-align:right;">Rs. ${Number(c.pkgAmt).toLocaleString()}</td>
+            <td style="border:1px solid #cbd5e1; padding:6px;">${c.status}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>
+      <div style="display:flex; justify-content:space-between; margin-top:45px; font-size:12px; font-weight:800;">
+        <span>Sehat Card Focal Person Signature</span>
+        <span>Owner &amp; Chief Executive Signature (Dr. Raham)</span>
+      </div>
+    </div>
+  `;
+  window.print();
+  area.style.display = "none";
+}
+
+function getSurgeon30PayoutData() {
+  const list = appState.sehatPrivateSurgeryLedger || [];
+  const map = {};
+  list.forEach(r => {
+    const doc = (r.doctor || "Consultant Surgeon").trim();
+    if (!map[doc]) map[doc] = { doctor: doc, scCount: 0, scGross: 0, scDoc30: 0, privCount: 0, privDocFee: 0, totalPayable: 0 };
+    if (r.mode === "Sehat Card Plus") {
+      map[doc].scCount += 1;
+      map[doc].scGross += Number(r.totalFee || 0);
+      map[doc].scDoc30 += Number(r.doctorShare || 0);
+    } else {
+      map[doc].privCount += 1;
+      map[doc].privDocFee += Number(r.doctorShare || 0);
+    }
+    map[doc].totalPayable = map[doc].scDoc30 + map[doc].privDocFee;
+  });
+  return Object.values(map).sort((a, b) => b.totalPayable - a.totalPayable);
+}
+
+function renderDoctor30PercentPayoutSummary() {
+  const tbody = document.getElementById("autoDoc30PayoutBody");
+  if (!tbody) return;
+  const rows = getSurgeon30PayoutData();
+  tbody.innerHTML = rows.length === 0
+    ? '<tr><td colspan="8" style="color:var(--muted);">No Sehat Card (30%) or Private surgical cases recorded yet.</td></tr>'
+    : rows.map(r => {
+      const safeDoc = r.doctor.replace(/'/g, "\'");
+      return `
+        <tr>
+          <td><b>${r.doctor}</b></td>
+          <td>${r.scCount}</td>
+          <td>Rs. ${r.scGross.toLocaleString()}</td>
+          <td style="color:#15803d; font-weight:800;">Rs. ${r.scDoc30.toLocaleString()}</td>
+          <td>${r.privCount}</td>
+          <td style="color:#0369a1; font-weight:800;">Rs. ${r.privDocFee.toLocaleString()}</td>
+          <td style="background:#f0fdf4; color:#065f46; font-weight:900;">Rs. ${r.totalPayable.toLocaleString()}</td>
+          <td><button class="btn btn-navy btn-sm" onclick="printSingleSurgeonPayoutVoucher('${safeDoc}')">Pay Voucher</button></td>
+        </tr>
+      `;
+    }).join("");
+}
+
+function printSingleSurgeonPayoutVoucher(docName) {
+  const r = getSurgeon30PayoutData().find(x => x.doctor === docName);
+  if (!r) return;
+  const barcode = (typeof makeSvgBarcode === "function") ? makeSvgBarcode("PAY30-" + Date.now().toString().slice(-5)) : "";
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+  area.innerHTML = `
+    <div style="max-width:720px; margin:auto; border:2px solid #0a192f; padding:24px; font-family:'Segoe UI', Arial, sans-serif;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #0d9488; padding-bottom:10px;">
+        <div>
+          <h2 style="margin:0; color:#0a192f;">DOCTORS HOSPITAL TIMERGARA</h2>
+          <div style="font-size:12px; color:#0f766e; font-weight:800;">CONSULTANT SURGEON PAYOUT VOUCHER (30% SEHAT CARD + PRIVATE FEES)</div>
+        </div>
+        <div>${barcode}</div>
+      </div>
+      <table style="width:100%; border-collapse:collapse; margin-top:16px; font-size:13.5px;">
+        <tr><td style="border:1px solid #cbd5e1; padding:8px;"><b>Consultant Name:</b></td><td style="border:1px solid #cbd5e1; padding:8px;"><b>${r.doctor}</b></td></tr>
+        <tr><td style="border:1px solid #cbd5e1; padding:8px;"><b>Sehat Card Surgeries (${r.scCount} Cases • Gross Rs. ${r.scGross.toLocaleString()}):</b></td><td style="border:1px solid #cbd5e1; padding:8px; color:#15803d;"><b>Rs. ${r.scDoc30.toLocaleString()} (30% Share)</b></td></tr>
+        <tr><td style="border:1px solid #cbd5e1; padding:8px;"><b>Private Surgeries (${r.privCount} Cases • Custom Agreed Fees):</b></td><td style="border:1px solid #cbd5e1; padding:8px; color:#0369a1;"><b>Rs. ${r.privDocFee.toLocaleString()}</b></td></tr>
+        <tr style="background:#f0fdf4; font-size:15px;"><td style="border:1px solid #0a192f; padding:10px;"><b>NET TOTAL PAYABLE TO CONSULTANT:</b></td><td style="border:1px solid #0a192f; padding:10px;"><b>Rs. ${r.totalPayable.toLocaleString()}</b></td></tr>
+      </table>
+      <div style="display:flex; justify-content:space-between; margin-top:50px; font-size:12px; font-weight:800;">
+        <span>Received By (${r.doctor})</span>
+        <span>Accounts Verification</span>
+        <span>Approved By Owner (Dr. Raham)</span>
+      </div>
+    </div>
+  `;
+  window.print();
+  area.style.display = "none";
+}
+
+function printAllSurgeons30PercentPayoutA4() {
+  const rows = getSurgeon30PayoutData();
+  const barcode = (typeof makeSvgBarcode === "function") ? makeSvgBarcode("SURG30-ALL") : "";
+  const grand = rows.reduce((s, r) => s + r.totalPayable, 0);
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+  area.innerHTML = `
+    <div style="max-width:780px; margin:auto; border:2px solid #0a192f; padding:22px; font-family:'Segoe UI', Arial, sans-serif;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #0d9488; padding-bottom:10px;">
+        <div>
+          <h2 style="margin:0; color:#0a192f;">DOCTORS HOSPITAL TIMERGARA</h2>
+          <div style="font-size:12px; color:#0f766e; font-weight:800;">ALL CONSULTANTS 30% SEHAT CARD + PRIVATE SURGERY PAYOUT REGISTER</div>
+        </div>
+        <div>${barcode}</div>
+      </div>
+      <table style="width:100%; border-collapse:collapse; margin-top:14px; font-size:12px;">
+        <thead><tr style="background:#0a192f; color:#fff;">
+          <th style="padding:6px; text-align:left;">Consultant</th><th style="padding:6px;">Sehat Cases</th><th style="padding:6px; text-align:right;">30% Sehat Share</th><th style="padding:6px;">Private Cases</th><th style="padding:6px; text-align:right;">Private Fee</th><th style="padding:6px; text-align:right;">Total Payable</th>
+        </tr></thead>
+        <tbody>
+          ${rows.map(r => `<tr>
+            <td style="border:1px solid #cbd5e1; padding:6px;"><b>${r.doctor}</b></td>
+            <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">${r.scCount}</td>
+            <td style="border:1px solid #cbd5e1; padding:6px; text-align:right;">Rs. ${r.scDoc30.toLocaleString()}</td>
+            <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">${r.privCount}</td>
+            <td style="border:1px solid #cbd5e1; padding:6px; text-align:right;">Rs. ${r.privDocFee.toLocaleString()}</td>
+            <td style="border:1px solid #cbd5e1; padding:6px; text-align:right;"><b>Rs. ${r.totalPayable.toLocaleString()}</b></td>
+          </tr>`).join("")}
+          <tr style="background:#f0fdf4; font-size:14px;">
+            <td colspan="5" style="border:1px solid #0a192f; padding:8px;"><b>TOTAL SURGEON PAYOUTS:</b></td>
+            <td style="border:1px solid #0a192f; padding:8px; text-align:right;"><b>Rs. ${grand.toLocaleString()}</b></td>
+          </tr>
+        </tbody>
+      </table>
+      <div style="text-align:right; margin-top:45px; font-size:12px; font-weight:800;">Owner &amp; Chief Executive Signature (Dr. Raham)</div>
+    </div>
+  `;
+  window.print();
+  area.style.display = "none";
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  setTimeout(initPart60SehatAndPayoutSuite, 300);
+});
+</script>
 </body>
 </html>
 
