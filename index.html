@@ -15567,8 +15567,978 @@ window.addEventListener("DOMContentLoaded", () => {
   }, true);
 })();
 </script>
+  <!-- =========================================================================================
+     PART 74: EXACT 8-PAGE PDF MATCHING CLINICAL FILE ENGINE (DOCTORS HOSPITAL TIMERGARA)
+     - Replaces generic print output with the EXACT 8-Page Clinical File sent by Dr. Raham:
+       Page 1: INDOOR PATIENT ADMISSION FILE & CLINICAL RECORD + Triage + 8-Page Index
+       Page 2: ANESTHESIA & SURGERY INFORMED CONSENT (Urdu & English Bilingual)
+       Page 3: OPERATION THEATER (OT) NOTES & Scrub Nurse Instrument/Gauze Count
+       Page 4: INDOOR MEDICATION & TREATMENT CHART (OD/BD/TDS/QID D-1 to D-8 Grid)
+       Page 5: INTRA-OPERATIVE ANESTHESIA RECORD (Airway, Spinal/Epidural, 15m-120m Vitals)
+       Page 6: 24-HOUR VITAL SIGNS & INTAKE / OUTPUT CHART
+       Page 7: PHYSICIAN ROUNDS & NURSING PROGRESS NOTES
+       Page 8: OFFICIAL DISCHARGE SUMMARY & GATE CLEARANCE
+     - Auto-fills Patient Name, Father/Husband Name, MR#, Mobile, CNIC, Ward/Bed, Billing Category,
+       Diagnosis/Operation, Consultant Surgeon, and DOA on ALL 8 pages automatically!
+     ========================================================================================= -->
+
+<script>
+(function() {
+  function escHtml(s) {
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function getExactPatientData(overrideData) {
+    var d = overrideData || {};
+    function grab(selectors) {
+      for (var i = 0; i < selectors.length; i++) {
+        var el = document.querySelector(selectors[i]);
+        if (el && el.value && el.value.trim()) return el.value.trim();
+      }
+      return '';
+    }
+
+    var name = d.name || grab(['#ipdName', '#pName', 'input[placeholder*="Patient Full Name"]', 'input[placeholder*="Patient Name"]']);
+    var father = d.father || grab(['#ipdFather', '#pFather', 'input[placeholder*="Father"]', 'input[placeholder*="Husband"]']);
+    var cnic = d.cnic || grab(['#ipdCnic', '#pCnic', 'input[placeholder*="CNIC"]']);
+    var mobile = d.mobile || grab(['#ipdMobile', '#pMobile', 'input[placeholder*="Mobile"]', 'input[placeholder*="03"]']);
+    var ageSex = d.ageSex || grab(['#ipdAge', '#pAge', 'input[placeholder*="Age"]']);
+    var mr = d.mr || d.visitId || ('DHT-' + Math.floor(100000 + Math.random() * 900000));
+    var ward = d.ward || grab(['#ipdWard', 'select[id*="Ward"]']) || '';
+    var billing = d.billing || grab(['#ipdBilling', '#ipdCategory', 'select[id*="Billing"]']) || '';
+    var surgeon = d.surgeon || d.doctor || grab(['#ipdSurgeon', '#ipdDoctor', 'select[id*="Surgeon"]', 'select[id*="Doctor"]']) || '';
+    var surgery = d.surgery || d.procedure || grab(['#ipdSurgery', '#ipdProcedure', 'input[placeholder*="Surgery"]', 'input[placeholder*="Procedure"]']) || '';
+    var address = d.address || grab(['#ipdAddress', 'input[placeholder*="Address"]']) || '';
+
+    var now = new Date();
+    var dd = String(now.getDate()).padStart(2, '0');
+    var mm = String(now.getMonth() + 1).padStart(2, '0');
+    var yyyy = now.getFullYear();
+    var hh = String(now.getHours()).padStart(2, '0');
+    var min = String(now.getMinutes()).padStart(2, '0');
+    var doaStr = d.doa || (dd + ' / ' + mm + ' / ' + yyyy + ' ' + hh + ':' + min);
+
+    var isSehat = /sehat/i.test(billing);
+    var isPrivate = /private/i.test(billing);
+
+    return {
+      name: name,
+      father: father,
+      cnic: cnic,
+      mobile: mobile,
+      ageSex: ageSex,
+      mr: mr,
+      ward: ward,
+      billing: billing,
+      isSehat: isSehat,
+      isPrivate: isPrivate,
+      surgeon: surgeon,
+      surgery: surgery,
+      address: address,
+      doa: doaStr,
+      yyyy: yyyy
+    };
+  }
+
+  function renderTopHeader(subtitleHtml) {
+    return `
+      <div class="dht-header">
+        <div class="dht-header-left">
+          <div class="dht-title">DOCTORS HOSPITAL TIMERGARA</div>
+          <div class="dht-sub">MULTI-SPECIALTY SURGICAL, MEDICAL &amp; MATERNITY CENTER — DIR LOWER</div>
+          <div class="dht-addr">Opposite DHQ Hospital Timergara &bull; Emergency &amp; Helpline: 0945-821666</div>
+          <div class="dht-banner">${subtitleHtml}</div>
+        </div>
+        <div class="dht-header-right">
+          <div class="dht-logo-box">
+            <div class="dht-logo-letters">D<span>H</span>T</div>
+            <div class="dht-logo-sub">TIMERGARA</div>
+          </div>
+          <div class="dht-ayat">وَإِذَا مَرِضْتُ فَهُوَ يَشْفِينِ</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderSubPatientStrip(p) {
+    return `
+      <table class="dht-grid-table" style="margin-bottom:4px;">
+        <tr>
+          <td style="width:36%;"><strong>Patient Name:</strong> <span class="fill-val">${escHtml(p.name)}</span></td>
+          <td style="width:32%;"><strong>Father/Husband:</strong> <span class="fill-val">${escHtml(p.father)}</span></td>
+          <td style="width:15%;"><strong>Age/Sex:</strong> <span class="fill-val">${escHtml(p.ageSex || '___ Y / ___')}</span></td>
+          <td style="width:17%;"><strong>MR / Visit #:</strong> <span class="fill-val">${escHtml(p.mr)}</span></td>
+        </tr>
+        <tr>
+          <td><strong>Ward / Bed:</strong> <span class="fill-val">${escHtml(p.ward)}</span></td>
+          <td><strong>Consultant:</strong> <span class="fill-val">${escHtml(p.surgeon)}</span></td>
+          <td><strong>DOA:</strong> <span class="fill-val">${escHtml(p.doa.split(' ')[0] || '___/___/' + p.yyyy)}</span></td>
+          <td><strong>DOD:</strong> ___ / ___ / ${p.yyyy}</td>
+        </tr>
+      </table>
+    `;
+  }
+
+  function renderFooter(pageNum, extraLeft) {
+    var leftTxt = extraLeft ? extraLeft : 'Initialized by: INAM | Electronic Clinical Record';
+    return `
+      <div class="dht-footer">
+        <div class="dht-footer-left">${leftTxt}</div>
+        <div class="dht-footer-urdu">بالمقابل ڈی ایچ کیو ہسپتال تیمرگرہ &bull; فون: 821666-0945</div>
+        <div class="dht-footer-right">Page ${pageNum} of 8</div>
+      </div>
+    `;
+  }
+
+  function buildExact8PageDocument(p) {
+    var medRowsHtml = '';
+    var times = ['6 AM', '12 PM', '2 PM', '6 PM', '10 PM', '12 AM'];
+    for (var m = 1; m <= 9; m++) {
+      var maxT = (m === 9) ? 2 : 6;
+      for (var t = 0; t < maxT; t++) {
+        medRowsHtml += '<tr>';
+        if (t === 0) {
+          medRowsHtml += `<td rowspan="${maxT}" style="vertical-align:top; font-weight:bold; width:34%;">${m}.</td>`;
+        }
+        medRowsHtml += `<td style="text-align:center; font-weight:bold; width:8%; font-size:7.5pt;">${times[t]}</td>`;
+        for (var d = 1; d <= 8; d++) {
+          medRowsHtml += '<td style="width:7.25%;"></td>';
+        }
+        medRowsHtml += '</tr>';
+      }
+    }
+
+    var anesParams = ['Resp Rate', 'SpO2 (%)', 'Temp (°F)', 'BP Sys', 'BP Dia', 'Heart Rate', 'IV Fluids', 'Urine Out', 'Blood Loss'];
+    var anesGridHtml = '';
+    anesParams.forEach(function(param) {
+      anesGridHtml += `<tr><td style="font-weight:bold; font-size:7.5pt;">${param}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`;
+    });
+
+    var anesMedRows = '';
+    for (var am = 0; am < 6; am++) {
+      anesMedRows += '<tr><td style="height:15px;"></td><td></td><td></td><td></td></tr>';
+    }
+
+    var p6VitalsRows = '';
+    for (var v = 0; v < 12; v++) {
+      p6VitalsRows += '<tr><td style="height:15px;"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>';
+    }
+
+    var p6IntakeRows = '';
+    for (var io = 0; io < 12; io++) {
+      p6IntakeRows += '<tr><td style="height:15px;"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>';
+    }
+
+    var p7NotesRows = '';
+    for (var pn = 0; pn < 25; pn++) {
+      p7NotesRows += '<tr><td style="height:21px; width:17%;"></td><td style="width:65%;"></td><td style="width:18%;"></td></tr>';
+    }
+
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Doctors Hospital Timergara - 8-Page Clinical Admission File (${escHtml(p.name || p.mr)})</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 6mm;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  body {
+    margin: 0;
+    padding: 0;
+    background: #ffffff;
+    color: #0f172a;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 8.5pt;
+    line-height: 1.28;
+  }
+  .a4-page {
+    width: 198mm;
+    height: 284mm;
+    margin: 0 auto;
+    padding: 4mm 5mm;
+    border: 1.5pt solid #0f2942;
+    position: relative;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    page-break-after: always;
+    break-after: page;
+    overflow: hidden;
+  }
+  .a4-page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+  .watermark {
+    position: absolute;
+    top: 52%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-32deg);
+    font-size: 32pt;
+    font-weight: 900;
+    color: rgba(15, 41, 66, 0.055);
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 0;
+    letter-spacing: 2px;
+  }
+  .page-content {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .dht-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 1.5pt solid #0f2942;
+    padding-bottom: 3px;
+    margin-bottom: 4px;
+  }
+  .dht-header-left {
+    width: 78%;
+  }
+  .dht-title {
+    font-size: 16pt;
+    font-weight: 900;
+    color: #0f2942;
+    letter-spacing: 0.3px;
+    line-height: 1.1;
+  }
+  .dht-sub {
+    font-size: 8.2pt;
+    font-weight: 800;
+    color: #0d7377;
+    margin-top: 1px;
+  }
+  .dht-addr {
+    font-size: 7.6pt;
+    color: #334155;
+    margin-top: 1px;
+  }
+  .dht-banner {
+    background: #0f2942;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 8.8pt;
+    padding: 3px 8px;
+    border-radius: 3px;
+    margin-top: 3px;
+    letter-spacing: 0.3px;
+  }
+  .dht-header-right {
+    width: 20%;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .dht-logo-box {
+    background: #062b2c;
+    color: #ffffff;
+    border: 1.5pt solid #0d7377;
+    border-radius: 5px;
+    padding: 4px 10px;
+    width: 68px;
+  }
+  .dht-logo-letters {
+    font-size: 15pt;
+    font-weight: 900;
+    letter-spacing: 1px;
+    line-height: 1;
+  }
+  .dht-logo-letters span {
+    color: #2dd4bf;
+  }
+  .dht-logo-sub {
+    font-size: 5pt;
+    letter-spacing: 0.8px;
+    color: #cbd5e1;
+    margin-top: 2px;
+  }
+  .dht-ayat {
+    font-size: 8.5pt;
+    font-weight: 800;
+    color: #0f2942;
+    margin-top: 3px;
+    direction: rtl;
+  }
+  .sec-bar {
+    background: #0d7377;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 8pt;
+    padding: 2.5px 7px;
+    margin: 3px 0;
+    border-radius: 2px;
+    letter-spacing: 0.2px;
+  }
+  .dht-grid-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8pt;
+  }
+  .dht-grid-table th, .dht-grid-table td {
+    border: 0.8pt solid #334155;
+    padding: 3px 5px;
+    vertical-align: middle;
+  }
+  .dht-grid-table th {
+    background: #0f2942;
+    color: #ffffff;
+    font-weight: 700;
+    text-align: left;
+  }
+  .fill-val {
+    color: #000000;
+    font-weight: 700;
+  }
+  .chk {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border: 1pt solid #0f2942;
+    text-align: center;
+    line-height: 8px;
+    font-size: 7.5pt;
+    font-weight: 900;
+    margin-right: 2px;
+    vertical-align: middle;
+  }
+  .urdu-rtl {
+    direction: rtl;
+    text-align: right;
+    font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', Tahoma, Arial, sans-serif;
+    line-height: 1.55;
+    font-size: 9pt;
+  }
+  .sig-row {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8px;
+    padding-top: 12px;
+  }
+  .sig-box {
+    width: 31%;
+    border-top: 1pt solid #0f2942;
+    text-align: center;
+    font-size: 7.8pt;
+    font-weight: 700;
+    padding-top: 2px;
+  }
+  .dht-footer {
+    border-top: 1pt solid #0f2942;
+    padding-top: 3px;
+    margin-top: 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 7.5pt;
+    font-weight: 700;
+    color: #0f2942;
+  }
+  .dht-footer-urdu {
+    direction: rtl;
+    font-size: 8.5pt;
+    font-weight: 800;
+  }
+  .note-box {
+    border: 0.8pt solid #334155;
+    padding: 4px 6px;
+    margin-bottom: 4px;
+  }
+  .lined-area {
+    background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 15px, #cbd5e1 16px);
+    width: 100%;
+  }
+  @media print {
+    body { background: #fff !important; }
+    .no-print-bar { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="no-print-bar" style="background:#0f2942; color:#fff; padding:10px 16px; display:flex; justify-content:space-between; align-items:center; font-family:Arial;">
+  <div><strong>DOCTORS HOSPITAL TIMERGARA</strong> — Exact 8-Page Clinical Indoor Admission File Ready</div>
+  <div>
+    <button onclick="window.print()" style="background:#10b981; color:#fff; border:none; padding:8px 18px; font-weight:bold; border-radius:4px; cursor:pointer; font-size:13px;">🖨️ PRINT ALL 8 PAGES NOW</button>
+    <button onclick="window.close()" style="background:#ef4444; color:#fff; border:none; padding:8px 14px; font-weight:bold; border-radius:4px; cursor:pointer; margin-left:8px; font-size:13px;">Close</button>
+  </div>
+</div>
+
+<!-- ==================== PAGE 1 OF 8 ==================== -->
+<div class="a4-page">
+  <div class="watermark">DOCTORS HOSPITAL TMG</div>
+  <div class="page-content">
+    ${renderTopHeader('INDOOR PATIENT ADMISSION FILE &amp; CLINICAL RECORD')}
+
+    <table class="dht-grid-table">
+      <tr>
+        <td style="width:52%;"><strong>Patient Full Name:</strong> <span class="fill-val">${escHtml(p.name)}</span></td>
+        <td style="width:48%;"><strong>MR / Visit No#:</strong> <span class="fill-val">${escHtml(p.mr)}</span></td>
+      </tr>
+      <tr>
+        <td><strong>Father / Husband Name:</strong> <span class="fill-val">${escHtml(p.father)}</span></td>
+        <td><strong>Mobile Number:</strong> <span class="fill-val">${escHtml(p.mobile || '03____-_______')}</span></td>
+      </tr>
+      <tr>
+        <td><strong>Age / Sex:</strong> <span class="fill-val">${escHtml(p.ageSex || '______ Y / ______')}</span></td>
+        <td><strong>Patient / Attendant CNIC#:</strong> <span class="fill-val">${escHtml(p.cnic || '_____-_______-_')}</span></td>
+      </tr>
+      <tr>
+        <td><strong>Admitted At (Ward / Room / Bed):</strong> <span class="fill-val">${escHtml(p.ward)}</span></td>
+        <td><strong>Billing Category:</strong> <span class="chk">${p.isSehat ? '✓' : ''}</span> Sehat Card Plus &nbsp; <span class="chk">${p.isPrivate ? '✓' : ''}</span> Private Cash</td>
+      </tr>
+      <tr>
+        <td><strong>Date &amp; Time of Admission (DOA):</strong> <span class="fill-val">${escHtml(p.doa)}</span></td>
+        <td><strong>Date &amp; Time of Discharge (DOD):</strong> ____ / ____ / ${p.yyyy}</td>
+      </tr>
+      <tr>
+        <td colspan="2"><strong>Provisional Diagnosis / Operation Name:</strong> <span class="fill-val">${escHtml(p.surgery)}</span></td>
+      </tr>
+      <tr>
+        <td><strong>Primary Consultant / Surgeon:</strong> <span class="fill-val">${escHtml(p.surgeon)}</span></td>
+        <td><strong>Anesthetist / Medical Officer:</strong></td>
+      </tr>
+      <tr>
+        <td colspan="2" style="height:26px; vertical-align:top;"><strong>Complete Residential Address:</strong> <span class="fill-val">${escHtml(p.address)}</span></td>
+      </tr>
+    </table>
+
+    <div class="sec-bar">INITIAL CLINICAL TRIAGE &amp; ADMISSION ASSESSMENT</div>
+    <table class="dht-grid-table">
+      <tr>
+        <td style="width:22%;"><strong>BP:</strong> _____/_____ mmHg</td>
+        <td style="width:19%;"><strong>Pulse:</strong> _____ /min</td>
+        <td style="width:18%;"><strong>Temp:</strong> _____ °F</td>
+        <td style="width:18%;"><strong>SpO2:</strong> _____ %</td>
+        <td style="width:23%;"><strong>RBS:</strong> _____ mg/dL</td>
+      </tr>
+      <tr>
+        <td colspan="3"><strong>Known Drug / Food Allergies:</strong> <span class="chk"></span> Nil Known &nbsp; <span class="chk"></span> Yes: _______________</td>
+        <td colspan="2"><strong>Blood Group &amp; Rh:</strong> _______________</td>
+      </tr>
+      <tr>
+        <td colspan="5" style="height:44px; vertical-align:top;"><strong>Chief Complaints &amp; History of Present Illness:</strong></td>
+      </tr>
+      <tr>
+        <td colspan="5" style="height:38px; vertical-align:top;"><strong>Past Medical / Surgical History (DM / HTN / IHD / Asthma / Hepatitis):</strong></td>
+      </tr>
+    </table>
+
+    <div class="sec-bar">INDOOR FILE CONTENTS INDEX (8-PAGE STANDARD CLINICAL RECORD)</div>
+    <table class="dht-grid-table">
+      <thead>
+        <tr>
+          <th style="width:11%;">Page</th>
+          <th style="width:49%;">Clinical Document Title</th>
+          <th style="width:40%;">Responsible Staff / Verification</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Page 01</strong></td><td>Patient Admission Face Sheet &amp; Initial Triage</td><td>Reception / Admitting Medical Officer</td></tr>
+        <tr><td><strong>Page 02</strong></td><td>Bilingual Anesthesia &amp; Surgery Informed Consent (اجازت نامہ)</td><td>Anesthetist / Surgeon &amp; Patient/Relative</td></tr>
+        <tr><td><strong>Page 03</strong></td><td>Operation Theater (OT) Notes &amp; Scrub Nurse Count</td><td>Operating Surgeon / First Assistant / Scrub Nurse</td></tr>
+        <tr><td><strong>Page 04</strong></td><td>Indoor Medication &amp; Treatment Administration Chart</td><td>Consultant Physician &amp; Staff Nurse</td></tr>
+        <tr><td><strong>Page 05</strong></td><td>Intra-Operative Anesthesia Monitoring Sheet</td><td>Consultant Anesthetist &amp; OT Anesthesia Tech</td></tr>
+        <tr><td><strong>Page 06</strong></td><td>24-Hour Vital Signs &amp; Fluid Intake / Output Chart</td><td>ICU / Ward Duty Nursing Staff</td></tr>
+        <tr><td><strong>Page 07</strong></td><td>Daily Physician Rounds &amp; Nursing Progress Notes</td><td>Consultant / Medical Officer / Duty Nurse</td></tr>
+        <tr><td><strong>Page 08</strong></td><td>Official Discharge Summary, Home Rx &amp; Gate Clearance</td><td>Consultant / RMO / Billing Counter</td></tr>
+      </tbody>
+    </table>
+
+    <div class="sig-row">
+      <div class="sig-box">Attendant / Patient Signature</div>
+      <div class="sig-box">Admitting Medical Officer Sign &amp; Stamp</div>
+      <div class="sig-box">Consultant In-Charge Sign &amp; Stamp</div>
+    </div>
+
+    ${renderFooter(1)}
+  </div>
+</div>
+
+<!-- ==================== PAGE 2 OF 8 ==================== -->
+<div class="a4-page">
+  <div class="watermark">DOCTORS HOSPITAL TMG</div>
+  <div class="page-content">
+    ${renderTopHeader('ANESTHESIA &amp; SURGERY INFORMED CONSENT (اجازت نامہ برائے بے ہوشی و آپریشن)')}
+    ${renderSubPatientStrip(p)}
+
+    <table class="dht-grid-table">
+      <tr>
+        <td style="width:34%;"><strong>Nature of Operation:</strong><br><span class="chk"></span> Emergency &nbsp; <span class="chk"></span> Elective</td>
+        <td style="width:38%;"><strong>Type of Surgery:</strong><br><span class="chk"></span> Minor &nbsp; <span class="chk"></span> Major &nbsp; <span class="chk"></span> Extensive Major</td>
+        <td style="width:28%;"><strong>Anesthesia Risk:</strong><br><span class="chk"></span> Routine &nbsp; <span class="chk"></span> High Risk</td>
+      </tr>
+      <tr>
+        <td colspan="2"><strong>Proposed Surgical Procedure:</strong> <span class="fill-val">${escHtml(p.surgery)}</span></td>
+        <td><strong>Consent Given By:</strong> <span class="chk"></span> Self &nbsp; <span class="chk"></span> Relative</td>
+      </tr>
+    </table>
+
+    <div class="sec-bar">PART-I: STATEMENT BY ANESTHETIST / DOCTOR TAKING CONSENT (حصہ اول: بیان برائے ڈاکٹر)</div>
+    <div class="note-box">
+      <div style="font-size:7.8pt; margin-bottom:4px;">
+        I have thoroughly examined the patient physically and reviewed all pre-operative investigations. I have clearly explained the following matters in simple language understood by the patient and attendant:<br>
+        <strong>(a)</strong> Technique of proposed Anesthesia (General / Spinal / Epidural / Local) and surgical procedure.<br>
+        <strong>(b)</strong> Possible medical risks, drug reactions, bleeding, ICU requirement, or unforeseen complications.<br>
+        <strong>(c)</strong> All questions raised by the patient/attendant regarding anesthesia and surgery have been answered satisfactorily.
+      </div>
+      <div class="urdu-rtl" style="border-top:0.6pt dashed #94a3b8; padding-top:4px;">
+        میں نے مریض کا مکمل طور پر جسمانی معائنہ کر لیا ہے اور تمام ضروری ٹیسٹ دیکھ لیے ہیں۔ میں نے بے ہوشی اور آپریشن سے متعلق تمام مندرجہ ذیل معاملات کی مکمل وضاحت اس طرح کر دی ہے کہ مریض اور لواحقین کو اچھی طرح سمجھ آ جائے:<br>
+        <strong>ا۔</strong> بے ہوشی دینے کا طریقہ کار (جنرل / سپائنل / لوکل اینستھیزیا)۔<br>
+        <strong>ب۔</strong> بے ہوشی اور آپریشن سے متعلق ممکنہ پیچیدگیاں اور خطرات۔<br>
+        <strong>ج۔</strong> بعد از بے ہوشی یا کسی ناگہانی صورتحال کے بارے میں مریض یا لواحقین کے ذہن میں جو سوالات تھے ان کے تسلی بخش جوابات دے دیے گئے ہیں۔
+      </div>
+      <div class="sig-row" style="margin-top:6px; padding-top:14px;">
+        <div class="sig-box" style="width:45%;">Name &amp; Signature of Doctor Taking Consent</div>
+        <div class="sig-box" style="width:45%;">PMDC Reg # / Date &amp; Time</div>
+      </div>
+    </div>
+
+    <div class="sec-bar">PART-II: DECLARATION BY PATIENT / NEXT OF KIN (حصہ دوم: بیان برائے مریض یا لواحقین)</div>
+    <div class="note-box">
+      <div style="font-size:7.8pt; margin-bottom:4px;">
+        <strong>1.</strong> The doctor has explained to me in detail that anesthesia is necessary to relieve pain and perform the operation safely, and that during anesthesia or surgery unforeseen complications including risk to life may occur.<br>
+        <strong>2.</strong> The anesthetist has informed me about all factors, alternative options, and potential risks of anesthesia.<br>
+        <strong>3.</strong> All my questions have been answered satisfactorily. Understanding all explained facts, I voluntarily give full permission to administer anesthesia and perform the operation.
+      </div>
+      <div class="urdu-rtl" style="border-top:0.6pt dashed #94a3b8; padding-top:4px; margin-bottom:5px;">
+        <strong>ا۔</strong> مجھے ڈاکٹر صاحب نے تسلی اور تفصیل سے سمجھا دیا ہے کہ دوران آپریشن درد ختم کرنے اور آپریشن کرنے کے لیے بے ہوشی ضروری ہے، اور دوران بے ہوشی یا آپریشن کسی ناگہانی پیچیدگی کی صورت میں میری یا میرے مریض کی جان کو خطرہ یا موت بھی واقع ہو سکتی ہے۔<br>
+        <strong>ب۔</strong> بے ہوشی کے ڈاکٹر نے مجھے بے ہوشی کے تمام عوامل اور خطرات سے مکمل طور پر آگاہ کر دیا ہے۔<br>
+        <strong>ج۔</strong> مجھے بے ہوشی کے ڈاکٹر نے تمام سوالات کے تسلی بخش جوابات دے دیے ہیں اور میں ان کی بتائی ہوئی تمام معلومات کو سمجھ کر اپنی مکمل رضامندی سے بے ہوشی دینے اور آپریشن کرنے کی اجازت دیتا / دیتی ہوں۔
+      </div>
+      <table class="dht-grid-table">
+        <tr>
+          <td style="width:52%;"><strong>Patient / Attendant Name (نام):</strong></td>
+          <td style="width:48%;"><strong>Relation with Patient (رشتہ):</strong></td>
+        </tr>
+        <tr>
+          <td><strong>CNIC Number (شناختی کارڈ نمبر):</strong> <span class="fill-val">${escHtml(p.cnic || '______-_________-__')}</span></td>
+          <td><strong>Mobile Number (موبائل نمبر):</strong> <span class="fill-val">${escHtml(p.mobile)}</span></td>
+        </tr>
+        <tr>
+          <td style="height:28px; vertical-align:top;"><strong>Signature / Thumb Impression (دستخط / انگوٹھا):</strong></td>
+          <td style="height:28px; vertical-align:top;"><strong>Witness Name &amp; Signature (گواہ دستخط):</strong></td>
+        </tr>
+      </table>
+    </div>
+
+    ${renderFooter(2)}
+  </div>
+</div>
+
+<!-- ==================== PAGE 3 OF 8 ==================== -->
+<div class="a4-page">
+  <div class="watermark">DOCTORS HOSPITAL TMG</div>
+  <div class="page-content">
+    ${renderTopHeader('OPERATION THEATER (OT) NOTES (آپریشن تھیٹر نوٹس)')}
+    ${renderSubPatientStrip(p)}
+
+    <table class="dht-grid-table">
+      <tr>
+        <td style="width:50%;"><strong>Operating Surgeon:</strong> <span class="fill-val">${escHtml(p.surgeon)}</span></td>
+        <td style="width:50%;"><strong>First / Second Assistant:</strong></td>
+      </tr>
+      <tr>
+        <td><strong>Consultant Anesthetist:</strong></td>
+        <td><strong>Anesthesia Type Given:</strong> <span class="chk"></span> GA &nbsp; <span class="chk"></span> Spinal &nbsp; <span class="chk"></span> Epidural &nbsp; <span class="chk"></span> Local</td>
+      </tr>
+      <tr>
+        <td><strong>Operation Date &amp; OT Room:</strong> ____/____/${p.yyyy} | OT-____</td>
+        <td><strong>Duration of Procedure:</strong> Start: _____ End: _____ (_____ mins)</td>
+      </tr>
+      <tr>
+        <td colspan="2"><strong>Pre-Operative Diagnosis:</strong> <span class="fill-val">${escHtml(p.surgery)}</span> <span style="float:right;"><strong>ICD-10 Code:</strong> [ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ]</span></td>
+      </tr>
+      <tr>
+        <td colspan="2"><strong>Post-Operative Diagnosis:</strong> <span style="float:right;"><strong>ICD-10 Code:</strong> [ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ]</span></td>
+      </tr>
+      <tr>
+        <td colspan="2"><strong>Exact Operation Performed:</strong> <span class="fill-val">${escHtml(p.surgery)}</span></td>
+      </tr>
+    </table>
+
+    <div class="sec-bar">SECTION-II: OPERATIVE PROCEDURE, INCISION &amp; FINDINGS (TO BE FILLED BY SURGEON)</div>
+    <div class="note-box" style="padding:3px 6px;">
+      <strong>1. Incision, Surgical Steps &amp; Operative Procedure:</strong>
+      <div class="lined-area" style="height:144px;"></div>
+    </div>
+    <div class="note-box" style="padding:3px 6px;">
+      <strong>2. Intra-Operative Findings, Estimated Blood Loss &amp; Specimen Sent for Histopathology:</strong>
+      <div class="lined-area" style="height:80px;"></div>
+    </div>
+    <div class="note-box" style="padding:3px 6px;">
+      <strong>3. Immediate Post-Operative Orders (NPO, IV Fluids, Antibiotics, Analgesia, Drain/Foley Care):</strong>
+      <div class="lined-area" style="height:64px;"></div>
+    </div>
+
+    <div class="sec-bar">SECTION-III: SURGICAL SAFETY &amp; SCRUB NURSE INSTRUMENT / GAUZE COUNT</div>
+    <table class="dht-grid-table">
+      <tr>
+        <td style="width:25%;"><strong>Sponge / Gauze Count:</strong><br><span class="chk"></span> Correct &nbsp; <span class="chk"></span> Incorrect</td>
+        <td style="width:25%;"><strong>Instruments Count:</strong><br><span class="chk"></span> Correct &nbsp; <span class="chk"></span> Incorrect</td>
+        <td style="width:25%;"><strong>Needles / Blades Count:</strong><br><span class="chk"></span> Correct &nbsp; <span class="chk"></span> Incorrect</td>
+        <td style="width:25%;"><strong>Drain / Pack Placed:</strong><br><span class="chk"></span> None &nbsp; <span class="chk"></span> Yes: ________</td>
+      </tr>
+    </table>
+
+    <div class="sig-row">
+      <div class="sig-box">Scrub Nurse Name &amp; Signature</div>
+      <div class="sig-box">First Assistant Signature</div>
+      <div class="sig-box">Operating Surgeon Signature &amp; Stamp</div>
+    </div>
+
+    ${renderFooter(3)}
+  </div>
+</div>
+
+<!-- ==================== PAGE 4 OF 8 ==================== -->
+<div class="a4-page">
+  <div class="watermark">DOCTORS HOSPITAL TMG</div>
+  <div class="page-content">
+    ${renderTopHeader('INDOOR MEDICATION &amp; TREATMENT CHART (ادویات و علاج چارٹ)')}
+    ${renderSubPatientStrip(p)}
+
+    <div style="border:0.8pt solid #334155; padding:2px 5px; font-size:7.6pt; font-weight:700; margin-bottom:3px;">
+      Schedule Key: OD = 6 AM &nbsp;|&nbsp; BD = 6 AM - 6 PM &nbsp;|&nbsp; TDS = 6 AM - 2 PM - 10 PM &nbsp;|&nbsp; QID = 6 AM - 12 PM - 6 PM - 12 AM &nbsp;|&nbsp; Allergies: _____________________
+    </div>
+
+    <table class="dht-grid-table" style="font-size:7.4pt;">
+      <thead>
+        <tr>
+          <th style="width:34%;">MEDICATION NAME / DOSE / ROUTE / FREQUENCY / DR SIGN</th>
+          <th style="width:8%; text-align:center;">TIME</th>
+          <th style="text-align:center;">D-1</th>
+          <th style="text-align:center;">D-2</th>
+          <th style="text-align:center;">D-3</th>
+          <th style="text-align:center;">D-4</th>
+          <th style="text-align:center;">D-5</th>
+          <th style="text-align:center;">D-6</th>
+          <th style="text-align:center;">D-7</th>
+          <th style="text-align:center;">D-8</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${medRowsHtml}
+      </tbody>
+    </table>
+
+    ${renderFooter(4)}
+  </div>
+</div>
+
+<!-- ==================== PAGE 5 OF 8 ==================== -->
+<div class="a4-page">
+  <div class="watermark">DOCTORS HOSPITAL TMG</div>
+  <div class="page-content">
+    ${renderTopHeader('INTRA-OPERATIVE ANESTHESIA RECORD (دوران آپریشن بے ہوشی چارٹ)')}
+    ${renderSubPatientStrip(p)}
+
+    <table class="dht-grid-table" style="font-size:7.6pt;">
+      <tr>
+        <td style="width:20%;"><strong>Weight:</strong> _____ kg</td>
+        <td style="width:22%;"><strong>Blood Group:</strong> ________</td>
+        <td style="width:28%;"><strong>ASA Grade:</strong> &nbsp; I &nbsp; II &nbsp; III &nbsp; IV &nbsp; V &nbsp; E</td>
+        <td style="width:30%;"><strong>Pre-Med:</strong> ___________________</td>
+      </tr>
+      <tr>
+        <td><strong>OT Entry:</strong> ____:____</td>
+        <td><strong>Induction:</strong> ____:____</td>
+        <td><strong>Incision:</strong> ____:____</td>
+        <td><strong>Closure / Reversal:</strong> ____:____</td>
+      </tr>
+      <tr>
+        <td colspan="4"><strong>Monitors Applied:</strong> <span class="chk"></span> ECG &nbsp; <span class="chk"></span> NIBP &nbsp; <span class="chk"></span> Pulse Oximeter (SpO2) &nbsp; <span class="chk"></span> ETCO2 &nbsp; <span class="chk"></span> Temp &nbsp; <span class="chk"></span> IV Line Maintained</td>
+      </tr>
+    </table>
+
+    <div style="display:flex; justify-content:space-between; gap:6px; margin-top:3px;">
+      <!-- Left Column -->
+      <div style="width:52%;">
+        <div class="sec-bar" style="margin-top:0;">GENERAL ANESTHESIA &amp; AIRWAY</div>
+        <table class="dht-grid-table" style="font-size:7.5pt;">
+          <tr><td><strong>Airway:</strong> <span class="chk"></span> Oral &nbsp; <span class="chk"></span> Nasal &nbsp; <span class="chk"></span> LMA &nbsp; <span class="chk"></span> ETT Size: ______</td></tr>
+          <tr><td><strong>Cuff &amp; Ventilation:</strong> <span class="chk"></span> Cuffed &nbsp; <span class="chk"></span> Uncuffed &nbsp; <span class="chk"></span> Ventilator &nbsp; <span class="chk"></span> Mask</td></tr>
+          <tr><td><strong>Inhalational Agents:</strong> O2: ___L &nbsp; N2O: ___L &nbsp; <span class="chk"></span> Sevoflurane &nbsp; <span class="chk"></span> Isoflurane</td></tr>
+          <tr><td><strong>Reversal &amp; Extubation Time:</strong> Reversal: _______ &nbsp; Extubation: _______</td></tr>
+        </table>
+
+        <div class="sec-bar">REGIONAL ANESTHESIA (SPINAL / EPIDURAL)</div>
+        <table class="dht-grid-table" style="font-size:7.5pt;">
+          <tr><td><strong>Technique:</strong> <span class="chk"></span> Spinal &nbsp; <span class="chk"></span> Epidural &nbsp; <span class="chk"></span> CSE &nbsp;|&nbsp; <strong>Needle Gauge:</strong> ______</td></tr>
+          <tr><td><strong>Position &amp; Approach:</strong> <span class="chk"></span> Sitting &nbsp; <span class="chk"></span> Lateral &nbsp;|&nbsp; <span class="chk"></span> Median &nbsp; <span class="chk"></span> Paramedian</td></tr>
+          <tr><td><strong>Space Level:</strong> <span class="chk"></span> L2-L3 &nbsp; <span class="chk"></span> L3-L4 &nbsp; <span class="chk"></span> L4-L5 &nbsp;|&nbsp; <strong>Attempts:</strong> ______</td></tr>
+          <tr><td><strong>Drugs &amp; Skin Infiltration:</strong></td></tr>
+          <tr><td><strong>Epidural LOR:</strong> ____ cm &nbsp; <strong>Fixed at:</strong> ____ cm &nbsp; <strong>Sensory Level:</strong> _______</td></tr>
+        </table>
+
+        <div class="sec-bar">POSITION &amp; INTRA-OP PROTECTION</div>
+        <table class="dht-grid-table" style="font-size:7.5pt;">
+          <tr><td><strong>Position:</strong> <span class="chk"></span> Supine &nbsp; <span class="chk"></span> Prone &nbsp; <span class="chk"></span> Lithotomy &nbsp; <span class="chk"></span> Trendelenburg &nbsp; <span class="chk"></span> Lateral</td></tr>
+          <tr><td><strong>Eye &amp; Pressure Care:</strong> <span class="chk"></span> Eye Tape/Pads &nbsp; <span class="chk"></span> Gel Pads &nbsp; <strong>Course:</strong> <span class="chk"></span> Uneventful</td></tr>
+        </table>
+
+        <div class="sec-bar">ADVERSE ANESTHESIA EVENTS</div>
+        <table class="dht-grid-table" style="font-size:7.5pt;">
+          <tr><td><strong>Any Adverse Event?</strong> <span class="chk"></span> No &nbsp; <span class="chk"></span> Yes (Specify below)</td></tr>
+          <tr><td><span class="chk"></span> Unplanned Ventilator / Bag-Mask &nbsp; <span class="chk"></span> SpO2 &lt;90% &gt;5 mins</td></tr>
+          <tr><td><span class="chk"></span> Aspiration / Emesis &nbsp; <span class="chk"></span> Severe Hypotension &nbsp; <span class="chk"></span> Bradycardia</td></tr>
+        </table>
+      </div>
+
+      <!-- Right Column -->
+      <div style="width:48%;">
+        <div class="sec-bar" style="margin-top:0;">INTRA-OPERATIVE VITALS &amp; FLUIDS GRID</div>
+        <table class="dht-grid-table" style="font-size:7pt; text-align:center;">
+          <thead>
+            <tr>
+              <th style="width:24%;">Parameter</th>
+              <th>15m</th><th>30m</th><th>45m</th><th>60m</th><th>75m</th><th>90m</th><th>105m</th><th>120m</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${anesGridHtml}
+          </tbody>
+        </table>
+
+        <div class="sec-bar">INTRA-OPERATIVE MEDICATIONS GIVEN</div>
+        <table class="dht-grid-table" style="font-size:7.3pt;">
+          <thead>
+            <tr>
+              <th style="width:45%;">Drug &amp; Dose</th>
+              <th style="width:23%;">Ordered By</th>
+              <th style="width:16%;">By</th>
+              <th style="width:16%;">Time</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${anesMedRows}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="sec-bar">IMMEDIATE POST-ANESTHESIA RECOVERY STATUS IN OT</div>
+    <table class="dht-grid-table" style="font-size:7.6pt;">
+      <tr>
+        <td><strong>BP:</strong> ____/____</td>
+        <td><strong>Pulse:</strong> ____/m</td>
+        <td><strong>RR:</strong> ____/m</td>
+        <td><strong>SpO2:</strong> ____%</td>
+        <td><strong>Temp:</strong> ____°F</td>
+      </tr>
+      <tr>
+        <td colspan="2"><strong>Airway:</strong> <span class="chk"></span> Patent &amp; Clear</td>
+        <td colspan="2"><strong>Consciousness:</strong> <span class="chk"></span> Awake &amp; Oriented</td>
+        <td><strong>Pain Score:</strong> ___/10</td>
+      </tr>
+    </table>
+
+    <div class="sig-row" style="padding-top:10px;">
+      <div class="sig-box" style="width:42%;">Anesthesia Tech / OT Nurse Name &amp; Sign</div>
+      <div class="sig-box" style="width:42%;">Consultant Anesthetist Name, Sign &amp; Stamp</div>
+    </div>
+
+    ${renderFooter(5)}
+  </div>
+</div>
+
+<!-- ==================== PAGE 6 OF 8 ==================== -->
+<div class="a4-page">
+  <div class="watermark">DOCTORS HOSPITAL TMG</div>
+  <div class="page-content">
+    ${renderTopHeader('24-HOUR VITAL SIGNS &amp; INTAKE / OUTPUT CHART (اہم علامات اور انٹیک آؤٹ پٹ چارٹ)')}
+    ${renderSubPatientStrip(p)}
+
+    <div class="sec-bar">PART-A: HOURLY / SHIFT VITAL SIGNS &amp; NEUROLOGICAL OBSERVATION</div>
+    <table class="dht-grid-table" style="font-size:7.2pt; text-align:center;">
+      <thead>
+        <tr>
+          <th style="width:12%;">DATE / TIME</th>
+          <th>TEMP</th><th>HR</th><th>BP</th><th>RR</th><th>SPO2</th><th>O2 / RA</th><th>GCS</th><th>RBS</th><th>APNEA</th><th>FITS</th><th>PHOTO</th><th>SIGN</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${p6VitalsRows}
+      </tbody>
+    </table>
+
+    <div class="sec-bar">PART-B: FLUID INTAKE, DRAINS &amp; OUTPUT BALANCE CHART</div>
+    <table class="dht-grid-table" style="font-size:7.2pt; text-align:center;">
+      <thead>
+        <tr>
+          <th style="width:12%;">DATE / TIME</th>
+          <th>IVF</th><th>ORAL</th><th>NPO</th><th>NGF</th><th>F/M</th><th>M/F</th><th>VOMIT</th><th>DRAIN-1</th><th>DRAIN-2</th><th>URINE</th><th>STOOL</th><th>SIGN</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${p6IntakeRows}
+      </tbody>
+    </table>
+
+    ${renderFooter(6, '24-Hr Total Intake: _________ mL | 24-Hr Total Output: _________ mL | Net Balance: _________ mL')}
+  </div>
+</div>
+
+<!-- ==================== PAGE 7 OF 8 ==================== -->
+<div class="a4-page">
+  <div class="watermark">DOCTORS HOSPITAL TMG</div>
+  <div class="page-content">
+    ${renderTopHeader('PHYSICIAN ROUNDS &amp; NURSING PROGRESS NOTES (ڈاکٹر اور نرسنگ روزانہ پیش رفت نوٹس)')}
+    ${renderSubPatientStrip(p)}
+
+    <table class="dht-grid-table" style="font-size:7.8pt; flex:1;">
+      <thead>
+        <tr>
+          <th style="width:17%;">DATE &amp; TIME</th>
+          <th style="width:65%;">CLINICAL PROGRESS NOTES, CONSULTANT ROUND ORDERS &amp; NURSING CARE</th>
+          <th style="width:18%;">SIGN / STAMP</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${p7NotesRows}
+      </tbody>
+    </table>
+
+    ${renderFooter(7)}
+  </div>
+</div>
+
+<!-- ==================== PAGE 8 OF 8 ==================== -->
+<div class="a4-page">
+  <div class="watermark">DOCTORS HOSPITAL TMG</div>
+  <div class="page-content">
+    ${renderTopHeader('OFFICIAL DISCHARGE SUMMARY &amp; GATE CLEARANCE (ڈسچارج سمری و ہدایات)')}
+    ${renderSubPatientStrip(p)}
+
+    <table class="dht-grid-table">
+      <tr>
+        <td style="width:55%;"><strong>Operation / Procedure Performed:</strong> <span class="fill-val">${escHtml(p.surgery)}</span></td>
+        <td style="width:45%;"><strong>Discharge Status:</strong> <span class="chk"></span> Improved &nbsp; <span class="chk"></span> LAMA &nbsp; <span class="chk"></span> Referred</td>
+      </tr>
+    </table>
+
+    <div class="note-box" style="margin-top:4px;">
+      <strong>1. BRIEF CASE SUMMARY &amp; CLINICAL PRESENTATION:</strong>
+      <div class="lined-area" style="height:64px;"></div>
+    </div>
+
+    <div class="note-box">
+      <strong>2. TREATMENT &amp; PROCEDURES GIVEN IN HOSPITAL:</strong>
+      <div class="lined-area" style="height:64px;"></div>
+    </div>
+
+    <div class="note-box">
+      <strong>3. TREATMENT &amp; MEDICATIONS ADVISED AT HOME (گھر پر استعمال کی ادویات):</strong>
+      <div class="lined-area" style="height:112px;"></div>
+    </div>
+
+    <div class="note-box">
+      <strong>4. KEY INVESTIGATIONS &amp; HISTOPATHOLOGY / LAB SUMMARY:</strong>
+      <div class="lined-area" style="height:64px;"></div>
+    </div>
+
+    <div class="note-box">
+      <strong>5. MEDICAL REST &amp; DIETARY ADVICE:</strong>
+      <div class="lined-area" style="height:32px;"></div>
+      <div style="margin-top:4px;"><strong>6. FOLLOW-UP REVISIT NOTICE &amp; EMERGENCY WARNING SIGNS:</strong></div>
+      <div class="lined-area" style="height:32px;"></div>
+    </div>
+
+    <div class="sig-row">
+      <div class="sig-box">Accounts / Billing Gate Clearance</div>
+      <div class="sig-box">Medical Officer / RMO Signature</div>
+      <div class="sig-box">Consultant Surgeon / Physician Stamp</div>
+    </div>
+
+    ${renderFooter(8)}
+  </div>
+</div>
+
+<script>
+  window.onload = function() {
+    setTimeout(function() { window.print(); }, 350);
+  };
+<\/script>
+</body>
+</html>`;
+  }
+
+  window.dhtOpenExact8PageFile = function(customData) {
+    var p = getExactPatientData(customData);
+    var html = buildExact8PageDocument(p);
+    var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var win = window.open(url, '_blank');
+    if (!win) {
+      var iframe = document.getElementById('dht-exact8-iframe');
+      if (!iframe) {
+        iframe = document.createElement('iframe');
+        iframe.id = 'dht-exact8-iframe';
+        iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+        document.body.appendChild(iframe);
+      }
+      iframe.src = url;
+      iframe.onload = function() {
+        setTimeout(function() {
+          iframe.contentWindow.focus();
+          iframe.contentWindow.print();
+        }, 300);
+      };
+    }
+  };
+
+  window.print8PageIndoorFile = function(patientObj) {
+    window.dhtOpenExact8PageFile(patientObj);
+  };
+
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('button, a');
+    if (!btn) return;
+    var txt = (btn.innerText || btn.textContent || '').trim();
+    if (/8P A4|8-Page|Admit Patient & Generate A4 File/i.test(txt)) {
+      var row = btn.closest('tr');
+      var rowData = null;
+      if (row) {
+        var cells = row.querySelectorAll('td');
+        if (cells.length >= 4) {
+          rowData = {
+            mr: (cells[0].innerText || '').trim(),
+            name: (cells[1].innerText || '').split('\n')[0].trim(),
+            surgeon: (cells[3].innerText || '').trim(),
+            surgery: cells[4] ? (cells[4].innerText || '').trim() : ''
+          };
+        }
+      }
+      if (/Admit Patient & Generate A4 File/i.test(txt)) {
+        setTimeout(function() {
+          window.dhtOpenExact8PageFile(rowData);
+        }, 400);
+      } else {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        window.dhtOpenExact8PageFile(rowData);
+      }
+    }
+  }, true);
+})();
+</script>
 </body>
 </html>
+
 
 
 
