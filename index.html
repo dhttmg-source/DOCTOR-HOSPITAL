@@ -15455,6 +15455,118 @@ window.addEventListener("DOMContentLoaded", () => {
   });
 })();
 </script>
+  <!-- =========================================================================
+     DOCTORS HOSPITAL TIMERGARA — PART 73: ADMIT BUTTON + FORM DATA AUTO-FILL FIX
+     Connects "Admit Patient & Generate A4 File" & Top Buttons directly to live form data!
+     ========================================================================= -->
+<script>
+(function() {
+  // Helper: Read live patient details directly from the IPD or OPD admission form inputs!
+  function getFormPatientData() {
+    var getVal = function(ids) {
+      for (var i = 0; i < ids.length; i++) {
+        var el = document.getElementById(ids[i]);
+        if (el && el.value && el.value.trim() !== '') return el.value.trim();
+      }
+      return '';
+    };
+
+    // Scan visible inputs inside the active IPD or OPD form if IDs differ
+    var activeSec = document.querySelector('.section.active') || document;
+    var inputs = Array.from(activeSec.querySelectorAll('input[type="text"], input:not([type]), select'));
+    
+    var name = getVal(['ipdName', 'opdName', 'patName', 'patientName']);
+    var father = getVal(['ipdFather', 'opdFather', 'fatherName']);
+    var cnic = getVal(['ipdCnic', 'opdCnic', 'cnic']);
+    var phone = getVal(['ipdPhone', 'opdPhone', 'mobile', 'phone']);
+    var ageSex = getVal(['ipdAge', 'opdAge', 'ageSex']) || '30 Y / M';
+    var ward = getVal(['ipdWard', 'wardBed']) || 'Male Surgical Ward - Bed 01';
+    var doctor = getVal(['ipdDoctor', 'opdDoctor', 'consultant']) || 'Dr. Raham (Medical Director)';
+    var proc = getVal(['ipdProc', 'ipdSurgery', 'opdProc', 'surgeryName']) || 'General Surgery Procedure';
+    var billType = getVal(['ipdBillType', 'opdBillType', 'billingCategory']) || 'Sehat Card Plus';
+    var fee = getVal(['ipdFee', 'opdFee', 'feeAmount']) || '0';
+
+    // Fallback scan by label text if field ID was custom
+    inputs.forEach(function(inp) {
+      var lbl = (inp.previousElementSibling ? inp.previousElementSibling.innerText : '') + ' ' + (inp.placeholder || '');
+      lbl = lbl.toLowerCase();
+      var v = (inp.value || '').trim();
+      if (!v) return;
+      if (!name && lbl.includes('patient full name')) name = v;
+      if (!father && lbl.includes('father')) father = v;
+      if (!cnic && lbl.includes('cnic')) cnic = v;
+      if (!phone && (lbl.includes('mobile') || lbl.includes('phone'))) phone = v;
+      if (lbl.includes('ward') || lbl.includes('bed')) ward = v;
+      if (lbl.includes('surgeon') || lbl.includes('consultant')) doctor = v;
+      if (lbl.includes('surgery') || lbl.includes('procedure')) proc = v;
+      if (lbl.includes('billing category')) billType = v;
+      if (lbl.includes('fee') || lbl.includes('payable')) fee = v;
+    });
+
+    var mr = 'DHT-' + Math.floor(100000 + Math.random() * 900000);
+    return {
+      mr: mr,
+      name: name || 'INDOOR PATIENT',
+      father: father || '---',
+      cnic: cnic || '---',
+      phone: phone || '---',
+      ageSex: ageSex,
+      ward: ward,
+      doctor: doctor,
+      proc: proc,
+      billType: billType,
+      fee: fee,
+      date: new Date().toLocaleDateString('en-GB')
+    };
+  }
+
+  // Override window.print so no old function can EVER open a blank white main-window print dialog!
+  window.print = function() {
+    var d = getFormPatientData();
+    if (typeof window.dhtPrint8PageA4 === 'function') {
+      window.dhtPrint8PageA4(d);
+    }
+  };
+
+  // Capture clicks on "Admit Patient & Generate A4 File" AND Top Header Buttons BEFORE old handlers run
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('button');
+    if (!btn) return;
+    var txt = (btn.innerText || '').trim();
+
+    // 1. "Admit Patient & Generate A4 File" button in IPD Form
+    if (txt.includes('Admit Patient') || txt.includes('Generate A4 File')) {
+      var d = getFormPatientData();
+      // Let form save the patient record first, then immediately print filled 8-page file in isolated iframe!
+      setTimeout(function() {
+        if (typeof window.dhtPrint8PageA4 === 'function') {
+          window.dhtPrint8PageA4(d);
+        }
+      }, 250);
+    }
+
+    // 2. Top Header "Print 8-Page A4 File" button -> reads current form values!
+    if (txt.includes('Print 8-Page A4 File')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      var dTop = getFormPatientData();
+      if (typeof window.dhtPrint8PageA4 === 'function') {
+        window.dhtPrint8PageA4(dTop);
+      }
+    }
+
+    // 3. Top Header "Print 80mm Thermal" button -> reads current form values!
+    if (txt.includes('Print 80mm Thermal')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      var dTherm = getFormPatientData();
+      if (typeof window.dhtPrintThermal80mm === 'function') {
+        window.dhtPrintThermal80mm(dTherm);
+      }
+    }
+  }, true);
+})();
+</script>
 </body>
 </html>
 
