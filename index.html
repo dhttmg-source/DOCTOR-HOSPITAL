@@ -14187,6 +14187,431 @@ window.addEventListener("DOMContentLoaded", () => {
   document.head.appendChild(styleFix);
 })();
 </script>
+  <!-- =========================================================================
+     PART 71: GUARANTEED BLOB-URL NEW TAB A4 PRINT ENGINE (ZERO BLANK PAGES)
+     Fixes Chrome blank print preview by generating a standalone HTML Blob URL
+     ========================================================================= -->
+<script>
+(function() {
+  function getPrintStyles() {
+    return `
+      @page { size: A4 portrait; margin: 6mm; }
+      * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      body { margin: 0; padding: 0; background: #ffffff; color: #0f172a; font-family: 'Segoe UI', Arial, sans-serif; font-size: 10.5px; line-height: 1.32; }
+      .a4-page { width: 100%; min-height: 281mm; border: 2px solid #0f172a; padding: 7mm 8mm; page-break-after: always; break-after: page; display: flex; flex-direction: column; justify-content: space-between; position: relative; background: #fff; }
+      .a4-page:last-child { page-break-after: auto; break-after: auto; }
+      .wm { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-33deg); font-size: 38px; font-weight: 800; color: rgba(15,23,42,0.045); white-space: nowrap; pointer-events: none; z-index: 0; }
+      .hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 2.5px solid #0b1f3a; padding-bottom: 5px; margin-bottom: 6px; position: relative; z-index: 1; }
+      .hdr-title { font-size: 19px; font-weight: 800; color: #0b1f3a; letter-spacing: 0.4px; margin: 0; }
+      .hdr-sub { font-size: 9.5px; font-weight: 700; color: #0f766e; margin: 2px 0; }
+      .hdr-addr { font-size: 8.5px; color: #334155; }
+      .logo-box { text-align: center; }
+      .dht-badge { background: #0b1f3a; color: #fff; padding: 4px 12px; border-radius: 5px; font-weight: 900; font-size: 16px; letter-spacing: 1px; border-bottom: 3px solid #0d9488; display: inline-block; }
+      .dht-badge small { display: block; font-size: 6.5px; color: #5eead4; letter-spacing: 1.5px; font-weight: 700; }
+      .dua { font-size: 10.5px; font-weight: 700; color: #0b1f3a; margin-top: 2px; direction: rtl; }
+      .sec-bar { background: #0b1f3a; color: #fff; padding: 4px 8px; font-weight: 700; font-size: 10px; display: flex; justify-content: space-between; align-items: center; margin: 5px 0; border-radius: 2px; position: relative; z-index: 1; }
+      .sec-teal { background: #0f766e; color: #fff; padding: 3.5px 8px; font-weight: 700; font-size: 9.5px; margin: 5px 0 3px; border-radius: 2px; position: relative; z-index: 1; }
+      table { width: 100%; border-collapse: collapse; margin-bottom: 4px; position: relative; z-index: 1; }
+      td, th { border: 1px solid #475569; padding: 4px 6px; vertical-align: top; text-align: left; }
+      th { background: #f1f5f9; color: #0b1f3a; font-weight: 700; font-size: 9px; }
+      .lbl { font-weight: 700; color: #0b1f3a; }
+      .val { font-weight: 600; color: #000; }
+      .urdu { direction: rtl; text-align: right; font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', Tahoma, Arial, sans-serif; line-height: 1.75; font-size: 10.5px; }
+      .box-lines { border: 1px solid #475569; padding: 5px 7px; margin-bottom: 5px; position: relative; z-index: 1; }
+      .line-row { border-bottom: 1px solid #94a3b8; height: 19px; }
+      .sig-row { display: flex; justify-content: space-between; margin-top: 14px; padding-top: 4px; position: relative; z-index: 1; }
+      .sig-box { width: 31%; border-top: 1.5px solid #0f172a; text-align: center; font-weight: 700; font-size: 8.8px; padding-top: 3px; color: #0b1f3a; }
+      .ftr { border-top: 1.5px solid #0b1f3a; padding-top: 4px; margin-top: 6px; display: flex; justify-content: space-between; align-items: center; font-size: 8.5px; font-weight: 700; color: #334155; position: relative; z-index: 1; }
+      .print-toolbar { background: #0b1f3a; color: #fff; padding: 10px 18px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 9999; box-shadow: 0 2px 8px rgba(0,0,0,0.25); }
+      .print-btn { background: #0d9488; color: #fff; border: none; padding: 8px 18px; border-radius: 6px; font-weight: 700; font-size: 13px; cursor: pointer; }
+      @media print { .print-toolbar { display: none !important; } }
+    `;
+  }
+
+  function headerHTML(subTitle) {
+    return `
+      <div class="wm">DOCTORS HOSPITAL TIMERGARA</div>
+      <div class="hdr">
+        <div>
+          <h1 class="hdr-title">DOCTORS HOSPITAL TIMERGARA</h1>
+          <div class="hdr-sub">MULTI-SPECIALTY SURGICAL, MEDICAL & MATERNITY CENTER — DIR LOWER</div>
+          <div class="hdr-addr">Opposite DHQ Hospital Timergara • 24/7 Emergency & Helpline: 0945-821666</div>
+        </div>
+        <div class="logo-box">
+          <div class="dht-badge">DHT<small>TIMERGARA</small></div>
+          <div class="dua">وَإِذَا مَرِضْتُ فَهُوَ يَشْفِينِ</div>
+        </div>
+      </div>
+      <div class="sec-bar"><span>${subTitle}</span><span>KP-HCC REGISTERED HOSPITAL</span></div>
+    `;
+  }
+
+  function footerHTML(pageNum) {
+    return `
+      <div class="ftr">
+        <span>Initialized by: INAM | Electronic Clinical Record</span>
+        <span class="urdu" style="font-size:10px;">بالمقابل ڈی ایچ کیو ہسپتال تیمرگرہ • فون: 0945-821666</span>
+        <span>Page ${pageNum} of 8</span>
+      </div>
+    `;
+  }
+
+  function buildFull8Pages(p) {
+    p = p || {};
+    const name = p.name || '';
+    const fh = p.father || p.guardian || '';
+    const mr = p.id || p.mr || 'DHT-';
+    const mob = p.phone || p.mobile || '03____-_______';
+    const ageSex = (p.age ? p.age + ' Y' : '___ Y') + ' / ' + (p.gender || p.sex || '___');
+    const cnic = p.cnic || '_____-_______-_';
+    const ward = p.ward || p.bed || '';
+    const cat = p.billingType || p.category || '';
+    const doa = p.date || '___/___/2027';
+    const op = p.procedure || p.diagnosis || p.service || '';
+    const doc = p.doctor || p.consultant || '';
+
+    const p1 = `<div class="a4-page"><div>
+      ${headerHTML('INDOOR PATIENT ADMISSION FILE & CLINICAL RECORD')}
+      <table>
+        <tr><td style="width:52%"><span class="lbl">Patient Full Name:</span> <span class="val">${name}</span></td><td><span class="lbl">MR / Visit No#:</span> <span class="val">${mr}</span></td></tr>
+        <tr><td><span class="lbl">Father / Husband Name:</span> <span class="val">${fh}</span></td><td><span class="lbl">Mobile Number:</span> <span class="val">${mob}</span></td></tr>
+        <tr><td><span class="lbl">Age / Sex:</span> <span class="val">${ageSex}</span></td><td><span class="lbl">Patient / Attendant CNIC#:</span> <span class="val">${cnic}</span></td></tr>
+        <tr><td><span class="lbl">Admitted At (Ward / Room / Bed):</span> <span class="val">${ward}</span></td><td><span class="lbl">Billing Category:</span> <span class="val">${cat || '☐ Sehat Card Plus   ☐ Private Cash'}</span></td></tr>
+        <tr><td><span class="lbl">Date & Time of Admission (DOA):</span> <span class="val">${doa}</span></td><td><span class="lbl">Date & Time of Discharge (DOD):</span> ___/___/2027</td></tr>
+        <tr><td colspan="2"><span class="lbl">Provisional Diagnosis / Operation Name:</span> <span class="val">${op}</span></td></tr>
+        <tr><td><span class="lbl">Primary Consultant / Surgeon:</span> <span class="val">${doc}</span></td><td><span class="lbl">Anesthetist / Medical Officer:</span></td></tr>
+        <tr><td colspan="2" style="height:26px;"><span class="lbl">Complete Residential Address:</span></td></tr>
+      </table>
+      <div class="sec-teal">INITIAL CLINICAL TRIAGE & ADMISSION ASSESSMENT</div>
+      <table>
+        <tr>
+          <td><span class="lbl">BP:</span> ____/____ mmHg</td>
+          <td><span class="lbl">Pulse:</span> ____ /min</td>
+          <td><span class="lbl">Temp:</span> ____ °F</td>
+          <td><span class="lbl">SpO2:</span> ____ %</td>
+          <td><span class="lbl">RBS:</span> ____ mg/dL</td>
+        </tr>
+        <tr><td colspan="3"><span class="lbl">Known Drug / Food Allergies:</span> ☐ Nil Known &nbsp;&nbsp; ☐ Yes: ______________________</td><td colspan="2"><span class="lbl">Blood Group & Rh:</span> ______________</td></tr>
+        <tr><td colspan="5" style="height:48px;"><span class="lbl">Chief Complaints & History of Present Illness:</span></td></tr>
+        <tr><td colspan="5" style="height:40px;"><span class="lbl">Past Medical / Surgical History (DM / HTN / IHD / Asthma / Hepatitis):</span></td></tr>
+      </table>
+      <div class="sec-teal">INDOOR FILE CONTENTS INDEX (8-PAGE STANDARD CLINICAL RECORD)</div>
+      <table>
+        <tr><th style="width:12%">Page</th><th style="width:52%">Clinical Document Title</th><th>Responsible Staff / Verification</th></tr>
+        <tr><td><b>Page 01</b></td><td>Patient Admission Face Sheet & Initial Triage</td><td>Reception / Admitting Medical Officer</td></tr>
+        <tr><td><b>Page 02</b></td><td>Bilingual Anesthesia & Surgery Informed Consent (اجازت نامہ)</td><td>Anesthetist / Surgeon & Patient/Relative</td></tr>
+        <tr><td><b>Page 03</b></td><td>Operation Theater (OT) Notes & Scrub Nurse Count</td><td>Operating Surgeon / First Assistant / Scrub Nurse</td></tr>
+        <tr><td><b>Page 04</b></td><td>Indoor Medication & Treatment Administration Chart</td><td>Consultant Physician & Staff Nurse</td></tr>
+        <tr><td><b>Page 05</b></td><td>Intra-Operative Anesthesia Monitoring Sheet</td><td>Consultant Anesthetist & OT Anesthesia Tech</td></tr>
+        <tr><td><b>Page 06</b></td><td>24-Hour Vital Signs & Fluid Intake / Output Chart</td><td>ICU / Ward Duty Nursing Staff</td></tr>
+        <tr><td><b>Page 07</b></td><td>Daily Physician Rounds & Nursing Progress Notes</td><td>Consultant / Medical Officer / Duty Nurse</td></tr>
+        <tr><td><b>Page 08</b></td><td>Official Discharge Summary, Home Rx & Gate Clearance</td><td>Consultant / RMO / Billing Counter</td></tr>
+      </table>
+    </div><div>
+      <div class="sig-row">
+        <div class="sig-box">Attendant / Patient Signature</div>
+        <div class="sig-box">Admitting Medical Officer Sign & Stamp</div>
+        <div class="sig-box">Consultant In-Charge Sign & Stamp</div>
+      </div>
+      ${footerHTML(1)}
+    </div></div>`;
+
+    const miniPat = `<table>
+      <tr><td style="width:36%"><span class="lbl">Patient:</span> ${name}</td><td style="width:28%"><span class="lbl">Father/Husband:</span> ${fh}</td><td style="width:16%"><span class="lbl">Age/Sex:</span> ${ageSex}</td><td><span class="lbl">MR#:</span> ${mr}</td></tr>
+      <tr><td><span class="lbl">Ward/Bed:</span> ${ward}</td><td><span class="lbl">Consultant:</span> ${doc}</td><td><span class="lbl">DOA:</span> ${doa}</td><td><span class="lbl">DOD:</span> ___/___/27</td></tr>
+    </table>`;
+
+    const p2 = `<div class="a4-page"><div>
+      ${headerHTML('ANESTHESIA & SURGERY INFORMED CONSENT (اجازت نامہ برائے بے ہوشی و آپریشن)')}
+      ${miniPat}
+      <table>
+        <tr><td><span class="lbl">Nature of Operation:</span> ☐ Emergency &nbsp; ☐ Elective</td><td><span class="lbl">Type of Surgery:</span> ☐ Minor &nbsp; ☐ Major &nbsp; ☐ Extensive Major</td><td><span class="lbl">Anesthesia Risk:</span> ☐ Routine &nbsp; ☐ High Risk</td></tr>
+        <tr><td colspan="2"><span class="lbl">Proposed Surgical Procedure:</span> ${op}</td><td><span class="lbl">Consent Given By:</span> ☐ Self &nbsp; ☐ Relative</td></tr>
+      </table>
+      <div class="sec-teal">PART-I: STATEMENT BY ANESTHETIST / DOCTOR TAKING CONSENT (حصہ اول: بیان برائے ڈاکٹر)</div>
+      <div class="box-lines">
+        <div>I have thoroughly examined the patient physically and reviewed all pre-operative investigations. I have clearly explained the following matters in simple language understood by the patient and attendant:<br>
+        <b>(a)</b> Technique of proposed Anesthesia (General / Spinal / Epidural / Local) and surgical procedure.<br>
+        <b>(b)</b> Possible medical risks, drug reactions, bleeding, ICU requirement, or unforeseen complications.<br>
+        <b>(c)</b> All questions raised by the patient/attendant regarding anesthesia and surgery have been answered satisfactorily.</div>
+        <div class="urdu" style="margin-top:6px; border-top:1px dashed #cbd5e1; padding-top:4px;">
+          میں نے مریض کا مکمل طور پر جسمانی معائنہ کر لیا ہے اور تمام ضروری ٹیسٹ دیکھ لیے ہیں۔ میں نے بے ہوشی اور آپریشن سے متعلق تمام مندرجہ ذیل معاملات کی مکمل وضاحت اس طرح کر دی ہے کہ مریض اور لواحقین کو اچھی طرح سمجھ آ جائے:<br>
+          <b>ا۔</b> بے ہوشی دینے کا طریقہ کار (جنرل / سپائنل / لوکل اینستھیزیا)۔<br>
+          <b>ب۔</b> بے ہوشی اور آپریشن سے متعلق ممکنہ پیچیدگیاں اور خطرات۔<br>
+          <b>ج۔</b> بعد از بے ہوشی یا کسی ناگہانی صورتحال بارے مریض یا لواحقین کے ذہن میں جو سوالات تھے ان کے تسلی بخش جوابات دے دیے گئے ہیں۔
+        </div>
+        <div class="sig-row" style="margin-top:22px;">
+          <div class="sig-box" style="width:45%">Name & Signature of Doctor Taking Consent</div>
+          <div class="sig-box" style="width:45%">PMDC Reg # / Date & Time</div>
+        </div>
+      </div>
+      <div class="sec-teal">PART-II: DECLARATION BY PATIENT / NEXT OF KIN (حصہ دوم: بیان برائے مریض یا لواحقین)</div>
+      <div class="box-lines">
+        <div><b>1.</b> The doctor has explained to me in detail that anesthesia is necessary to relieve pain and perform the operation safely, and that during anesthesia or surgery unforeseen complications including risk to life may occur.<br>
+        <b>2.</b> The anesthetist has informed me about all factors, alternative options, and potential risks of anesthesia.<br>
+        <b>3.</b> All my questions have been answered satisfactorily. Understanding all explained facts, I voluntarily give full permission to administer anesthesia and perform the operation.</div>
+        <div class="urdu" style="margin-top:6px; border-top:1px dashed #cbd5e1; padding-top:4px;">
+          <b>ا۔</b> مجھے ڈاکٹر صاحب نے تسلی اور تفصیل سے سمجھا دیا ہے کہ دوران آپریشن درد ختم کرنے اور آپریشن کرنے کے لیے بے ہوشی ضروری ہے، اور دوران بے ہوشی یا آپریشن کسی ناگہانی پیچیدگی کی صورت میں میری یا میرے مریض کی جان کو خطرہ یا موت بھی واقع ہو سکتی ہے۔<br>
+          <b>ب۔</b> بے ہوشی کے ڈاکٹر نے مجھے بے ہوشی کے تمام عوامل اور خطرات سے مکمل طور پر آگاہ کر دیا ہے۔<br>
+          <b>ج۔</b> مجھے بے ہوشی کے ڈاکٹر نے تمام سوالات کے تسلی بخش جوابات دے دیے ہیں اور میں ان کی بتائی ہوئی تمام معلومات کو سمجھ کر اپنی مکمل رضامندی سے بے ہوشی دینے اور آپریشن کرنے کی اجازت دیتا / دیتی ہوں۔
+        </div>
+      </div>
+      <table>
+        <tr><td style="width:50%; height:26px;"><span class="lbl">Patient / Attendant Name (نام):</span></td><td style="height:26px;"><span class="lbl">Relation with Patient (رشتہ):</span></td></tr>
+        <tr><td style="height:26px;"><span class="lbl">CNIC Number (شناختی کارڈ نمبر):</span> [ _____ - _______ - _ ]</td><td style="height:26px;"><span class="lbl">Mobile Number (موبائل نمبر):</span></td></tr>
+        <tr><td style="height:36px;"><span class="lbl">Signature / Thumb Impression (دستخط / انگوٹھا):</span></td><td style="height:36px;"><span class="lbl">Witness Name & Signature (گواہ دستخط):</span></td></tr>
+      </table>
+    </div><div>${footerHTML(2)}</div></div>`;
+
+    const p3 = `<div class="a4-page"><div>
+      ${headerHTML('OPERATION THEATER (OT) NOTES (آپریشن تھیٹر نوٹس)')}
+      ${miniPat}
+      <table>
+        <tr><td style="width:50%"><span class="lbl">Operating Surgeon:</span> ${doc}</td><td><span class="lbl">First / Second Assistant:</span></td></tr>
+        <tr><td><span class="lbl">Consultant Anesthetist:</span></td><td><span class="lbl">Anesthesia Type Given:</span> ☐ GA &nbsp; ☐ Spinal &nbsp; ☐ Epidural &nbsp; ☐ Local</td></tr>
+        <tr><td><span class="lbl">Operation Date & OT Room:</span> ___/___/2027 | OT-___</td><td><span class="lbl">Duration of Procedure:</span> Start: ____:____ &nbsp; End: ____:____ (____ mins)</td></tr>
+        <tr><td colspan="2"><span class="lbl">Pre-Operative Diagnosis:</span> __________________________________________________ <span class="lbl">ICD-10:</span> [________]</td></tr>
+        <tr><td colspan="2"><span class="lbl">Post-Operative Diagnosis:</span> _________________________________________________ <span class="lbl">ICD-10:</span> [________]</td></tr>
+        <tr><td colspan="2"><span class="lbl">Exact Operation Performed:</span> <span class="val">${op}</span></td></tr>
+      </table>
+      <div class="sec-teal">SECTION-II: OPERATIVE PROCEDURE, INCISION & FINDINGS (TO BE FILLED BY SURGEON)</div>
+      <div class="box-lines"><div class="lbl">1. Incision, Surgical Steps & Operative Procedure:</div>
+        <div class="line-row"></div><div class="line-row"></div><div class="line-row"></div><div class="line-row"></div><div class="line-row"></div><div class="line-row"></div><div class="line-row"></div>
+      </div>
+      <div class="box-lines"><div class="lbl">2. Intra-Operative Findings, Estimated Blood Loss & Specimen Sent for Histopathology:</div>
+        <div class="line-row"></div><div class="line-row"></div><div class="line-row"></div><div class="line-row"></div>
+      </div>
+      <div class="box-lines"><div class="lbl">3. Immediate Post-Operative Orders (NPO, IV Fluids, Antibiotics, Analgesia, Drain/Foley Care):</div>
+        <div class="line-row"></div><div class="line-row"></div><div class="line-row"></div><div class="line-row"></div>
+      </div>
+      <div class="sec-teal">SECTION-III: SURGICAL SAFETY & SCRUB NURSE INSTRUMENT / GAUZE COUNT</div>
+      <table>
+        <tr><td><span class="lbl">Sponge / Gauze Count:</span><br>☐ Correct &nbsp; ☐ Incorrect</td><td><span class="lbl">Instruments Count:</span><br>☐ Correct &nbsp; ☐ Incorrect</td><td><span class="lbl">Needles / Blades Count:</span><br>☐ Correct &nbsp; ☐ Incorrect</td><td><span class="lbl">Drain / Pack Placed:</span><br>☐ None &nbsp; ☐ Yes: _______</td></tr>
+      </table>
+    </div><div>
+      <div class="sig-row">
+        <div class="sig-box">Scrub Nurse Name & Signature</div>
+        <div class="sig-box">First Assistant Signature</div>
+        <div class="sig-box">Operating Surgeon Signature & Stamp</div>
+      </div>
+      ${footerHTML(3)}
+    </div></div>`;
+
+    let medRows = '';
+    for (let i = 1; i <= 8; i++) {
+      medRows += `
+        <tr><td rowspan="5" style="width:35%"><b>${i}.</b></td><td style="width:9%; text-align:center; font-weight:700;">6 AM</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><td style="text-align:center; font-weight:700;">12 PM</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><td style="text-align:center; font-weight:700;">2 PM</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><td style="text-align:center; font-weight:700;">6 PM</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><td style="text-align:center; font-weight:700;">10 PM</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      `;
+    }
+    const p4 = `<div class="a4-page"><div>
+      ${headerHTML('INDOOR MEDICATION & TREATMENT CHART (ادویات و علاج چارٹ)')}
+      ${miniPat}
+      <table>
+        <tr><td style="background:#f8fafc; font-weight:700; font-size:9px;">Schedule Key: OD = 6 AM &nbsp;|&nbsp; BD = 6 AM - 6 PM &nbsp;|&nbsp; TDS = 6 AM - 2 PM - 10 PM &nbsp;|&nbsp; QID = 6 AM - 12 PM - 6 PM - 12 AM &nbsp;|&nbsp; Allergies: ______________</td></tr>
+      </table>
+      <table>
+        <tr><th style="width:35%">MEDICATION NAME / DOSE / ROUTE / FREQUENCY / DR SIGN</th><th style="width:9%; text-align:center;">TIME</th><th style="text-align:center;">D-1</th><th style="text-align:center;">D-2</th><th style="text-align:center;">D-3</th><th style="text-align:center;">D-4</th><th style="text-align:center;">D-5</th><th style="text-align:center;">D-6</th><th style="text-align:center;">D-7</th><th style="text-align:center;">D-8</th></tr>
+        ${medRows}
+      </table>
+    </div><div>${footerHTML(4)}</div></div>`;
+
+    const vParams = ['Resp Rate', 'SpO2 (%)', 'Temp (°F)', 'BP Sys', 'BP Dia', 'Heart Rate', 'IV Fluids', 'Urine Out', 'Blood Loss'];
+    const vRows = vParams.map(vp => `<tr><td style="font-weight:700; font-size:8.5px;">${vp}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('');
+    const p5 = `<div class="a4-page"><div>
+      ${headerHTML('INTRA-OPERATIVE ANESTHESIA RECORD (دوران آپریشن بے ہوشی چارٹ)')}
+      ${miniPat}
+      <table>
+        <tr><td><span class="lbl">Weight:</span> ____ kg</td><td><span class="lbl">Blood Group:</span> ______</td><td><span class="lbl">ASA Grade:</span> I &nbsp; II &nbsp; III &nbsp; IV &nbsp; V &nbsp; E</td><td><span class="lbl">Pre-Med:</span> ____________</td></tr>
+        <tr><td><span class="lbl">OT Entry:</span> ___:___</td><td><span class="lbl">Induction:</span> ___:___</td><td><span class="lbl">Incision:</span> ___:___</td><td><span class="lbl">Closure / Reversal:</span> ___:___</td></tr>
+        <tr><td colspan="4"><span class="lbl">Monitors Applied:</span> ☐ ECG &nbsp; ☐ NIBP &nbsp; ☐ Pulse Oximeter (SpO2) &nbsp; ☐ ETCO2 &nbsp; ☐ Temp &nbsp; ☐ IV Line Maintained</td></tr>
+      </table>
+      <div style="display:flex; gap:6px;">
+        <div style="width:52%">
+          <div class="sec-teal">GENERAL ANESTHESIA & AIRWAY</div>
+          <table>
+            <tr><td><span class="lbl">Airway:</span> ☐ Oral ☐ Nasal ☐ LMA ☐ ETT Size: ____</td></tr>
+            <tr><td><span class="lbl">Ventilation:</span> ☐ Cuffed ☐ Uncuffed ☐ Ventilator ☐ Mask</td></tr>
+            <tr><td><span class="lbl">Gases:</span> O2: ___L &nbsp; N2O: ___L &nbsp; ☐ Sevoflurane ☐ Isoflurane</td></tr>
+            <tr><td><span class="lbl">Reversal Time:</span> _________ &nbsp; <span class="lbl">Extubation:</span> _________</td></tr>
+          </table>
+          <div class="sec-teal">REGIONAL ANESTHESIA (SPINAL / EPIDURAL)</div>
+          <table>
+            <tr><td><span class="lbl">Technique:</span> ☐ Spinal &nbsp; ☐ Epidural &nbsp; ☐ CSE &nbsp;|&nbsp; <span class="lbl">Needle:</span> ______</td></tr>
+            <tr><td><span class="lbl">Position:</span> ☐ Sitting ☐ Lateral &nbsp;|&nbsp; <span class="lbl">Approach:</span> ☐ Median ☐ Para</td></tr>
+            <tr><td><span class="lbl">Space Level:</span> ☐ L2-L3 &nbsp; ☐ L3-L4 &nbsp; ☐ L4-L5 &nbsp;|&nbsp; <span class="lbl">Attempts:</span> ____</td></tr>
+            <tr><td style="height:26px;"><span class="lbl">Drugs & Skin Infiltration:</span></td></tr>
+            <tr><td><span class="lbl">Epidural LOR:</span> ____ cm &nbsp; <span class="lbl">Fixed:</span> ____ cm &nbsp; <span class="lbl">Sensory:</span> ______</td></tr>
+          </table>
+          <div class="sec-teal">POSITION & ADVERSE EVENTS</div>
+          <table>
+            <tr><td><span class="lbl">Position:</span> ☐ Supine ☐ Prone ☐ Lithotomy ☐ Trendelenburg ☐ Lateral</td></tr>
+            <tr><td><span class="lbl">Eye/Pressure Care:</span> ☐ Tape/Pads ☐ Gel Pads &nbsp;|&nbsp; <span class="lbl">Course:</span> ☐ Uneventful</td></tr>
+            <tr><td><span class="lbl">Adverse Event?</span> ☐ No ☐ Yes: ____________________________</td></tr>
+            <tr><td>☐ Unplanned Ventilator &nbsp; ☐ SpO2 &lt;90% &gt;5m &nbsp; ☐ Hypotension / Bradycardia</td></tr>
+          </table>
+        </div>
+        <div style="width:48%">
+          <div class="sec-teal">INTRA-OPERATIVE VITALS & FLUIDS GRID</div>
+          <table>
+            <tr><th style="width:24%">Param</th><th>15m</th><th>30m</th><th>45m</th><th>60m</th><th>75m</th><th>90m</th><th>105m</th><th>120m</th></tr>
+            ${vRows}
+          </table>
+          <div class="sec-teal">INTRA-OPERATIVE MEDICATIONS GIVEN</div>
+          <table>
+            <tr><th style="width:46%">Drug & Dose</th><th>Ordered</th><th>By</th><th>Time</th></tr>
+            <tr><td style="height:19px;"></td><td></td><td></td><td></td></tr>
+            <tr><td style="height:19px;"></td><td></td><td></td><td></td></tr>
+            <tr><td style="height:19px;"></td><td></td><td></td><td></td></tr>
+            <tr><td style="height:19px;"></td><td></td><td></td><td></td></tr>
+            <tr><td style="height:19px;"></td><td></td><td></td><td></td></tr>
+            <tr><td style="height:19px;"></td><td></td><td></td><td></td></tr>
+            <tr><td style="height:19px;"></td><td></td><td></td><td></td></tr>
+          </table>
+        </div>
+      </div>
+      <div class="sec-teal">IMMEDIATE POST-ANESTHESIA RECOVERY STATUS IN OT</div>
+      <table>
+        <tr><td><span class="lbl">BP:</span> ___/___</td><td><span class="lbl">Pulse:</span> ___/m</td><td><span class="lbl">RR:</span> ___/m</td><td><span class="lbl">SpO2:</span> ___%</td><td><span class="lbl">Temp:</span> ___°F</td><td><span class="lbl">Pain:</span> ___/10</td></tr>
+        <tr><td colspan="3"><span class="lbl">Airway:</span> ☐ Patent & Clear</td><td colspan="3"><span class="lbl">Consciousness:</span> ☐ Awake & Oriented</td></tr>
+      </table>
+    </div><div>
+      <div class="sig-row">
+        <div class="sig-box" style="width:45%">Anesthesia Tech / OT Nurse Name & Sign</div>
+        <div class="sig-box" style="width:45%">Consultant Anesthetist Name, Sign & Stamp</div>
+      </div>
+      ${footerHTML(5)}
+    </div></div>`;
+
+    let vChartRows = '', ioChartRows = '';
+    for (let r = 0; r < 11; r++) {
+      vChartRows += `<tr><td style="height:18px;"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`;
+      ioChartRows += `<tr><td style="height:18px;"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`;
+    }
+    const p6 = `<div class="a4-page"><div>
+      ${headerHTML('24-HOUR VITAL SIGNS & INTAKE / OUTPUT CHART (اہم علامات اور انٹیک آؤٹ پٹ چارٹ)')}
+      ${miniPat}
+      <div class="sec-teal">PART-A: HOURLY / SHIFT VITAL SIGNS & NEUROLOGICAL OBSERVATION</div>
+      <table>
+        <tr><th>DATE/TIME</th><th>TEMP</th><th>HR</th><th>BP</th><th>RR</th><th>SPO2</th><th>O2/RA</th><th>GCS</th><th>RBS</th><th>APNEA</th><th>FITS</th><th>PHOTO</th><th>SIGN</th></tr>
+        ${vChartRows}
+      </table>
+      <div class="sec-teal">PART-B: FLUID INTAKE, DRAINS & OUTPUT BALANCE CHART</div>
+      <table>
+        <tr><th>DATE/TIME</th><th>IVF</th><th>ORAL</th><th>NPO</th><th>NGF</th><th>F/M</th><th>M/F</th><th>VOMIT</th><th>DRAIN-1</th><th>DRAIN-2</th><th>URINE</th><th>STOOL</th><th>SIGN</th></tr>
+        ${ioChartRows}
+      </table>
+      <table><tr><td style="font-weight:700; font-size:9px;">24-Hr Total Intake: ___________ mL &nbsp;&nbsp;|&nbsp;&nbsp; 24-Hr Total Output: ___________ mL &nbsp;&nbsp;|&nbsp;&nbsp; Net Fluid Balance: ___________ mL</td></tr></table>
+    </div><div>${footerHTML(6)}</div></div>`;
+
+    let noteRows = '';
+    for (let n = 0; n < 24; n++) {
+      noteRows += `<tr><td style="width:17%; height:22px;"></td><td style="width:65%"></td><td></td></tr>`;
+    }
+    const p7 = `<div class="a4-page"><div>
+      ${headerHTML('PHYSICIAN ROUNDS & NURSING PROGRESS NOTES (ڈاکٹر اور نرسنگ روزانہ پیش رفت نوٹس)')}
+      ${miniPat}
+      <table>
+        <tr><th style="width:17%">DATE & TIME</th><th style="width:65%">CLINICAL PROGRESS NOTES, CONSULTANT ROUND ORDERS & NURSING CARE</th><th>SIGN / STAMP</th></tr>
+        ${noteRows}
+      </table>
+    </div><div>${footerHTML(7)}</div></div>`;
+
+    const p8 = `<div class="a4-page"><div>
+      ${headerHTML('OFFICIAL DISCHARGE SUMMARY & GATE CLEARANCE (ڈسچارج سمری و ہدایات)')}
+      ${miniPat}
+      <table>
+        <tr><td style="width:55%"><span class="lbl">Operation / Procedure Performed:</span> <span class="val">${op}</span></td><td><span class="lbl">Discharge Status:</span> ☐ Improved &nbsp; ☐ LAMA &nbsp; ☐ Referred</td></tr>
+      </table>
+      <div class="box-lines"><div class="lbl">1. BRIEF CASE SUMMARY & CLINICAL PRESENTATION:</div><div class="line-row"></div><div class="line-row"></div><div class="line-row"></div><div class="line-row"></div></div>
+      <div class="box-lines"><div class="lbl">2. TREATMENT & PROCEDURES GIVEN IN HOSPITAL:</div><div class="line-row"></div><div class="line-row"></div><div class="line-row"></div><div class="line-row"></div></div>
+      <div class="box-lines"><div class="lbl">3. TREATMENT & MEDICATIONS ADVISED AT HOME (گھر پر استعمال کی ادویات):</div><div class="line-row"></div><div class="line-row"></div><div class="line-row"></div><div class="line-row"></div><div class="line-row"></div><div class="line-row"></div></div>
+      <div class="box-lines"><div class="lbl">4. KEY INVESTIGATIONS & HISTOPATHOLOGY / LAB SUMMARY:</div><div class="line-row"></div><div class="line-row"></div><div class="line-row"></div></div>
+      <div class="box-lines"><div class="lbl">5. MEDICAL REST & DIETARY ADVICE:</div><div class="line-row"></div><div class="line-row"></div></div>
+      <div class="box-lines"><div class="lbl">6. FOLLOW-UP REVISIT NOTICE & EMERGENCY WARNING SIGNS:</div><div class="line-row"></div><div class="line-row"></div></div>
+    </div><div>
+      <div class="sig-row">
+        <div class="sig-box">Accounts / Billing Gate Clearance</div>
+        <div class="sig-box">Medical Officer / RMO Signature</div>
+        <div class="sig-box">Consultant Surgeon / Physician Stamp</div>
+      </div>
+      ${footerHTML(8)}
+    </div></div>`;
+
+    return p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8;
+  }
+
+  function launchBlobPrintWindow(title, bodyHTML) {
+    const fullDoc = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>${title}</title>
+  <style>${getPrintStyles()}</style>
+</head>
+<body>
+  <div class="print-toolbar">
+    <div><strong>DOCTORS HOSPITAL TIMERGARA</strong> — Clean A4 Print Ready (8 Full Pages)</div>
+    <button class="print-btn" onclick="window.print()">🖨️ Print All 8 A4 Pages Now</button>
+  </div>
+  ${bodyHTML}
+  <script>
+    window.onload = function() {
+      setTimeout(function() { window.print(); }, 450);
+    };
+  <\/script>
+</body>
+</html>`;
+    const blob = new Blob([fullDoc], { type: 'text/html;charset=utf-8' });
+    const blobUrl = URL.createObjectURL(blob);
+    const win = window.open(blobUrl, '_blank');
+    if (!win) {
+      // Fallback if pop-up blocker is active: open via hidden anchor click
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+  }
+
+  window.printDHTFull8PageFile = function(patientObj) {
+    const html = buildFull8Pages(patientObj || {});
+    launchBlobPrintWindow('DHT Timergara - 8 Page Indoor File', html);
+  };
+
+  window.print8PageIndoorFile = window.printDHTFull8PageFile;
+
+  // Intercept any button click on the page related to 8-page file or blank print
+  document.addEventListener('click', function(e) {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const txt = (btn.innerText || btn.textContent || '').trim();
+    if (txt.includes('8P A4') || txt.includes('8-Page') || txt.includes('DHT Logo')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      // Try to extract patient row info if clicked inside a table row
+      let pData = {};
+      const tr = btn.closest('tr');
+      if (tr) {
+        const cells = tr.querySelectorAll('td');
+        if (cells.length >= 4) {
+          pData.id = (cells[0].innerText || '').trim();
+          pData.name = (cells[1].innerText || '').split('\n')[0].trim();
+          pData.procedure = (cells[2].innerText || '').trim();
+          pData.doctor = (cells[3].innerText || '').trim();
+        }
+      }
+      window.printDHTFull8PageFile(pData);
+    }
+  }, true);
+})();
+</script>
 </body>
 </html>
 
