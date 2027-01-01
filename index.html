@@ -11518,8 +11518,301 @@ window.addEventListener("DOMContentLoaded", () => {
   setTimeout(loadAll679SehatSurgeriesIntoSystem, 200);
 });
 </script>
+  <script>
+// ==================== PART 59: COMPLETE SEHAT CARD OFFICIAL 793 PROCEDURES & MEDICAL DIAGNOSES INTEGRATION (OPD, IPD, LAB/RADIOLOGY & RATE DIRECTORY) ====================
+// Paste this block right before </body> (delete any </body></html> right above it so only the final closing tags remain)
+
+function initComplete793SehatEverywhere() {
+  if (typeof FULL_HOSPITAL_SEHAT_CATALOG_679 === "undefined" || !Array.isArray(FULL_HOSPITAL_SEHAT_CATALOG_679)) {
+    console.warn("Part 58 catalog not found; please ensure Part 58 is pasted before Part 59.");
+    return;
+  }
+
+  injectSehatOfficialPricePickerIntoCoreIPD();
+  injectSehatMedicalDiagnosisPickerIntoOPD();
+  injectSehatOfficialRateDirectoryInClaimsTab();
+}
+
+// 1. Add Official 793 Sehat Card Surgery / Medical Diagnosis Selector directly inside the main IPD Admission Form
+function injectSehatOfficialPricePickerIntoCoreIPD() {
+  const ipdView = document.getElementById("view-ipd");
+  if (!ipdView || document.getElementById("coreIpdSehat793PickerBox")) return;
+
+  const firstCorePanel = Array.from(ipdView.children).find(el => el.classList.contains("panel") && !el.id);
+  if (!firstCorePanel) return;
+
+  const depts = ["ALL DEPARTMENTS (793 ITEMS)", ...Array.from(new Set(FULL_HOSPITAL_SEHAT_CATALOG_679.map(x => x.dept)))];
+  const box = document.createElement("div");
+  box.id = "coreIpdSehat793PickerBox";
+  box.style.cssText = "background:#f0fdf4; border:2px solid #0d9488; border-radius:10px; padding:12px; margin-bottom:14px;";
+  box.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+      <strong style="color:#0a192f; font-size:13.5px;">Official Sehat Card Plus Rate Picker (793 Surgeries &amp; Medical Diagnoses)</strong>
+      <span class="badge badge-sehat" id="coreIpdSplitPreview">Auto Split: 30% Doctor / 70% Hospital &amp; Medicine</span>
+    </div>
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:8px;">
+      <select id="coreIpdDeptSel" class="form-control" onchange="filterCoreIpd793List()">
+        ${depts.map(d => `<option value="${d}">${d}</option>`).join("")}
+      </select>
+      <input id="coreIpdSearchInp" class="form-control" placeholder="Search surgery or medical diagnosis..." oninput="filterCoreIpd793List()">
+      <select id="coreIpdItemSel" class="form-control" onchange="applySelectedSehat793ToCoreIPD()"></select>
+      <button type="button" class="btn btn-teal btn-sm" onclick="applySelectedSehat793ToCoreIPD()">Apply Official Price &amp; 30% Share</button>
+    </div>
+  `;
+
+  const header = firstCorePanel.querySelector(".panel-header");
+  if (header) header.after(box);
+  else firstCorePanel.insertBefore(box, firstCorePanel.firstChild);
+
+  filterCoreIpd793List();
+}
+
+function filterCoreIpd793List() {
+  const dept = document.getElementById("coreIpdDeptSel")?.value || "ALL DEPARTMENTS (793 ITEMS)";
+  const q = (document.getElementById("coreIpdSearchInp")?.value || "").trim().toLowerCase();
+  const sel = document.getElementById("coreIpdItemSel");
+  if (!sel) return;
+
+  const matches = FULL_HOSPITAL_SEHAT_CATALOG_679
+    .map((item, idx) => ({ ...item, idx }))
+    .filter(item => (dept.startsWith("ALL DEPARTMENTS") || item.dept === dept) &&
+      (!q || item.name.toLowerCase().includes(q) || item.dept.toLowerCase().includes(q) || item.code.toLowerCase().includes(q)));
+
+  sel.innerHTML = matches.length === 0
+    ? '<option value="">No matching procedure/diagnosis</option>'
+    : matches.map(m => `<option value="${m.idx}">[${m.dept}] ${m.name} — Rs. ${Number(m.packageRate).toLocaleString()}</option>`).join("");
+}
+
+function applySelectedSehat793ToCoreIPD() {
+  const idxVal = document.getElementById("coreIpdItemSel")?.value;
+  if (idxVal === "" || idxVal === undefined) return;
+  const item = FULL_HOSPITAL_SEHAT_CATALOG_679[Number(idxVal)];
+  if (!item) return;
+
+  const doc30 = Math.round(item.packageRate * 0.30);
+  const hosp70 = item.packageRate - doc30;
+
+  const preview = document.getElementById("coreIpdSplitPreview");
+  if (preview) {
+    preview.innerText = `${item.code}: Rs. ${item.packageRate.toLocaleString()} → Doctor (30%): Rs. ${doc30.toLocaleString()} | Hospital+Med (70%): Rs. ${hosp70.toLocaleString()}`;
+  }
+
+  // Auto-fill standard IPD inputs if present
+  const ipdView = document.getElementById("view-ipd");
+  const corePanel = Array.from(ipdView.children).find(el => el.classList.contains("panel") && !el.id);
+  if (corePanel) {
+    const inputs = corePanel.querySelectorAll("input, select, textarea");
+    inputs.forEach(inp => {
+      const lbl = (inp.closest(".form-group")?.querySelector("label")?.innerText || inp.placeholder || inp.id || "").toLowerCase();
+      if (lbl.includes("fee") || lbl.includes("amount") || lbl.includes("charge") || lbl.includes("price") || lbl.includes("package")) {
+        if (inp.type === "number" || inp.tagName === "INPUT") inp.value = item.packageRate;
+      }
+      if (lbl.includes("procedure") || lbl.includes("diagnosis") || lbl.includes("surgery") || lbl.includes("note") || lbl.includes("operation")) {
+        inp.value = `[${item.code} - ${item.dept}] ${item.name} (Doc 30%: Rs.${doc30}, Hosp+Med 70%: Rs.${hosp70})`;
+      }
+      if (inp.tagName === "SELECT" && (lbl.includes("type") || lbl.includes("mode") || lbl.includes("bill") || lbl.includes("panel"))) {
+        const opt = Array.from(inp.options).find(o => o.text.toLowerCase().includes("sehat"));
+        if (opt) inp.value = opt.value;
+      }
+    });
+  }
+
+  // Sync with Part 57/58 panel if present
+  const spSel = document.getElementById("spSehatSurgerySel");
+  if (spSel) {
+    spSel.value = String(idxVal);
+    if (typeof recalcSehat30OrPrivateSplit === "function") recalcSehat30OrPrivateSplit();
+  }
+}
+
+// 2. Add Official Sehat Card Medical Diagnoses & Procedures Picker into OPD / Emergency Admission
+function injectSehatMedicalDiagnosisPickerIntoOPD() {
+  const opdView = document.getElementById("view-opd");
+  if (!opdView || document.getElementById("opdSehatDiagnosisBox")) return;
+
+  const coreOpd = Array.from(opdView.children).find(el => el.classList.contains("panel") && !el.id);
+  if (!coreOpd) return;
+
+  const medAndAll = FULL_HOSPITAL_SEHAT_CATALOG_679.map((item, idx) => ({ ...item, idx }));
+  const box = document.createElement("div");
+  box.id = "opdSehatDiagnosisBox";
+  box.style.cssText = "background:#eff6ff; border:2px solid #2563eb; border-radius:10px; padding:12px; margin-bottom:14px;";
+  box.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+      <strong style="color:#0a192f; font-size:13.5px;">Sehat Card Official Medical Diagnosis &amp; Emergency Procedure Selector (793 Official Rates)</strong>
+      <span class="badge badge-sehat">Medical Cases (Rs. 1,500 – 6,000) &amp; Emergency Procedures</span>
+    </div>
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:8px;">
+      <input id="opdScSearchInp" class="form-control" placeholder="Type medical diagnosis (e.g. Pneumonia, Dengue, ICU, Stroke, CT)..." oninput="filterOpdSehat793()">
+      <select id="opdScItemSel" class="form-control">
+        ${medAndAll.map(m => `<option value="${m.idx}">[${m.dept}] ${m.name} — Rs. ${Number(m.packageRate).toLocaleString()}</option>`).join("")}
+      </select>
+      <button type="button" class="btn btn-navy btn-sm" onclick="applySehatDiagnosisToOPD()">Load Official Diagnosis &amp; Rate</button>
+    </div>
+  `;
+
+  const header = coreOpd.querySelector(".panel-header");
+  if (header) header.after(box);
+  else coreOpd.insertBefore(box, coreOpd.firstChild);
+}
+
+function filterOpdSehat793() {
+  const q = (document.getElementById("opdScSearchInp")?.value || "").trim().toLowerCase();
+  const sel = document.getElementById("opdScItemSel");
+  if (!sel) return;
+  const matches = FULL_HOSPITAL_SEHAT_CATALOG_679
+    .map((item, idx) => ({ ...item, idx }))
+    .filter(item => !q || item.name.toLowerCase().includes(q) || item.dept.toLowerCase().includes(q));
+
+  sel.innerHTML = matches.length === 0
+    ? '<option value="">No matching diagnosis</option>'
+    : matches.map(m => `<option value="${m.idx}">[${m.dept}] ${m.name} — Rs. ${Number(m.packageRate).toLocaleString()}</option>`).join("");
+}
+
+function applySehatDiagnosisToOPD() {
+  const idxVal = document.getElementById("opdScItemSel")?.value;
+  if (idxVal === "" || idxVal === undefined) return;
+  const item = FULL_HOSPITAL_SEHAT_CATALOG_679[Number(idxVal)];
+  if (!item) return;
+
+  const opdView = document.getElementById("view-opd");
+  const coreOpd = Array.from(opdView.children).find(el => el.classList.contains("panel") && !el.id);
+  if (!coreOpd) return;
+
+  coreOpd.querySelectorAll("input, select, textarea").forEach(inp => {
+    const lbl = (inp.closest(".form-group")?.querySelector("label")?.innerText || inp.placeholder || inp.id || "").toLowerCase();
+    if (lbl.includes("fee") || lbl.includes("amount") || lbl.includes("charge") || lbl.includes("price")) {
+      if (inp.type === "number" || inp.tagName === "INPUT") inp.value = item.packageRate;
+    }
+    if (lbl.includes("diagnosis") || lbl.includes("complaint") || lbl.includes("note") || lbl.includes("procedure")) {
+      inp.value = `[${item.code} - ${item.dept}] ${item.name} (Official Rate: Rs. ${item.packageRate})`;
+    }
+    if (inp.tagName === "SELECT" && (lbl.includes("type") || lbl.includes("mode") || lbl.includes("bill"))) {
+      const opt = Array.from(inp.options).find(o => o.text.toLowerCase().includes("sehat"));
+      if (opt) inp.value = opt.value;
+    }
+  });
+}
+
+// 3. Complete Searchable & Printable Official 793 Sehat Card Rate Directory Panel
+function injectSehatOfficialRateDirectoryInClaimsTab() {
+  const ipdView = document.getElementById("view-ipd");
+  if (!ipdView || document.getElementById("officialSehat793DirectoryPanel")) return;
+
+  const depts = ["ALL DEPARTMENTS", ...Array.from(new Set(FULL_HOSPITAL_SEHAT_CATALOG_679.map(x => x.dept)))];
+  const panel = document.createElement("div");
+  panel.id = "officialSehat793DirectoryPanel";
+  panel.className = "panel";
+  panel.innerHTML = `
+    <div class="panel-header">
+      <h3>Complete Official Sehat Card Rate Directory — All 793 Surgeries, Medical Diagnoses &amp; Diagnostic Packages</h3>
+      <span class="badge badge-sehat">793 Official Rates • Auto 30% Doctor / 70% Hospital &amp; Medicine Breakdown</span>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+      <select id="dir793DeptSel" class="form-control" style="max-width:240px;" onchange="renderSehat793DirectoryTable()">
+        ${depts.map(d => `<option value="${d}">${d}</option>`).join("")}
+      </select>
+      <input id="dir793SearchInp" class="form-control" style="max-width:300px;" placeholder="Search among all 793 operations &amp; medical cases..." oninput="renderSehat793DirectoryTable()">
+      <button type="button" class="btn btn-navy" onclick="printFilteredSehat793DirectoryA4()">Print Official Rate List (A4 Barcode)</button>
+    </div>
+    <div class="table-wrap" style="max-height:420px; overflow-y:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Department</th>
+            <th>Official Operation / Medical Diagnosis</th>
+            <th>Sehat Card Price (Rs.)</th>
+            <th>Doctor Share (30%)</th>
+            <th>Hospital &amp; Med (70%)</th>
+          </tr>
+        </thead>
+        <tbody id="sehat793DirectoryBody"></tbody>
+      </table>
+    </div>
+  `;
+  ipdView.appendChild(panel);
+  renderSehat793DirectoryTable();
+}
+
+function getFiltered793DirectoryItems() {
+  const dept = document.getElementById("dir793DeptSel")?.value || "ALL DEPARTMENTS";
+  const q = (document.getElementById("dir793SearchInp")?.value || "").trim().toLowerCase();
+  return FULL_HOSPITAL_SEHAT_CATALOG_679.filter(item =>
+    (dept === "ALL DEPARTMENTS" || item.dept === dept) &&
+    (!q || item.name.toLowerCase().includes(q) || item.dept.toLowerCase().includes(q) || item.code.toLowerCase().includes(q))
+  );
+}
+
+function renderSehat793DirectoryTable() {
+  const tbody = document.getElementById("sehat793DirectoryBody");
+  if (!tbody) return;
+  const rows = getFiltered793DirectoryItems();
+  tbody.innerHTML = rows.length === 0
+    ? '<tr><td colspan="6" style="color:var(--muted);">No matching Sehat Card procedure found.</td></tr>'
+    : rows.map(s => {
+      const doc30 = Math.round(s.packageRate * 0.30);
+      const hosp70 = s.packageRate - doc30;
+      return `
+        <tr>
+          <td><b>${s.code}</b></td>
+          <td><span class="badge badge-sehat">${s.dept}</span></td>
+          <td><b>${s.name}</b></td>
+          <td><b>Rs. ${Number(s.packageRate).toLocaleString()}</b></td>
+          <td style="color:#15803d; font-weight:800;">Rs. ${doc30.toLocaleString()}</td>
+          <td style="color:#1d4ed8; font-weight:800;">Rs. ${hosp70.toLocaleString()}</td>
+        </tr>
+      `;
+    }).join("");
+}
+
+function printFilteredSehat793DirectoryA4() {
+  const rows = getFiltered793DirectoryItems();
+  const dept = document.getElementById("dir793DeptSel")?.value || "ALL DEPARTMENTS";
+  const barcode = (typeof makeSvgBarcode === "function") ? makeSvgBarcode("SC-793-DIR") : "";
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+  area.innerHTML = `
+    <div style="max-width:790px; margin:auto; border:2px solid #0a192f; padding:20px; font-family:'Segoe UI', Arial, sans-serif;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #0d9488; padding-bottom:10px;">
+        <div>
+          <h2 style="margin:0; color:#0a192f;">DOCTORS HOSPITAL TIMERGARA</h2>
+          <div style="font-size:12px; color:#0f766e; font-weight:800;">OFFICIAL SEHAT CARD PLUS RATE LIST (${dept} • ${rows.length} ITEMS)</div>
+        </div>
+        <div>${barcode}</div>
+      </div>
+      <table style="width:100%; border-collapse:collapse; margin-top:12px; font-size:11px;">
+        <thead><tr style="background:#0a192f; color:#fff;">
+          <th style="padding:5px;">Code</th><th style="padding:5px;">Dept</th><th style="padding:5px; text-align:left;">Operation / Diagnosis</th><th style="padding:5px; text-align:right;">Official Price</th><th style="padding:5px; text-align:right;">Doctor (30%)</th><th style="padding:5px; text-align:right;">Hospital+Med (70%)</th>
+        </tr></thead>
+        <tbody>
+          ${rows.map(s => {
+            const d30 = Math.round(s.packageRate * 0.30);
+            const h70 = s.packageRate - d30;
+            return `<tr>
+              <td style="border:1px solid #cbd5e1; padding:4px;">${s.code}</td>
+              <td style="border:1px solid #cbd5e1; padding:4px;">${s.dept}</td>
+              <td style="border:1px solid #cbd5e1; padding:4px;"><b>${s.name}</b></td>
+              <td style="border:1px solid #cbd5e1; padding:4px; text-align:right;">Rs. ${Number(s.packageRate).toLocaleString()}</td>
+              <td style="border:1px solid #cbd5e1; padding:4px; text-align:right; color:#065f46;"><b>Rs. ${d30.toLocaleString()}</b></td>
+              <td style="border:1px solid #cbd5e1; padding:4px; text-align:right; color:#1e40af;"><b>Rs. ${h70.toLocaleString()}</b></td>
+            </tr>`;
+          }).join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
+  window.print();
+  area.style.display = "none";
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  setTimeout(initComplete793SehatEverywhere, 260);
+});
+</script>
 </body>
 </html>
+
 
 
 
