@@ -13437,6 +13437,692 @@ window.addEventListener("DOMContentLoaded", () => {
   });
 })();
 </script>
+  <!-- =========================================================================
+  PART 70: DEFINITIVE PRINT ENGINE OVERRIDE (FIXES 1 BLANK SHEET ISSUE)
+  Paste at the very end of index.html replacing </body></html>
+========================================================================= -->
+<style id="dht-part70-ultimate-print-style">
+  #dht-p70-print-stage { display: none; }
+  @media print {
+    @page { size: A4 portrait; margin: 5mm; }
+    html, body {
+      background: #ffffff !important;
+      color: #000000 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      width: 100% !important;
+      height: auto !important;
+      overflow: visible !important;
+    }
+    body.dht-printing-active > *:not(#dht-p70-print-stage) {
+      display: none !important;
+    }
+    body.dht-printing-active > #dht-p70-print-stage {
+      display: block !important;
+      position: static !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      width: 100% !important;
+      background: #ffffff !important;
+      color: #000000 !important;
+    }
+    #dht-p70-print-stage, #dht-p70-print-stage * {
+      visibility: visible !important;
+      opacity: 1 !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .dht-a4-sheet {
+      width: 100% !important;
+      min-height: 278mm !important;
+      height: 278mm !important;
+      border: 2px solid #0f2c59 !important;
+      padding: 8mm !important;
+      box-sizing: border-box !important;
+      background: #ffffff !important;
+      color: #000000 !important;
+      font-family: Arial, Helvetica, sans-serif !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: space-between !important;
+      page-break-after: always !important;
+      break-after: page !important;
+      position: relative !important;
+      overflow: hidden !important;
+    }
+    .dht-a4-sheet:last-child {
+      page-break-after: auto !important;
+      break-after: auto !important;
+    }
+    .dht-slip-sheet {
+      width: 100% !important;
+      padding: 8mm !important;
+      box-sizing: border-box !important;
+      background: #ffffff !important;
+      color: #000000 !important;
+      font-family: Arial, Helvetica, sans-serif !important;
+    }
+  }
+</style>
+
+<script>
+(function() {
+  // Create clean root print stage directly under body
+  let stage = document.getElementById('dht-p70-print-stage');
+  if (!stage) {
+    stage = document.createElement('div');
+    stage.id = 'dht-p70-print-stage';
+    document.body.appendChild(stage);
+  }
+
+  function buildHeader(titleEn, titleUr) {
+    return `
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #0f2c59;padding-bottom:6px;margin-bottom:6px;">
+        <div>
+          <div style="font-size:21px;font-weight:900;color:#0f2c59;letter-spacing:0.5px;">DOCTORS HOSPITAL TIMERGARA</div>
+          <div style="font-size:10px;font-weight:700;color:#0d9488;">MULTI-SPECIALTY SURGICAL, MEDICAL &amp; MATERNITY CENTER — DIR LOWER</div>
+          <div style="font-size:9px;color:#334155;">Opposite DHQ Hospital Timergara • Emergency &amp; Helpline: 0945-821666</div>
+        </div>
+        <div style="text-align:center;">
+          <div style="background:#0f2c59;color:#ffffff;font-weight:900;font-size:18px;padding:4px 12px;border-radius:6px;letter-spacing:1px;">DHT</div>
+          <div style="font-size:11px;font-weight:700;color:#0f2c59;margin-top:2px;">وَإِذَا مَرِضْتُ فَهُوَ يَشْفِينِ</div>
+        </div>
+      </div>
+      <div style="background:#0f2c59;color:#ffffff;padding:5px 10px;font-size:11.5px;font-weight:800;display:flex;justify-content:space-between;border-radius:4px;margin-bottom:6px;">
+        <span>${titleEn}</span>
+        <span>${titleUr}</span>
+      </div>
+    `;
+  }
+
+  function buildPatientStrip(p) {
+    return `
+      <table style="width:100%;border-collapse:collapse;font-size:10.5px;margin-bottom:6px;">
+        <tr>
+          <td style="border:1px solid #64748b;padding:4px 6px;width:36%;"><b>Patient Name:</b> ${p.name || '______________________'}</td>
+          <td style="border:1px solid #64748b;padding:4px 6px;width:34%;"><b>Father/Husband:</b> ${p.father || '____________________'}</td>
+          <td style="border:1px solid #64748b;padding:4px 6px;width:14%;"><b>Age/Sex:</b> ${p.age || '__'} / ${p.sex || '__'}</td>
+          <td style="border:1px solid #64748b;padding:4px 6px;width:16%;"><b>MR#:</b> ${p.mr || 'DHT-____'}</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #64748b;padding:4px 6px;"><b>Ward / Bed:</b> ${p.ward || '________________'}</td>
+          <td style="border:1px solid #64748b;padding:4px 6px;"><b>Consultant:</b> ${p.doctor || '____________________'}</td>
+          <td style="border:1px solid #64748b;padding:4px 6px;"><b>DOA:</b> ${p.date || '__/__/2027'}</td>
+          <td style="border:1px solid #64748b;padding:4px 6px;"><b>DOD:</b> __/__/2027</td>
+        </tr>
+      </table>
+    `;
+  }
+
+  function buildFooter(pageNum) {
+    return `
+      <div style="border-top:2px solid #0f2c59;padding-top:4px;margin-top:auto;display:flex;justify-content:space-between;align-items:center;font-size:9.5px;font-weight:700;color:#0f2c59;">
+        <span>Initialized by: INAM | Electronic Clinical Record</span>
+        <span style="font-size:11px;">بالمقابل ڈی ایچ کیو ہسپتال تیمرگرہ • فون: 0945-821666</span>
+        <span>Page ${pageNum} of 8</span>
+      </div>
+    `;
+  }
+
+  function generate8PagesHTML(p) {
+    const p1 = `
+      <div class="dht-a4-sheet">
+        <div>
+          ${buildHeader('INDOOR PATIENT ADMISSION FILE & CLINICAL RECORD', 'داخلہ فائل و کلینیکل ریکارڈ')}
+          <table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:8px;">
+            <tr>
+              <td style="border:1px solid #475569;padding:6px;width:55%;"><b>Patient Full Name:</b> ${p.name || '________________________________'}</td>
+              <td style="border:1px solid #475569;padding:6px;width:45%;"><b>MR / Visit No#:</b> ${p.mr || 'DHT-________'}</td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #475569;padding:6px;"><b>Father / Husband Name:</b> ${p.father || '____________________________'}</td>
+              <td style="border:1px solid #475569;padding:6px;"><b>Mobile Number:</b> ${p.phone || '03____-_______'}</td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #475569;padding:6px;"><b>Age / Sex:</b> ${p.age || '____'} Y / ${p.sex || '______'}</td>
+              <td style="border:1px solid #475569;padding:6px;"><b>Patient / Attendant CNIC#:</b> ${p.cnic || '_____-_______-_'}</td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #475569;padding:6px;"><b>Admitted At (Ward / Room / Bed):</b> ${p.ward || '____________________'}</td>
+              <td style="border:1px solid #475569;padding:6px;"><b>Billing Category:</b> ${p.billing || '☐ Sehat Card Plus  ☐ Private Cash'}</td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #475569;padding:6px;"><b>Date &amp; Time of Admission (DOA):</b> ${p.date || '__/__/2027'}</td>
+              <td style="border:1px solid #475569;padding:6px;"><b>Date &amp; Time of Discharge (DOD):</b> ____/____/2027</td>
+            </tr>
+            <tr>
+              <td colspan="2" style="border:1px solid #475569;padding:6px;"><b>Provisional Diagnosis / Operation Name:</b> ${p.proc || '____________________________________________________'}</td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #475569;padding:6px;"><b>Primary Consultant / Surgeon:</b> ${p.doctor || '______________________'}</td>
+              <td style="border:1px solid #475569;padding:6px;"><b>Anesthetist / Medical Officer:</b> ______________________</td>
+            </tr>
+            <tr>
+              <td colspan="2" style="border:1px solid #475569;padding:6px;"><b>Complete Residential Address:</b> ${p.address || '____________________________________________________________'}</td>
+            </tr>
+          </table>
+
+          <div style="background:#0d9488;color:#fff;padding:4px 8px;font-size:11px;font-weight:800;margin-bottom:4px;">INITIAL CLINICAL TRIAGE &amp; ADMISSION ASSESSMENT</div>
+          <table style="width:100%;border-collapse:collapse;font-size:10.5px;margin-bottom:8px;">
+            <tr>
+              <td style="border:1px solid #475569;padding:5px;"><b>BP:</b> ____/____ mmHg</td>
+              <td style="border:1px solid #475569;padding:5px;"><b>Pulse:</b> ____/min</td>
+              <td style="border:1px solid #475569;padding:5px;"><b>Temp:</b> _____°F</td>
+              <td style="border:1px solid #475569;padding:5px;"><b>SpO2:</b> _____%</td>
+              <td style="border:1px solid #475569;padding:5px;"><b>RBS:</b> _____ mg/dL</td>
+            </tr>
+            <tr>
+              <td colspan="3" style="border:1px solid #475569;padding:5px;"><b>Known Drug / Food Allergies:</b> ☐ Nil Known  ☐ Yes: ________________</td>
+              <td colspan="2" style="border:1px solid #475569;padding:5px;"><b>Blood Group &amp; Rh:</b> ____________</td>
+            </tr>
+            <tr>
+              <td colspan="5" style="border:1px solid #475569;padding:6px;height:42px;vertical-align:top;"><b>Chief Complaints &amp; History of Present Illness:</b></td>
+            </tr>
+            <tr>
+              <td colspan="5" style="border:1px solid #475569;padding:6px;height:36px;vertical-align:top;"><b>Past Medical / Surgical History (DM / HTN / IHD / Asthma / Hepatitis):</b></td>
+            </tr>
+          </table>
+
+          <div style="background:#0f2c59;color:#fff;padding:4px 8px;font-size:11px;font-weight:800;margin-bottom:4px;">INDOOR FILE CONTENTS INDEX (8-PAGE STANDARD CLINICAL RECORD)</div>
+          <table style="width:100%;border-collapse:collapse;font-size:10.5px;">
+            <tr style="background:#e2e8f0;font-weight:800;">
+              <td style="border:1px solid #475569;padding:5px;width:12%;">Page</td>
+              <td style="border:1px solid #475569;padding:5px;width:48%;">Clinical Document Title</td>
+              <td style="border:1px solid #475569;padding:5px;width:40%;">Responsible Staff / Verification</td>
+            </tr>
+            <tr><td style="border:1px solid #475569;padding:5px;"><b>Page 01</b></td><td style="border:1px solid #475569;padding:5px;">Patient Admission Face Sheet &amp; Initial Triage</td><td style="border:1px solid #475569;padding:5px;">Reception / Admitting Medical Officer</td></tr>
+            <tr><td style="border:1px solid #475569;padding:5px;"><b>Page 02</b></td><td style="border:1px solid #475569;padding:5px;">Bilingual Anesthesia &amp; Surgery Informed Consent (اجازت نامہ)</td><td style="border:1px solid #475569;padding:5px;">Anesthetist / Surgeon &amp; Patient/Relative</td></tr>
+            <tr><td style="border:1px solid #475569;padding:5px;"><b>Page 03</b></td><td style="border:1px solid #475569;padding:5px;">Operation Theater (OT) Notes &amp; Scrub Nurse Count</td><td style="border:1px solid #475569;padding:5px;">Operating Surgeon / First Assistant / Scrub Nurse</td></tr>
+            <tr><td style="border:1px solid #475569;padding:5px;"><b>Page 04</b></td><td style="border:1px solid #475569;padding:5px;">Indoor Medication &amp; Treatment Administration Chart</td><td style="border:1px solid #475569;padding:5px;">Consultant Physician &amp; Staff Nurse</td></tr>
+            <tr><td style="border:1px solid #475569;padding:5px;"><b>Page 05</b></td><td style="border:1px solid #475569;padding:5px;">Intra-Operative Anesthesia Monitoring Sheet</td><td style="border:1px solid #475569;padding:5px;">Consultant Anesthetist &amp; OT Anesthesia Tech</td></tr>
+            <tr><td style="border:1px solid #475569;padding:5px;"><b>Page 06</b></td><td style="border:1px solid #475569;padding:5px;">24-Hour Vital Signs &amp; Fluid Intake / Output Chart</td><td style="border:1px solid #475569;padding:5px;">ICU / Ward Duty Nursing Staff</td></tr>
+            <tr><td style="border:1px solid #475569;padding:5px;"><b>Page 07</b></td><td style="border:1px solid #475569;padding:5px;">Daily Physician Rounds &amp; Nursing Progress Notes</td><td style="border:1px solid #475569;padding:5px;">Consultant / Medical Officer / Duty Nurse</td></tr>
+            <tr><td style="border:1px solid #475569;padding:5px;"><b>Page 08</b></td><td style="border:1px solid #475569;padding:5px;">Official Discharge Summary, Home Rx &amp; Gate Clearance</td><td style="border:1px solid #475569;padding:5px;">Consultant / RMO / Billing Counter</td></tr>
+          </table>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:8px;padding-top:16px;font-size:10px;font-weight:700;">
+            <span>___________________________<br>Attendant / Patient Signature</span>
+            <span>___________________________<br>Admitting Medical Officer Sign &amp; Stamp</span>
+            <span>___________________________<br>Consultant In-Charge Sign &amp; Stamp</span>
+          </div>
+          ${buildFooter(1)}
+        </div>
+      </div>
+    `;
+
+    const p2 = `
+      <div class="dht-a4-sheet">
+        <div>
+          ${buildHeader('ANESTHESIA & SURGERY INFORMED CONSENT', 'اجازت نامہ برائے بے ہوشی و آپریشن')}
+          ${buildPatientStrip(p)}
+          <table style="width:100%;border-collapse:collapse;font-size:10.5px;margin-bottom:6px;">
+            <tr>
+              <td style="border:1px solid #475569;padding:5px;width:34%;"><b>Nature of Operation:</b><br>☐ Emergency &nbsp;&nbsp; ☐ Elective</td>
+              <td style="border:1px solid #475569;padding:5px;width:36%;"><b>Type of Surgery:</b><br>☐ Minor &nbsp; ☐ Major &nbsp; ☐ Extensive Major</td>
+              <td style="border:1px solid #475569;padding:5px;width:30%;"><b>Anesthesia Risk:</b><br>☐ Routine &nbsp;&nbsp; ☐ High Risk</td>
+            </tr>
+            <tr>
+              <td colspan="2" style="border:1px solid #475569;padding:5px;"><b>Proposed Surgical Procedure:</b> ${p.proc || '____________________________________'}</td>
+              <td style="border:1px solid #475569;padding:5px;"><b>Consent Given By:</b> ☐ Self ☐ Relative</td>
+            </tr>
+          </table>
+
+          <div style="background:#0d9488;color:#fff;padding:4px 8px;font-size:10.5px;font-weight:800;display:flex;justify-content:space-between;">
+            <span>PART-I: STATEMENT BY ANESTHETIST / DOCTOR TAKING CONSENT</span>
+            <span>(حصہ اول: بیان برائے ڈاکٹر)</span>
+          </div>
+          <div style="border:1px solid #475569;padding:7px;font-size:10px;line-height:1.45;margin-bottom:6px;">
+            I have thoroughly examined the patient physically and reviewed all pre-operative investigations. I have clearly explained the following matters in simple language understood by the patient and attendant:<br>
+            <b>(a)</b> Technique of proposed Anesthesia (General / Spinal / Epidural / Local) and surgical procedure.<br>
+            <b>(b)</b> Possible medical risks, drug reactions, bleeding, ICU requirement, or unforeseen complications.<br>
+            <b>(c)</b> All questions raised by the patient/attendant regarding anesthesia and surgery have been answered satisfactorily.
+            <div style="direction:rtl;text-align:right;font-size:11.5px;line-height:1.65;margin-top:6px;border-top:1px dashed #94a3b8;padding-top:5px;">
+              میں نے مریض کا مکمل طور پر جسمانی معائنہ کر لیا ہے اور تمام ضروری ٹیسٹ دیکھ لیے ہیں۔ میں نے بے ہوشی اور آپریشن سے متعلق تمام مندرجہ ذیل معاملات کی مکمل وضاحت اس طرح کر دی ہے کہ مریض اور لواحقین کو اچھی طرح سمجھ آ جائے:<br>
+              <b>ا۔</b> بے ہوشی دینے کا طریقہ کار (جنرل / سپائنل / لوکل اینستھیزیا)۔<br>
+              <b>ب۔</b> بے ہوشی اور آپریشن سے متعلق ممکنہ پیچیدگیاں اور خطرات۔<br>
+              <b>ج۔</b> بعد از بے ہوشی یا کسی ناگہانی صورتحال بارے مریض یا لواحقین کے ذہن میں جو سوالات تھے ان کے تسلی بخش جوابات دے دیے گئے ہیں۔
+            </div>
+            <div style="display:flex;justify-content:space-between;margin-top:16px;font-weight:700;">
+              <span>_________________________________________<br>Name &amp; Signature of Doctor Taking Consent</span>
+              <span>___________________________________<br>PMDC Reg # / Date &amp; Time</span>
+            </div>
+          </div>
+
+          <div style="background:#0f2c59;color:#fff;padding:4px 8px;font-size:10.5px;font-weight:800;display:flex;justify-content:space-between;">
+            <span>PART-II: DECLARATION BY PATIENT / NEXT OF KIN</span>
+            <span>(حصہ دوم: بیان برائے مریض یا لواحقین)</span>
+          </div>
+          <div style="border:1px solid #475569;padding:7px;font-size:10px;line-height:1.45;">
+            <b>1.</b> The doctor has explained to me in detail that anesthesia is necessary to relieve pain and perform the operation safely, and that during anesthesia or surgery unforeseen complications including risk to life may occur.<br>
+            <b>2.</b> The anesthetist has informed me about all factors, alternative options, and potential risks of anesthesia.<br>
+            <b>3.</b> All my questions have been answered satisfactorily. Understanding all explained facts, I voluntarily give full permission to administer anesthesia and perform the operation.
+            <div style="direction:rtl;text-align:right;font-size:11.5px;line-height:1.65;margin-top:6px;border-top:1px dashed #94a3b8;padding-top:5px;">
+              <b>ا۔</b> مجھے ڈاکٹر صاحب نے تسلی اور تفصیل سے سمجھا دیا ہے کہ دوران آپریشن درد ختم کرنے اور آپریشن کرنے کے لیے بے ہوشی ضروری ہے، اور دوران بے ہوشی یا آپریشن کسی ناگہانی پیچیدگی کی صورت میں میری یا میرے مریض کی جان کو خطرہ یا موت بھی واقع ہو سکتی ہے۔<br>
+              <b>ب۔</b> بے ہوشی کے ڈاکٹر نے مجھے بے ہوشی کے تمام عوامل اور خطرات سے مکمل طور پر آگاہ کر دیا ہے۔<br>
+              <b>ج۔</b> مجھے بے ہوشی کے ڈاکٹر نے تمام سوالات کے تسلی بخش جوابات دے دیے ہیں اور میں ان کی بتائی ہوئی تمام معلومات کو سمجھ کر اپنی مکمل رضامندی سے بے ہوشی دینے اور آپریشن کرنے کی اجازت دیتا / دیتی ہوں۔
+            </div>
+            <table style="width:100%;border-collapse:collapse;margin-top:8px;font-size:10.5px;">
+              <tr>
+                <td style="border:1px solid #64748b;padding:6px;width:50%;"><b>Patient / Attendant Name (نام):</b> ______________________</td>
+                <td style="border:1px solid #64748b;padding:6px;width:50%;"><b>Relation with Patient (رشتہ):</b> ______________________</td>
+              </tr>
+              <tr>
+                <td style="border:1px solid #64748b;padding:6px;"><b>CNIC Number (شناختی کارڈ نمبر):</b> [ _____ - _______ - _ ]</td>
+                <td style="border:1px solid #64748b;padding:6px;"><b>Mobile Number (موبائل نمبر):</b> ______________________</td>
+              </tr>
+              <tr>
+                <td style="border:1px solid #64748b;padding:12px 6px 6px;"><b>Signature / Thumb Impression (دستخط / انگوٹھا):</b> _________</td>
+                <td style="border:1px solid #64748b;padding:12px 6px 6px;"><b>Witness Name &amp; Signature (گواہ دستخط):</b> _____________</td>
+              </tr>
+            </table>
+          </div>
+        </div>
+        ${buildFooter(2)}
+      </div>
+    `;
+
+    const p3 = `
+      <div class="dht-a4-sheet">
+        <div>
+          ${buildHeader('OPERATION THEATER (OT) NOTES', 'آپریشن تھیٹر نوٹس')}
+          ${buildPatientStrip(p)}
+          <table style="width:100%;border-collapse:collapse;font-size:10.5px;margin-bottom:6px;">
+            <tr>
+              <td style="border:1px solid #475569;padding:5px;width:50%;"><b>Operating Surgeon:</b> ${p.doctor || '___________________________'}</td>
+              <td style="border:1px solid #475569;padding:5px;width:50%;"><b>First / Second Assistant:</b> ___________________________</td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #475569;padding:5px;"><b>Consultant Anesthetist:</b> _________________________</td>
+              <td style="border:1px solid #475569;padding:5px;"><b>Anesthesia Type:</b> ☐ GA &nbsp; ☐ Spinal &nbsp; ☐ Epidural &nbsp; ☐ Local</td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #475569;padding:5px;"><b>Operation Date &amp; OT Room:</b> ___/___/2027 | OT-____</td>
+              <td style="border:1px solid #475569;padding:5px;"><b>Duration:</b> Start: ______ &nbsp; End: ______ (____ mins)</td>
+            </tr>
+            <tr>
+              <td colspan="2" style="border:1px solid #475569;padding:5px;"><b>Pre-Operative Diagnosis:</b> _________________________________________________ <b>ICD-10:</b> [________]</td>
+            </tr>
+            <tr>
+              <td colspan="2" style="border:1px solid #475569;padding:5px;"><b>Post-Operative Diagnosis:</b> ________________________________________________ <b>ICD-10:</b> [________]</td>
+            </tr>
+            <tr>
+              <td colspan="2" style="border:1px solid #475569;padding:5px;"><b>Exact Operation Performed:</b> ${p.proc || '____________________________________________________'}</td>
+            </tr>
+          </table>
+
+          <div style="background:#0d9488;color:#fff;padding:4px 8px;font-size:10.5px;font-weight:800;margin-bottom:4px;">SECTION-II: OPERATIVE PROCEDURE, INCISION &amp; FINDINGS (TO BE FILLED BY SURGEON)</div>
+          <div style="border:1px solid #475569;padding:6px;margin-bottom:6px;">
+            <div style="font-weight:800;font-size:10.5px;margin-bottom:3px;">1. Incision, Surgical Steps &amp; Operative Procedure:</div>
+            <div style="border-bottom:1px solid #cbd5e1;height:22px;"></div>
+            <div style="border-bottom:1px solid #cbd5e1;height:22px;"></div>
+            <div style="border-bottom:1px solid #cbd5e1;height:22px;"></div>
+            <div style="border-bottom:1px solid #cbd5e1;height:22px;"></div>
+            <div style="border-bottom:1px solid #cbd5e1;height:22px;"></div>
+            <div style="border-bottom:1px solid #cbd5e1;height:22px;"></div>
+            <div style="border-bottom:1px solid #cbd5e1;height:22px;"></div>
+          </div>
+          <div style="border:1px solid #475569;padding:6px;margin-bottom:6px;">
+            <div style="font-weight:800;font-size:10.5px;margin-bottom:3px;">2. Intra-Operative Findings, Estimated Blood Loss &amp; Specimen Sent for Histopathology:</div>
+            <div style="border-bottom:1px solid #cbd5e1;height:22px;"></div>
+            <div style="border-bottom:1px solid #cbd5e1;height:22px;"></div>
+            <div style="border-bottom:1px solid #cbd5e1;height:22px;"></div>
+            <div style="border-bottom:1px solid #cbd5e1;height:22px;"></div>
+          </div>
+          <div style="border:1px solid #475569;padding:6px;margin-bottom:6px;">
+            <div style="font-weight:800;font-size:10.5px;margin-bottom:3px;">3. Immediate Post-Operative Orders (NPO, IV Fluids, Antibiotics, Analgesia, Drain/Foley Care):</div>
+            <div style="border-bottom:1px solid #cbd5e1;height:22px;"></div>
+            <div style="border-bottom:1px solid #cbd5e1;height:22px;"></div>
+            <div style="border-bottom:1px solid #cbd5e1;height:22px;"></div>
+          </div>
+
+          <div style="background:#0f2c59;color:#fff;padding:4px 8px;font-size:10.5px;font-weight:800;margin-bottom:4px;">SECTION-III: SURGICAL SAFETY &amp; SCRUB NURSE INSTRUMENT / GAUZE COUNT</div>
+          <table style="width:100%;border-collapse:collapse;font-size:10px;">
+            <tr>
+              <td style="border:1px solid #475569;padding:5px;"><b>Sponge / Gauze Count:</b><br>☐ Correct &nbsp; ☐ Incorrect</td>
+              <td style="border:1px solid #475569;padding:5px;"><b>Instruments Count:</b><br>☐ Correct &nbsp; ☐ Incorrect</td>
+              <td style="border:1px solid #475569;padding:5px;"><b>Needles / Blades Count:</b><br>☐ Correct &nbsp; ☐ Incorrect</td>
+              <td style="border:1px solid #475569;padding:5px;"><b>Drain / Pack Placed:</b><br>☐ None &nbsp; ☐ Yes: ______</td>
+            </tr>
+          </table>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;padding-top:14px;margin-bottom:6px;font-size:10px;font-weight:700;">
+            <span>_____________________________<br>Scrub Nurse Name &amp; Signature</span>
+            <span>_____________________________<br>First Assistant Signature</span>
+            <span>_____________________________<br>Operating Surgeon Signature &amp; Stamp</span>
+          </div>
+          ${buildFooter(3)}
+        </div>
+      </div>
+    `;
+
+    let medRows = '';
+    for (let i = 1; i <= 8; i++) {
+      medRows += `
+        <tr>
+          <td rowspan="6" style="border:1px solid #475569;padding:4px;vertical-align:top;width:36%;"><b>${i}.</b></td>
+          <td style="border:1px solid #475569;padding:1px 3px;font-size:8.5px;font-weight:700;text-align:center;width:8%;">6 AM</td>
+          <td style="border:1px solid #475569;width:7%;"></td><td style="border:1px solid #475569;width:7%;"></td><td style="border:1px solid #475569;width:7%;"></td><td style="border:1px solid #475569;width:7%;"></td><td style="border:1px solid #475569;width:7%;"></td><td style="border:1px solid #475569;width:7%;"></td><td style="border:1px solid #475569;width:7%;"></td><td style="border:1px solid #475569;width:7%;"></td>
+        </tr>
+        <tr><td style="border:1px solid #475569;padding:1px 3px;font-size:8.5px;font-weight:700;text-align:center;">12 PM</td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td></tr>
+        <tr><td style="border:1px solid #475569;padding:1px 3px;font-size:8.5px;font-weight:700;text-align:center;">2 PM</td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td></tr>
+        <tr><td style="border:1px solid #475569;padding:1px 3px;font-size:8.5px;font-weight:700;text-align:center;">6 PM</td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td></tr>
+        <tr><td style="border:1px solid #475569;padding:1px 3px;font-size:8.5px;font-weight:700;text-align:center;">10 PM</td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td></tr>
+        <tr><td style="border:1px solid #475569;padding:1px 3px;font-size:8.5px;font-weight:700;text-align:center;">12 AM</td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td></tr>
+      `;
+    }
+
+    const p4 = `
+      <div class="dht-a4-sheet">
+        <div>
+          ${buildHeader('INDOOR MEDICATION & TREATMENT CHART', 'ادویات و علاج چارٹ')}
+          ${buildPatientStrip(p)}
+          <div style="border:1px solid #475569;padding:4px 6px;font-size:9.5px;font-weight:700;background:#f1f5f9;margin-bottom:4px;">
+            Schedule Key: OD = 6 AM &nbsp;|&nbsp; BD = 6 AM - 6 PM &nbsp;|&nbsp; TDS = 6 AM - 2 PM - 10 PM &nbsp;|&nbsp; QID = 6 AM - 12 PM - 6 PM - 12 AM &nbsp;|&nbsp; Allergies: ______________
+          </div>
+          <table style="width:100%;border-collapse:collapse;">
+            <tr style="background:#0f2c59;color:#fff;font-size:9.5px;font-weight:800;">
+              <td style="border:1px solid #475569;padding:4px;">MEDICATION NAME / DOSE / ROUTE / FREQUENCY / DR SIGN</td>
+              <td style="border:1px solid #475569;padding:4px;text-align:center;">TIME</td>
+              <td style="border:1px solid #475569;padding:4px;text-align:center;">D-1</td>
+              <td style="border:1px solid #475569;padding:4px;text-align:center;">D-2</td>
+              <td style="border:1px solid #475569;padding:4px;text-align:center;">D-3</td>
+              <td style="border:1px solid #475569;padding:4px;text-align:center;">D-4</td>
+              <td style="border:1px solid #475569;padding:4px;text-align:center;">D-5</td>
+              <td style="border:1px solid #475569;padding:4px;text-align:center;">D-6</td>
+              <td style="border:1px solid #475569;padding:4px;text-align:center;">D-7</td>
+              <td style="border:1px solid #475569;padding:4px;text-align:center;">D-8</td>
+            </tr>
+            ${medRows}
+          </table>
+        </div>
+        ${buildFooter(4)}
+      </div>
+    `;
+
+    const p5 = `
+      <div class="dht-a4-sheet">
+        <div>
+          ${buildHeader('INTRA-OPERATIVE ANESTHESIA RECORD', 'دوران آپریشن بے ہوشی چارٹ')}
+          ${buildPatientStrip(p)}
+          <table style="width:100%;border-collapse:collapse;font-size:10px;margin-bottom:5px;">
+            <tr>
+              <td style="border:1px solid #475569;padding:4px;"><b>Weight:</b> _____ kg</td>
+              <td style="border:1px solid #475569;padding:4px;"><b>Blood Group:</b> ______</td>
+              <td style="border:1px solid #475569;padding:4px;"><b>ASA Grade:</b> I &nbsp; II &nbsp; III &nbsp; IV &nbsp; V &nbsp; E</td>
+              <td style="border:1px solid #475569;padding:4px;"><b>Pre-Med:</b> __________________</td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #475569;padding:4px;"><b>OT Entry:</b> ____:____</td>
+              <td style="border:1px solid #475569;padding:4px;"><b>Induction:</b> ____:____</td>
+              <td style="border:1px solid #475569;padding:4px;"><b>Incision:</b> ____:____</td>
+              <td style="border:1px solid #475569;padding:4px;"><b>Closure / Reversal:</b> ____:____</td>
+            </tr>
+            <tr>
+              <td colspan="4" style="border:1px solid #475569;padding:4px;"><b>Monitors Applied:</b> ☐ ECG &nbsp; ☐ NIBP &nbsp; ☐ Pulse Oximeter (SpO2) &nbsp; ☐ ETCO2 &nbsp; ☐ Temp &nbsp; ☐ IV Line Maintained</td>
+            </tr>
+          </table>
+
+          <div style="display:flex;gap:6px;margin-bottom:5px;">
+            <div style="width:52%;">
+              <div style="background:#0d9488;color:#fff;padding:3px 6px;font-size:10px;font-weight:800;">GENERAL ANESTHESIA &amp; AIRWAY</div>
+              <div style="border:1px solid #475569;padding:5px;font-size:9.5px;line-height:1.5;margin-bottom:5px;">
+                <b>Airway:</b> ☐ Oral &nbsp; ☐ Nasal &nbsp; ☐ LMA &nbsp; ☐ ETT Size: _____<br>
+                <b>Cuff &amp; Ventilation:</b> ☐ Cuffed &nbsp; ☐ Uncuffed &nbsp; ☐ Ventilator &nbsp; ☐ Mask<br>
+                <b>Inhalational Agents:</b> O2: ___L &nbsp; N2O: ___L &nbsp; ☐ Sevoflurane &nbsp; ☐ Isoflurane<br>
+                <b>Reversal &amp; Extubation:</b> Reversal: _______ &nbsp; Extubation: _______
+              </div>
+              <div style="background:#0d9488;color:#fff;padding:3px 6px;font-size:10px;font-weight:800;">REGIONAL ANESTHESIA (SPINAL / EPIDURAL)</div>
+              <div style="border:1px solid #475569;padding:5px;font-size:9.5px;line-height:1.5;margin-bottom:5px;">
+                <b>Technique:</b> ☐ Spinal &nbsp; ☐ Epidural &nbsp; ☐ CSE &nbsp;|&nbsp; Needle Gauge: _____<br>
+                <b>Position &amp; Approach:</b> ☐ Sitting &nbsp; ☐ Lateral &nbsp;|&nbsp; ☐ Median &nbsp; ☐ Paramedian<br>
+                <b>Space Level:</b> ☐ L2-L3 &nbsp; ☐ L3-L4 &nbsp; ☐ L4-L5 &nbsp;|&nbsp; Attempts: _____<br>
+                <b>Drugs &amp; Skin Infiltration:</b> ___________________________________<br>
+                <b>Epidural LOR:</b> ____ cm &nbsp; Fixed at: ____ cm &nbsp; Sensory Level: ______
+              </div>
+              <div style="background:#0f2c59;color:#fff;padding:3px 6px;font-size:10px;font-weight:800;">POSITION &amp; ADVERSE EVENTS</div>
+              <div style="border:1px solid #475569;padding:5px;font-size:9.5px;line-height:1.5;">
+                <b>Position:</b> ☐ Supine &nbsp; ☐ Prone &nbsp; ☐ Lithotomy &nbsp; ☐ Trendelenburg &nbsp; ☐ Lateral<br>
+                <b>Eye &amp; Pressure Care:</b> ☐ Eye Tape/Pads &nbsp; ☐ Gel Pads &nbsp; Course: ☐ Uneventful<br>
+                <b>Adverse Event?</b> ☐ No &nbsp; ☐ Yes: ☐ Bag-Mask &nbsp; ☐ SpO2 &lt;90% &nbsp; ☐ Hypotension &nbsp; ☐ Bradycardia
+              </div>
+            </div>
+            <div style="width:48%;">
+              <div style="background:#0f2c59;color:#fff;padding:3px 6px;font-size:10px;font-weight:800;">INTRA-OPERATIVE VITALS &amp; FLUIDS GRID</div>
+              <table style="width:100%;border-collapse:collapse;font-size:8.5px;margin-bottom:5px;">
+                <tr style="background:#e2e8f0;font-weight:700;">
+                  <td style="border:1px solid #475569;padding:3px;">Parameter</td>
+                  <td style="border:1px solid #475569;padding:2px;">15m</td><td style="border:1px solid #475569;padding:2px;">30m</td><td style="border:1px solid #475569;padding:2px;">45m</td><td style="border:1px solid #475569;padding:2px;">60m</td><td style="border:1px solid #475569;padding:2px;">75m</td><td style="border:1px solid #475569;padding:2px;">90m</td><td style="border:1px solid #475569;padding:2px;">105m</td><td style="border:1px solid #475569;padding:2px;">120m</td>
+                </tr>
+                ${['Resp Rate','SpO2 (%)','Temp (°F)','BP Sys','BP Dia','Heart Rate','IV Fluids','Urine Out','Blood Loss'].map(pr => `
+                  <tr><td style="border:1px solid #475569;padding:4px 3px;font-weight:700;">${pr}</td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td></tr>
+                `).join('')}
+              </table>
+              <div style="background:#0d9488;color:#fff;padding:3px 6px;font-size:10px;font-weight:800;">INTRA-OPERATIVE MEDICATIONS GIVEN</div>
+              <table style="width:100%;border-collapse:collapse;font-size:8.5px;">
+                <tr style="background:#e2e8f0;font-weight:700;">
+                  <td style="border:1px solid #475569;padding:3px;width:52%;">Drug &amp; Dose</td>
+                  <td style="border:1px solid #475569;padding:3px;width:20%;">Ordered</td>
+                  <td style="border:1px solid #475569;padding:3px;width:14%;">By</td>
+                  <td style="border:1px solid #475569;padding:3px;width:14%;">Time</td>
+                </tr>
+                ${Array(6).fill('<tr><td style="border:1px solid #475569;height:18px;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td></tr>').join('')}
+              </table>
+            </div>
+          </div>
+
+          <div style="background:#0f2c59;color:#fff;padding:3px 6px;font-size:10px;font-weight:800;">IMMEDIATE POST-ANESTHESIA RECOVERY STATUS IN OT</div>
+          <table style="width:100%;border-collapse:collapse;font-size:9.5px;">
+            <tr>
+              <td style="border:1px solid #475569;padding:4px;"><b>BP:</b> ____/____</td>
+              <td style="border:1px solid #475569;padding:4px;"><b>Pulse:</b> ____/m</td>
+              <td style="border:1px solid #475569;padding:4px;"><b>RR:</b> ____/m</td>
+              <td style="border:1px solid #475569;padding:4px;"><b>SpO2:</b> _____%</td>
+              <td style="border:1px solid #475569;padding:4px;"><b>Temp:</b> _____°F</td>
+            </tr>
+            <tr>
+              <td colspan="2" style="border:1px solid #475569;padding:4px;"><b>Airway:</b> ☐ Patent &amp; Clear</td>
+              <td colspan="2" style="border:1px solid #475569;padding:4px;"><b>Consciousness:</b> ☐ Awake &amp; Oriented</td>
+              <td style="border:1px solid #475569;padding:4px;"><b>Pain Score:</b> ___/10</td>
+            </tr>
+          </table>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;padding-top:12px;margin-bottom:5px;font-size:9.5px;font-weight:700;">
+            <span>__________________________________<br>Anesthesia Tech / OT Nurse Name &amp; Sign</span>
+            <span>__________________________________<br>Consultant Anesthetist Name, Sign &amp; Stamp</span>
+          </div>
+          ${buildFooter(5)}
+        </div>
+      </div>
+    `;
+
+    const p6 = `
+      <div class="dht-a4-sheet">
+        <div>
+          ${buildHeader('24-HOUR VITAL SIGNS & INTAKE / OUTPUT CHART', 'اہم علامات اور انٹیک آؤٹ پٹ چارٹ')}
+          ${buildPatientStrip(p)}
+          <div style="background:#0d9488;color:#fff;padding:3px 8px;font-size:10px;font-weight:800;margin-bottom:3px;">PART-A: HOURLY / SHIFT VITAL SIGNS &amp; NEUROLOGICAL OBSERVATION</div>
+          <table style="width:100%;border-collapse:collapse;font-size:8.5px;margin-bottom:6px;">
+            <tr style="background:#0f2c59;color:#fff;font-weight:800;text-align:center;">
+              <td style="border:1px solid #475569;padding:3px;">DATE / TIME</td>
+              <td style="border:1px solid #475569;padding:3px;">TEMP</td>
+              <td style="border:1px solid #475569;padding:3px;">HR</td>
+              <td style="border:1px solid #475569;padding:3px;">BP</td>
+              <td style="border:1px solid #475569;padding:3px;">RR</td>
+              <td style="border:1px solid #475569;padding:3px;">SPO2</td>
+              <td style="border:1px solid #475569;padding:3px;">O2 / RA</td>
+              <td style="border:1px solid #475569;padding:3px;">GCS</td>
+              <td style="border:1px solid #475569;padding:3px;">RBS</td>
+              <td style="border:1px solid #475569;padding:3px;">APNEA</td>
+              <td style="border:1px solid #475569;padding:3px;">FITS</td>
+              <td style="border:1px solid #475569;padding:3px;">PHOTO</td>
+              <td style="border:1px solid #475569;padding:3px;">SIGN</td>
+            </tr>
+            ${Array(14).fill('<tr>' + Array(13).fill('<td style="border:1px solid #475569;height:18px;"></td>').join('') + '</tr>').join('')}
+          </table>
+
+          <div style="background:#0d9488;color:#fff;padding:3px 8px;font-size:10px;font-weight:800;margin-bottom:3px;">PART-B: FLUID INTAKE, DRAINS &amp; OUTPUT BALANCE CHART</div>
+          <table style="width:100%;border-collapse:collapse;font-size:8.5px;">
+            <tr style="background:#0f2c59;color:#fff;font-weight:800;text-align:center;">
+              <td style="border:1px solid #475569;padding:3px;">DATE / TIME</td>
+              <td style="border:1px solid #475569;padding:3px;">IVF</td>
+              <td style="border:1px solid #475569;padding:3px;">ORAL</td>
+              <td style="border:1px solid #475569;padding:3px;">NPO</td>
+              <td style="border:1px solid #475569;padding:3px;">NGF</td>
+              <td style="border:1px solid #475569;padding:3px;">F/M</td>
+              <td style="border:1px solid #475569;padding:3px;">M/F</td>
+              <td style="border:1px solid #475569;padding:3px;">VOMIT</td>
+              <td style="border:1px solid #475569;padding:3px;">DRAIN-1</td>
+              <td style="border:1px solid #475569;padding:3px;">DRAIN-2</td>
+              <td style="border:1px solid #475569;padding:3px;">URINE</td>
+              <td style="border:1px solid #475569;padding:3px;">STOOL</td>
+              <td style="border:1px solid #475569;padding:3px;">SIGN</td>
+            </tr>
+            ${Array(14).fill('<tr>' + Array(13).fill('<td style="border:1px solid #475569;height:18px;"></td>').join('') + '</tr>').join('')}
+          </table>
+          <div style="font-size:10px;font-weight:700;margin-top:6px;">
+            24-Hr Total Intake: ____________ mL &nbsp;|&nbsp; 24-Hr Total Output: ____________ mL &nbsp;|&nbsp; Net Fluid Balance: ____________ mL
+          </div>
+        </div>
+        ${buildFooter(6)}
+      </div>
+    `;
+
+    const p7 = `
+      <div class="dht-a4-sheet">
+        <div>
+          ${buildHeader('PHYSICIAN ROUNDS & NURSING PROGRESS NOTES', 'ڈاکٹر اور نرسنگ روزانہ پیش رفت نوٹس')}
+          ${buildPatientStrip(p)}
+          <table style="width:100%;border-collapse:collapse;font-size:9.5px;">
+            <tr style="background:#0f2c59;color:#fff;font-weight:800;">
+              <td style="border:1px solid #475569;padding:5px;width:18%;">DATE &amp; TIME</td>
+              <td style="border:1px solid #475569;padding:5px;width:64%;">CLINICAL PROGRESS NOTES, CONSULTANT ROUND ORDERS &amp; NURSING CARE</td>
+              <td style="border:1px solid #475569;padding:5px;width:18%;">SIGN / STAMP</td>
+            </tr>
+            ${Array(23).fill('<tr><td style="border:1px solid #475569;height:26px;"></td><td style="border:1px solid #475569;"></td><td style="border:1px solid #475569;"></td></tr>').join('')}
+          </table>
+        </div>
+        ${buildFooter(7)}
+      </div>
+    `;
+
+    const p8 = `
+      <div class="dht-a4-sheet">
+        <div>
+          ${buildHeader('OFFICIAL DISCHARGE SUMMARY & GATE CLEARANCE', 'ڈسچارج سمری و ہدایات')}
+          ${buildPatientStrip(p)}
+          <table style="width:100%;border-collapse:collapse;font-size:10.5px;margin-bottom:6px;">
+            <tr>
+              <td style="border:1px solid #475569;padding:5px;width:60%;"><b>Operation / Procedure Performed:</b> ${p.proc || '___________________________'}</td>
+              <td style="border:1px solid #475569;padding:5px;width:40%;"><b>Discharge Status:</b> ☐ Improved &nbsp; ☐ LAMA &nbsp; ☐ Referred</td>
+            </tr>
+          </table>
+
+          <div style="border:1px solid #475569;padding:6px;margin-bottom:6px;">
+            <div style="font-weight:800;font-size:10.5px;color:#0f2c59;margin-bottom:2px;">1. BRIEF CASE SUMMARY &amp; CLINICAL PRESENTATION:</div>
+            <div style="border-bottom:1px solid #cbd5e1;height:22px;"></div>
+            <div style="border-bottom:1px solid #cbd5e1;height:22px;"></div>
+            <div style="border-bottom:1px solid #cbd5e1;height:22px;"></div>
+          </div>
+          <div style="border:1px solid #475569;padding:6px;margin-bottom:6px;">
+            <div style="font-weight:800;font-size:10.5px;color:#0f2c59;margin-bottom:2px;">2. TREATMENT &amp; PROCEDURES GIVEN IN HOSPITAL:</div>
+            <div style="border-bottom:1px solid #cbd5e1;height:22px;"></div>
+            <div style="border-bottom:1px solid #cbd5e1;height:22px;"></div>
+            <div style="border-bottom:1px solid #cbd5e1;height:22px;"></div>
+          </div>
+          <div style="border:1px solid #475569;padding:6px;margin-bottom:6px;">
+            <div style="font-weight:800;font-size:10.5px;color:#0f2c59;margin-bottom:2px;">3. TREATMENT &amp; MEDICATIONS ADVISED AT HOME (گھر پر استعمال کی ادویات):</div>
+            <div style="border-bottom:1px solid #cbd5e1;height:22px;"></div>
+            <div style="border-bottom:1px solid #cbd5e1;height:22px;"></div>
+            <div style="border-bottom:1px solid #cbd5e1;height:22px;"></div>
+            <div style="border-bottom:1px solid #cbd5e1;height:22px;"></div>
+            <div style="border-bottom:1px solid #cbd5e1;height:22px;"></div>
+          </div>
+          <div style="border:1px solid #475569;padding:6px;margin-bottom:6px;">
+            <div style="font-weight:800;font-size:10.5px;color:#0f2c59;margin-bottom:2px;">4. KEY INVESTIGATIONS &amp; HISTOPATHOLOGY / LAB SUMMARY:</div>
+            <div style="border-bottom:1px solid #cbd5e1;height:22px;"></div>
+            <div style="border-bottom:1px solid #cbd5e1;height:22px;"></div>
+          </div>
+          <div style="border:1px solid #475569;padding:6px;margin-bottom:6px;">
+            <div style="font-weight:800;font-size:10.5px;color:#0f2c59;margin-bottom:2px;">5. MEDICAL REST &amp; DIETARY ADVICE:</div>
+            <div style="border-bottom:1px solid #cbd5e1;height:22px;"></div>
+          </div>
+          <div style="border:1px solid #475569;padding:6px;">
+            <div style="font-weight:800;font-size:10.5px;color:#0f2c59;margin-bottom:2px;">6. FOLLOW-UP REVISIT NOTICE &amp; EMERGENCY WARNING SIGNS:</div>
+            <div style="border-bottom:1px solid #cbd5e1;height:22px;"></div>
+          </div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;padding-top:16px;margin-bottom:6px;font-size:10px;font-weight:700;">
+            <span>_____________________________<br>Accounts / Billing Gate Clearance</span>
+            <span>_____________________________<br>Medical Officer / RMO Signature</span>
+            <span>_____________________________<br>Consultant Surgeon / Physician Stamp</span>
+          </div>
+          ${buildFooter(8)}
+        </div>
+      </div>
+    `;
+
+    return p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8;
+  }
+
+  function runCleanPrint(htmlContent) {
+    stage.innerHTML = htmlContent;
+    document.body.classList.add('dht-printing-active');
+    setTimeout(function() {
+      window.print();
+    }, 150);
+  }
+
+  window.addEventListener('afterprint', function() {
+    document.body.classList.remove('dht-printing-active');
+  });
+
+  // Override ALL 8-page file print functions globally
+  window.printDHTFull8PageFile = function(patientObj) {
+    const p = patientObj || {
+      name: (document.getElementById('ipd-name') && document.getElementById('ipd-name').value) || '',
+      father: (document.getElementById('ipd-father') && document.getElementById('ipd-father').value) || '',
+      age: (document.getElementById('ipd-age') && document.getElementById('ipd-age').value) || '',
+      sex: (document.getElementById('ipd-sex') && document.getElementById('ipd-sex').value) || '',
+      phone: (document.getElementById('ipd-phone') && document.getElementById('ipd-phone').value) || '',
+      cnic: (document.getElementById('ipd-cnic') && document.getElementById('ipd-cnic').value) || '',
+      ward: (document.getElementById('ipd-ward') && document.getElementById('ipd-ward').value) || '',
+      doctor: (document.getElementById('ipd-doc') && document.getElementById('ipd-doc').value) || '',
+      proc: (document.getElementById('ipd-proc') && document.getElementById('ipd-proc').value) || '',
+      date: new Date().toLocaleDateString('en-GB')
+    };
+    runCleanPrint(generate8PagesHTML(p));
+  };
+
+  window.print8PageIndoorFile = function(idx) {
+    const list = window.patients || JSON.parse(localStorage.getItem('dht_patients') || '[]');
+    const pt = (typeof idx === 'number' && list[idx]) ? list[idx] : (typeof idx === 'object' ? idx : {});
+    window.printDHTFull8PageFile({
+      name: pt.name || '',
+      father: pt.father || pt.guardian || '',
+      age: pt.age || '',
+      sex: pt.sex || pt.gender || '',
+      mr: pt.mr || pt.id || '',
+      phone: pt.phone || pt.mobile || '',
+      cnic: pt.cnic || '',
+      ward: pt.ward || pt.bed || pt.dept || '',
+      doctor: pt.doctor || pt.consultant || '',
+      proc: pt.procedure || pt.diagnosis || pt.service || '',
+      billing: pt.billingType || pt.paymentMode || '',
+      date: pt.date || new Date().toLocaleDateString('en-GB')
+    });
+  };
+
+  // Also intercept any other slip/report print calls so they NEVER print blank!
+  const prevPrintArea = window.printHTMLInCleanArea;
+  window.printHTMLInCleanArea = function(html) {
+    runCleanPrint('<div class="dht-slip-sheet">' + html + '</div>');
+  };
+})();
+</script>
 </body>
 </html>
 
