@@ -14904,6 +14904,304 @@ window.addEventListener("DOMContentLoaded", () => {
   }, true);
 })();
 </script>
+  <!-- =====================================================================
+     DOCTORS HOSPITAL TIMERGARA — ISOLATED HIDDEN-IFRAME PRINT ENGINE
+     Fixes 100% Blank Print for BOTH 8-Page A4 Admission File & 80mm Thermal
+     Zero Pop-up Block | Zero CSS Conflict | Instant Print Preview
+     ===================================================================== -->
+<script>
+(function() {
+  if (window.__DHT_IFRAME_PRINT_INSTALLED__) return;
+  window.__DHT_IFRAME_PRINT_INSTALLED__ = true;
+
+  function dhtSvgBarcode(text) {
+    const clean = String(text || 'DHT-1001').replace(/[^A-Za-z0-9\-]/g, '');
+    let bars = '';
+    let x = 4;
+    for (let i = 0; i < clean.length; i++) {
+      const code = clean.charCodeAt(i);
+      const w1 = (code % 2) + 1.5;
+      const w2 = ((code >> 2) % 2) + 1.5;
+      bars += '<rect x="' + x + '" y="2" width="' + w1 + '" height="28" fill="#000"/>';
+      x += w1 + 1.8;
+      bars += '<rect x="' + x + '" y="2" width="' + w2 + '" height="28" fill="#000"/>';
+      x += w2 + 2.2;
+    }
+    const w = Math.max(120, x + 4);
+    return '<svg width="' + w + '" height="38" viewBox="0 0 ' + w + ' 38" xmlns="http://www.w3.org/2000/svg">' + bars + '<text x="50%" y="37" font-size="8" font-family="monospace" font-weight="bold" text-anchor="middle" fill="#000">' + clean + '</text></svg>';
+  }
+
+  function dhtPrintInHiddenIframe(innerHtml, pageCss) {
+    var oldFrame = document.getElementById('dht-silent-print-iframe');
+    if (oldFrame) oldFrame.remove();
+
+    var iframe = document.createElement('iframe');
+    iframe.id = 'dht-silent-print-iframe';
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    iframe.style.visibility = 'hidden';
+    document.body.appendChild(iframe);
+
+    var doc = iframe.contentWindow.document;
+    doc.open();
+    doc.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Doctors Hospital Timergara - Print</title><style>* { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; } html, body { margin: 0; padding: 0; background: #ffffff !important; color: #000000 !important; font-family: Arial, Helvetica, sans-serif; } ' + pageCss + '</style></head><body>' + innerHtml + '</body></html>');
+    doc.close();
+
+    setTimeout(function() {
+      iframe.contentWindow.focus();
+      iframe.contentWindow.print();
+    }, 350);
+  }
+
+  function extractPatientFromRow(btn) {
+    var tr = btn ? btn.closest('tr') : null;
+    if (tr) {
+      var cells = Array.from(tr.querySelectorAll('td')).map(function(td) { return td.innerText.trim(); });
+      return {
+        id: cells[0] || ('DHT-' + Math.floor(1000 + Math.random() * 9000)),
+        date: cells[1] || new Date().toLocaleDateString('en-GB'),
+        name: cells[2] || '__________________________',
+        phone: cells[3] || '03_________________',
+        type: cells[4] || 'Sehat Card Plus',
+        doctor: cells[5] || 'Consultant In-Charge',
+        procedure: cells[6] || 'Surgical / Medical Management',
+        fee: cells[7] || 'Rs. 0'
+      };
+    }
+    var ipdName = document.getElementById('ipd-name');
+    var opdName = document.getElementById('opd-name');
+    var ipdPhone = document.getElementById('ipd-phone');
+    var opdPhone = document.getElementById('opd-phone');
+    var ipdDoc = document.getElementById('ipd-doctor');
+    var opdDoc = document.getElementById('opd-doctor');
+    var ipdProc = document.getElementById('ipd-proc');
+    var opdProc = document.getElementById('opd-proc');
+    var ipdFee = document.getElementById('ipd-fee');
+    return {
+      id: 'DHT-' + Math.floor(1000 + Math.random() * 9000),
+      date: new Date().toLocaleDateString('en-GB'),
+      name: (ipdName && ipdName.value) || (opdName && opdName.value) || '__________________________',
+      phone: (ipdPhone && ipdPhone.value) || (opdPhone && opdPhone.value) || '03_________________',
+      type: 'Sehat Card Plus',
+      doctor: (ipdDoc && ipdDoc.value) || (opdDoc && opdDoc.value) || 'Consultant In-Charge',
+      procedure: (ipdProc && ipdProc.value) || (opdProc && opdProc.value) || 'Surgical / Medical Management',
+      fee: (ipdFee && ipdFee.value) ? ('Rs. ' + ipdFee.value) : 'Rs. 0'
+    };
+  }
+
+  window.dhtPrint8PageA4 = function(p) {
+    p = p || extractPatientFromRow(null);
+    var barcode = dhtSvgBarcode(p.id);
+    function header(title, urdu, pageNum) {
+      return '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2.5px solid #0f2942;padding-bottom:6px;margin-bottom:8px;">' +
+        '<div><div style="font-size:19px;font-weight:900;color:#0f2942;letter-spacing:0.5px;">DOCTORS HOSPITAL TIMERGARA</div>' +
+        '<div style="font-size:10px;font-weight:bold;color:#0d9488;">MULTI-SPECIALTY SURGICAL, MEDICAL & MATERNITY CENTER — DIR LOWER</div>' +
+        '<div style="font-size:9px;color:#333;">Opp. DHQ Hospital Timergara • Emergency & Helpline: 0945-821666</div></div>' +
+        '<div style="text-align:right;"><div style="display:inline-block;background:#0f2942;color:#fff;font-weight:900;font-size:15px;padding:3px 10px;border-radius:4px;letter-spacing:1px;">DHT</div>' +
+        '<div style="font-size:12px;font-weight:bold;color:#0f2942;margin-top:2px;">وَإِذَا مَرِضْتُ فَهُوَ يَشْفِينِ</div></div></div>' +
+        '<div style="background:#0f2942;color:#fff;padding:4px 10px;font-size:11px;font-weight:bold;display:flex;justify-content:space-between;margin-bottom:8px;">' +
+        '<span>' + title + '</span><span>' + urdu + ' (Page ' + pageNum + ' of 8)</span></div>' +
+        '<table style="width:100%;border-collapse:collapse;font-size:10px;margin-bottom:8px;">' +
+        '<tr><td style="border:1px solid #444;padding:4px;width:36%;"><b>Patient Name:</b> ' + p.name + '</td>' +
+        '<td style="border:1px solid #444;padding:4px;width:34%;"><b>Father/Husband:</b> ____________________</td>' +
+        '<td style="border:1px solid #444;padding:4px;width:30%;"><b>MR / Visit #:</b> ' + p.id + '</td></tr>' +
+        '<tr><td style="border:1px solid #444;padding:4px;"><b>Age / Sex:</b> _____ Y / _____</td>' +
+        '<td style="border:1px solid #444;padding:4px;"><b>Mobile:</b> ' + p.phone + '</td>' +
+        '<td style="border:1px solid #444;padding:4px;"><b>CNIC:</b> ______-_________-_</td></tr>' +
+        '<tr><td style="border:1px solid #444;padding:4px;"><b>Ward / Bed:</b> _______________</td>' +
+        '<td style="border:1px solid #444;padding:4px;"><b>Consultant:</b> ' + p.doctor + '</td>' +
+        '<td style="border:1px solid #444;padding:4px;"><b>DOA:</b> ' + p.date + ' | <b>DOD:</b> ____/____</td></tr></table>';
+    }
+    function footer(pageNum) {
+      return '<div style="margin-top:auto;border-top:1.5px solid #0f2942;padding-top:4px;display:flex;justify-content:space-between;align-items:center;font-size:9px;">' +
+        '<span>Initialized by: INAM | Electronic Clinical Record</span>' +
+        '<span style="font-weight:bold;">بالمقابل ڈی ایچ کیو ہسپتال تیمرگرہ • فون: 0945-821666</span>' +
+        '<span>Page ' + pageNum + ' of 8</span></div>';
+    }
+    function blankLines(n) {
+      var s = '';
+      for (var i = 0; i < n; i++) s += '<div style="border-bottom:1px solid #777;height:20px;"></div>';
+      return s;
+    }
+
+    var p1 = '<div class="a4-page">' + header('INDOOR PATIENT ADMISSION FILE & FACE SHEET', 'داخلہ فائل', 1) +
+      '<div style="border:1px solid #444;padding:6px;margin-bottom:8px;font-size:10px;"><div style="display:flex;justify-content:space-between;align-items:center;">' +
+      '<div><b>Provisional Diagnosis / Operation:</b> ' + p.procedure + '<br><b>Billing Category:</b> ' + p.type + ' (' + p.fee + ')</div>' +
+      '<div>' + barcode + '</div></div></div>' +
+      '<div style="background:#0d9488;color:#fff;padding:3px 8px;font-size:10px;font-weight:bold;">INITIAL CLINICAL TRIAGE & ADMISSION VITALS</div>' +
+      '<table style="width:100%;border-collapse:collapse;font-size:10px;margin-bottom:8px;">' +
+      '<tr><td style="border:1px solid #444;padding:5px;"><b>BP:</b> ____/____ mmHg</td><td style="border:1px solid #444;padding:5px;"><b>Pulse:</b> _____ /min</td><td style="border:1px solid #444;padding:5px;"><b>Temp:</b> _____ °F</td><td style="border:1px solid #444;padding:5px;"><b>SpO2:</b> _____ %</td><td style="border:1px solid #444;padding:5px;"><b>RBS:</b> _____ mg/dL</td></tr>' +
+      '<tr><td colspan="5" style="border:1px solid #444;padding:6px;"><b>Chief Complaints & History of Present Illness:</b>' + blankLines(4) + '</td></tr>' +
+      '<tr><td colspan="5" style="border:1px solid #444;padding:6px;"><b>Past Medical / Surgical History & Drug Allergies:</b>' + blankLines(3) + '</td></tr></table>' +
+      '<div style="background:#0f2942;color:#fff;padding:3px 8px;font-size:10px;font-weight:bold;">8-PAGE INDOOR FILE CONTENTS INDEX</div>' +
+      '<table style="width:100%;border-collapse:collapse;font-size:9.5px;margin-bottom:10px;">' +
+      '<tr><td style="border:1px solid #444;padding:4px;"><b>Page 01:</b> Admission Face Sheet & Triage</td><td style="border:1px solid #444;padding:4px;"><b>Page 05:</b> Intra-Operative Anesthesia Sheet</td></tr>' +
+      '<tr><td style="border:1px solid #444;padding:4px;"><b>Page 02:</b> Urdu/English Informed Consent</td><td style="border:1px solid #444;padding:4px;"><b>Page 06:</b> 24-Hr Vitals & Intake/Output Chart</td></tr>' +
+      '<tr><td style="border:1px solid #444;padding:4px;"><b>Page 03:</b> Operation Theater (OT) Notes</td><td style="border:1px solid #444;padding:4px;"><b>Page 07:</b> Daily Physician & Nursing Notes</td></tr>' +
+      '<tr><td style="border:1px solid #444;padding:4px;"><b>Page 04:</b> Indoor Medication Chart</td><td style="border:1px solid #444;padding:4px;"><b>Page 08:</b> Official Discharge Summary</td></tr></table>' +
+      '<div style="display:flex;justify-content:space-between;margin-top:25px;font-size:10px;font-weight:bold;">' +
+      '<span>_______________________<br>Attendant Signature</span><span>_______________________<br>Admitting Medical Officer</span><span>_______________________<br>Consultant In-Charge</span></div>' +
+      footer(1) + '</div>';
+
+    var p2 = '<div class="a4-page">' + header('ANESTHESIA & SURGERY INFORMED CONSENT', 'اجازت نامہ برائے بے ہوشی و آپریشن', 2) +
+      '<div style="border:1px solid #444;padding:8px;margin-bottom:8px;font-size:10px;">' +
+      '<div style="background:#0d9488;color:#fff;padding:3px 8px;font-weight:bold;margin-bottom:6px;">PART-I: STATEMENT BY ANESTHETIST / DOCTOR (حصہ اول: بیان برائے ڈاکٹر)</div>' +
+      '<p style="margin:4px 0;">I have thoroughly examined the patient and explained the anesthesia technique (General / Spinal / Epidural / Local), surgical procedure, possible medical risks, bleeding, ICU requirement, and answered all questions.</p>' +
+      '<p dir="rtl" style="margin:6px 0;font-size:12px;line-height:1.7;">میں نے مریض کا مکمل جسمانی معائنہ کر لیا ہے اور بے ہوشی دینے کے طریقہ کار، آپریشن اور ممکنہ پیچیدگیوں و خطرات کے بارے میں مریض اور لواحقین کو تفصیل سے آگاہ کر دیا ہے۔</p>' +
+      '<div style="display:flex;justify-content:space-between;margin-top:18px;font-weight:bold;"><span>Doctor Name & Signature: _______________________</span><span>PMDC Reg #: _______________</span></div></div>' +
+      '<div style="border:1px solid #444;padding:8px;font-size:10px;">' +
+      '<div style="background:#0f2942;color:#fff;padding:3px 8px;font-weight:bold;margin-bottom:6px;">PART-II: DECLARATION BY PATIENT / RELATIVE (حصہ دوم: بیان برائے مریض یا لواحقین)</div>' +
+      '<p style="margin:4px 0;">The doctor has explained that anesthesia and surgery are necessary and carry unforeseen risks including risk to life. Understanding all facts, I voluntarily consent to anesthesia and operation.</p>' +
+      '<p dir="rtl" style="margin:6px 0;font-size:12px;line-height:1.8;">مجھے ڈاکٹر صاحب نے تسلی اور تفصیل سے سمجھا دیا ہے کہ آپریشن اور بے ہوشی ضروری ہے اور دوران آپریشن یا بے ہوشی کسی ناگہانی پیچیدگی کی صورت میں مریض کی جان کو خطرہ یا موت بھی واقع ہو سکتی ہے۔ میں تمام خطرات کو سمجھ کر اپنی مکمل رضامندی سے بے ہوشی اور آپریشن کی اجازت دیتا / دیتی ہوں۔</p>' +
+      '<table style="width:100%;border-collapse:collapse;margin-top:12px;font-size:10px;">' +
+      '<tr><td style="border:1px solid #444;padding:7px;width:50%;"><b>Patient / Attendant Name (نام):</b></td><td style="border:1px solid #444;padding:7px;"><b>Relation (رشتہ):</b></td></tr>' +
+      '<tr><td style="border:1px solid #444;padding:7px;"><b>CNIC Number (شناختی کارڈ نمبر):</b></td><td style="border:1px solid #444;padding:7px;"><b>Mobile (موبائل نمبر):</b></td></tr>' +
+      '<tr><td style="border:1px solid #444;padding:14px;"><b>Signature / Thumb (دستخط / انگوٹھا):</b></td><td style="border:1px solid #444;padding:14px;"><b>Witness Sign (گواہ دستخط):</b></td></tr></table></div>' +
+      footer(2) + '</div>';
+
+    var p3 = '<div class="a4-page">' + header('OPERATION THEATER (OT) NOTES', 'آپریشن تھیٹر نوٹس', 3) +
+      '<table style="width:100%;border-collapse:collapse;font-size:10px;margin-bottom:8px;">' +
+      '<tr><td style="border:1px solid #444;padding:5px;width:50%;"><b>Operating Surgeon:</b> ' + p.doctor + '</td><td style="border:1px solid #444;padding:5px;"><b>First Assistant:</b> _______________________</td></tr>' +
+      '<tr><td style="border:1px solid #444;padding:5px;"><b>Consultant Anesthetist:</b> ___________________</td><td style="border:1px solid #444;padding:5px;"><b>Anesthesia:</b> ☐ GA ☐ Spinal ☐ Epidural ☐ Local</td></tr>' +
+      '<tr><td style="border:1px solid #444;padding:5px;"><b>Pre-Op Diagnosis:</b> ' + p.procedure + '</td><td style="border:1px solid #444;padding:5px;"><b>ICD-10 Code:</b> [ ________ ]</td></tr>' +
+      '<tr><td style="border:1px solid #444;padding:5px;"><b>Exact Operation Performed:</b> ' + p.procedure + '</td><td style="border:1px solid #444;padding:5px;"><b>OT Room & Time:</b> OT-___ | _____ to _____</td></tr></table>' +
+      '<div style="border:1px solid #444;padding:6px;margin-bottom:8px;font-size:10px;"><b>1. Incision, Surgical Steps & Operative Procedure:</b>' + blankLines(8) + '</div>' +
+      '<div style="border:1px solid #444;padding:6px;margin-bottom:8px;font-size:10px;"><b>2. Intra-Operative Findings, Blood Loss & Biopsy Specimen:</b>' + blankLines(5) + '</div>' +
+      '<div style="border:1px solid #444;padding:6px;margin-bottom:8px;font-size:10px;"><b>3. Immediate Post-Operative Orders (NPO, IV Fluids, Antibiotics, Analgesia):</b>' + blankLines(4) + '</div>' +
+      '<table style="width:100%;border-collapse:collapse;font-size:9.5px;"><tr>' +
+      '<td style="border:1px solid #444;padding:5px;"><b>Sponge/Gauze Count:</b> ☐ Correct ☐ Incorrect</td>' +
+      '<td style="border:1px solid #444;padding:5px;"><b>Instruments Count:</b> ☐ Correct ☐ Incorrect</td>' +
+      '<td style="border:1px solid #444;padding:5px;"><b>Drain/Pack:</b> ☐ None ☐ Yes: ____</td></tr></table>' +
+      '<div style="display:flex;justify-content:space-between;margin-top:20px;font-size:10px;font-weight:bold;">' +
+      '<span>_______________________<br>Scrub Nurse Sign</span><span>_______________________<br>First Assistant Sign</span><span>_______________________<br>Operating Surgeon Sign & Stamp</span></div>' +
+      footer(3) + '</div>';
+
+    var medRows = '';
+    for (var m = 1; m <= 8; m++) {
+      medRows += '<tr><td rowspan="4" style="border:1px solid #444;padding:4px;vertical-align:top;width:34%;"><b>' + m + '.</b></td>' +
+        '<td style="border:1px solid #444;padding:2px;text-align:center;font-size:8.5px;width:8%;">6 AM</td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td></tr>' +
+        '<tr><td style="border:1px solid #444;padding:2px;text-align:center;font-size:8.5px;">2 PM</td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td></tr>' +
+        '<tr><td style="border:1px solid #444;padding:2px;text-align:center;font-size:8.5px;">6 PM</td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td></tr>' +
+        '<tr><td style="border:1px solid #444;padding:2px;text-align:center;font-size:8.5px;">10 PM</td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td></tr>';
+    }
+    var p4 = '<div class="a4-page">' + header('INDOOR MEDICATION & TREATMENT CHART', 'ادویات و علاج چارٹ', 4) +
+      '<div style="font-size:9px;margin-bottom:4px;font-weight:bold;">Schedule Key: OD = 6 AM | BD = 6 AM - 6 PM | TDS = 6 AM - 2 PM - 10 PM | QID = 6 AM - 12 PM - 6 PM - 12 AM</div>' +
+      '<table style="width:100%;border-collapse:collapse;font-size:9.5px;"><tr style="background:#0f2942;color:#fff;">' +
+      '<th style="border:1px solid #444;padding:4px;">MEDICATION NAME / DOSE / ROUTE / DR SIGN</th><th style="border:1px solid #444;padding:4px;">TIME</th>' +
+      '<th style="border:1px solid #444;padding:4px;">D-1</th><th style="border:1px solid #444;padding:4px;">D-2</th><th style="border:1px solid #444;padding:4px;">D-3</th><th style="border:1px solid #444;padding:4px;">D-4</th><th style="border:1px solid #444;padding:4px;">D-5</th><th style="border:1px solid #444;padding:4px;">D-6</th><th style="border:1px solid #444;padding:4px;">D-7</th></tr>' +
+      medRows + '</table>' + footer(4) + '</div>';
+
+    var params = ['Resp Rate', 'SpO2 (%)', 'Temp (°F)', 'BP Sys', 'BP Dia', 'Heart Rate', 'IV Fluids', 'Urine Out', 'Blood Loss'];
+    var anesGrid = params.map(function(pr) {
+      return '<tr><td style="border:1px solid #444;padding:4px;font-weight:bold;">' + pr + '</td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td></tr>';
+    }).join('');
+    var p5 = '<div class="a4-page">' + header('INTRA-OPERATIVE ANESTHESIA RECORD', 'دوران آپریشن بے ہوشی چارٹ', 5) +
+      '<table style="width:100%;border-collapse:collapse;font-size:9.5px;margin-bottom:8px;">' +
+      '<tr><td style="border:1px solid #444;padding:4px;"><b>Weight:</b> ____ kg</td><td style="border:1px solid #444;padding:4px;"><b>Blood Group:</b> _____</td><td style="border:1px solid #444;padding:4px;"><b>ASA Grade:</b> I / II / III / IV / E</td><td style="border:1px solid #444;padding:4px;"><b>Pre-Med:</b> _________</td></tr>' +
+      '<tr><td colspan="4" style="border:1px solid #444;padding:4px;"><b>Monitors Applied:</b> ☐ ECG ☐ NIBP ☐ Pulse Oximeter (SpO2) ☐ ETCO2 ☐ Temp ☐ IV Line Maintained</td></tr></table>' +
+      '<div style="display:flex;gap:8px;margin-bottom:8px;"><div style="width:48%;border:1px solid #444;padding:6px;font-size:9.5px;">' +
+      '<div style="background:#0f2942;color:#fff;padding:3px 6px;font-weight:bold;margin-bottom:4px;">GENERAL & REGIONAL ANESTHESIA</div>' +
+      '<p style="margin:4px 0;"><b>Airway:</b> ☐ Oral ☐ Nasal ☐ LMA ☐ ETT Size: ____</p>' +
+      '<p style="margin:4px 0;"><b>Ventilation:</b> ☐ Cuffed ☐ Uncuffed ☐ Ventilator ☐ Mask</p>' +
+      '<p style="margin:4px 0;"><b>Gases:</b> O2: ___ L | N2O: ___ L | ☐ Sevoflurane ☐ Isoflurane</p>' +
+      '<p style="margin:4px 0;"><b>Spinal/Epidural:</b> Needle: ____ G | Level: ☐ L2-3 ☐ L3-4 ☐ L4-5</p>' +
+      '<p style="margin:4px 0;"><b>Drugs & Infiltration:</b> ___________________________</p>' +
+      '<p style="margin:4px 0;"><b>Position:</b> ☐ Supine ☐ Prone ☐ Lithotomy ☐ Lateral</p>' +
+      '<p style="margin:4px 0;"><b>Reversal Time:</b> ________ | <b>Extubation:</b> ________</p>' +
+      '<p style="margin:4px 0;"><b>Adverse Events:</b> ☐ None ☐ Hypotension ☐ Bradycardia ☐ Desat</p></div>' +
+      '<div style="width:52%;"><table style="width:100%;border-collapse:collapse;font-size:9px;"><tr style="background:#0d9488;color:#fff;"><th style="border:1px solid #444;padding:3px;">Parameter</th><th>15m</th><th>30m</th><th>45m</th><th>60m</th><th>75m</th><th>90m</th><th>120m</th></tr>' + anesGrid + '</table></div></div>' +
+      '<div style="border:1px solid #444;padding:6px;font-size:9.5px;margin-bottom:10px;"><b>IMMEDIATE POST-ANESTHESIA RECOVERY STATUS IN OT:</b> BP: ____/____ | Pulse: ____ | RR: ____ | SpO2: ____% | Conscious: ☐ Yes | Pain: ___/10</div>' +
+      '<div style="display:flex;justify-content:space-between;margin-top:20px;font-size:10px;font-weight:bold;"><span>___________________________<br>Anesthesia Tech / OT Nurse</span><span>___________________________<br>Consultant Anesthetist Sign & Stamp</span></div>' +
+      footer(5) + '</div>';
+
+    var vitalRows = '';
+    for (var v = 0; v < 12; v++) vitalRows += '<tr><td style="border:1px solid #444;height:18px;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td></tr>';
+    var ioRows = '';
+    for (var io = 0; io < 10; io++) ioRows += '<tr><td style="border:1px solid #444;height:18px;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td><td style="border:1px solid #444;"></td></tr>';
+    var p6 = '<div class="a4-page">' + header('24-HOUR VITAL SIGNS & INTAKE / OUTPUT CHART', 'اہم علامات اور انٹیک آؤٹ پٹ چارٹ', 6) +
+      '<div style="background:#0d9488;color:#fff;padding:3px 8px;font-size:9.5px;font-weight:bold;">PART-A: HOURLY / SHIFT VITAL SIGNS</div>' +
+      '<table style="width:100%;border-collapse:collapse;font-size:8.5px;margin-bottom:8px;"><tr style="background:#0f2942;color:#fff;"><th style="padding:3px;">DATE/TIME</th><th>TEMP</th><th>HR</th><th>BP</th><th>RR</th><th>SPO2</th><th>O2/RA</th><th>GCS</th><th>RBS</th><th>PAIN</th><th>SIGN</th></tr>' + vitalRows + '</table>' +
+      '<div style="background:#0d9488;color:#fff;padding:3px 8px;font-size:9.5px;font-weight:bold;">PART-B: FLUID INTAKE, DRAINS & OUTPUT BALANCE</div>' +
+      '<table style="width:100%;border-collapse:collapse;font-size:8.5px;margin-bottom:6px;"><tr style="background:#0f2942;color:#fff;"><th style="padding:3px;">DATE/TIME</th><th>IV FLUID</th><th>ORAL</th><th>NGF</th><th>NPO</th><th>VOMIT</th><th>DRAIN-1</th><th>DRAIN-2</th><th>URINE</th><th>SIGN</th></tr>' + ioRows + '</table>' +
+      '<div style="font-size:9.5px;font-weight:bold;">24-Hr Total Intake: _________ mL | 24-Hr Total Output: _________ mL | Net Balance: _________ mL</div>' +
+      footer(6) + '</div>';
+
+    var noteRows = '';
+    for (var nr = 0; nr < 22; nr++) noteRows += '<tr><td style="border:1px solid #444;height:23px;width:18%;"></td><td style="border:1px solid #444;width:64%;"></td><td style="border:1px solid #444;width:18%;"></td></tr>';
+    var p7 = '<div class="a4-page">' + header('PHYSICIAN ROUNDS & NURSING PROGRESS NOTES', 'ڈاکٹر اور نرسنگ روزانہ پیش رفت نوٹس', 7) +
+      '<table style="width:100%;border-collapse:collapse;font-size:9.5px;"><tr style="background:#0f2942;color:#fff;"><th style="padding:4px;">DATE & TIME</th><th>CLINICAL PROGRESS NOTES, ROUND ORDERS & NURSING CARE</th><th>SIGN / STAMP</th></tr>' + noteRows + '</table>' +
+      footer(7) + '</div>';
+
+    var p8 = '<div class="a4-page">' + header('OFFICIAL DISCHARGE SUMMARY & GATE CLEARANCE', 'ڈسچارج سمری و ہدایات', 8) +
+      '<div style="border:1px solid #444;padding:6px;margin-bottom:8px;font-size:10px;display:flex;justify-content:space-between;"><span><b>Operation / Procedure:</b> ' + p.procedure + '</span><span><b>Discharge Status:</b> ☐ Improved ☐ LAMA ☐ Referred</span></div>' +
+      '<div style="border:1px solid #444;padding:6px;margin-bottom:7px;font-size:10px;"><b>1. BRIEF CASE SUMMARY & CLINICAL PRESENTATION:</b>' + blankLines(4) + '</div>' +
+      '<div style="border:1px solid #444;padding:6px;margin-bottom:7px;font-size:10px;"><b>2. TREATMENT & PROCEDURES GIVEN IN HOSPITAL:</b>' + blankLines(4) + '</div>' +
+      '<div style="border:1px solid #444;padding:6px;margin-bottom:7px;font-size:10px;"><b>3. TREATMENT & MEDICATIONS ADVISED AT HOME (گھر پر استعمال کی ادویات):</b>' + blankLines(6) + '</div>' +
+      '<div style="border:1px solid #444;padding:6px;margin-bottom:7px;font-size:10px;"><b>4. KEY INVESTIGATIONS & HISTOPATHOLOGY / LAB SUMMARY:</b>' + blankLines(3) + '</div>' +
+      '<div style="border:1px solid #444;padding:6px;margin-bottom:10px;font-size:10px;"><b>5. DIETARY ADVICE, MEDICAL REST & FOLLOW-UP REVISIT NOTICE:</b>' + blankLines(3) + '</div>' +
+      '<div style="display:flex;justify-content:space-between;margin-top:20px;font-size:10px;font-weight:bold;"><span>_______________________<br>Accounts Gate Clearance</span><span>_______________________<br>Medical Officer / RMO Sign</span><span>_______________________<br>Consultant Surgeon Stamp</span></div>' +
+      footer(8) + '</div>';
+
+    var pageCss = '@page { size: A4 portrait; margin: 8mm; } .a4-page { width: 100%; height: 278mm; display: flex; flex-direction: column; page-break-after: always; break-after: page; background: #fff; } .a4-page:last-child { page-break-after: auto; break-after: auto; }';
+    dhtPrintInHiddenIframe(p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8, pageCss);
+  };
+
+  window.dhtPrintThermal80mm = function(p) {
+    p = p || extractPatientFromRow(null);
+    var barcode = dhtSvgBarcode(p.id);
+    var timeStr = new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+    var html = '<div style="width:74mm;margin:0 auto;padding:3mm;font-family:'Courier New',monospace;color:#000;background:#fff;border:1px dashed #000;">' +
+      '<div style="text-align:center;border-bottom:1.5px solid #000;padding-bottom:4px;margin-bottom:6px;">' +
+      '<div style="font-size:15px;font-weight:900;">DOCTORS HOSPITAL</div>' +
+      '<div style="font-size:12px;font-weight:bold;">TIMERGARA DIR LOWER</div>' +
+      '<div style="font-size:10px;">Opp. DHQ Hospital Timergara</div>' +
+      '<div style="font-size:10px;font-weight:bold;">Helpline: 0945-821666</div></div>' +
+      '<div style="text-align:center;font-size:11px;font-weight:bold;background:#000;color:#fff;padding:2px;margin-bottom:6px;">OFFICIAL HOSPITAL RECEIPT</div>' +
+      '<div style="font-size:11px;line-height:1.55;">' +
+      '<div><b>Visit / MR#:</b> ' + p.id + '</div>' +
+      '<div><b>Date/Time:</b> ' + p.date + ' ' + timeStr + '</div>' +
+      '<div><b>Patient:</b> ' + p.name + '</div>' +
+      '<div><b>Mobile:</b> ' + p.phone + '</div>' +
+      '<div><b>Category:</b> ' + p.type + '</div>' +
+      '<div><b>Consultant:</b> ' + p.doctor + '</div>' +
+      '<div style="border-top:1px dashed #000;border-bottom:1px dashed #000;margin:5px 0;padding:4px 0;"><b>Procedure / Service:</b><br>' + p.procedure + '</div>' +
+      '<div style="font-size:14px;font-weight:900;text-align:right;">TOTAL: ' + p.fee + '</div></div>' +
+      '<div style="text-align:center;margin-top:6px;">' + barcode + '</div>' +
+      '<div style="text-align:center;font-size:9px;margin-top:5px;border-top:1px solid #000;padding-top:4px;">وَإِذَا مَرِضْتُ فَهُوَ يَشْفِينِ<br>Thank you • Electronic Verified Slip</div></div>';
+    var pageCss = '@page { size: 80mm auto; margin: 2mm; } body { width: 78mm; margin: 0 auto; }';
+    dhtPrintInHiddenIframe(html, pageCss);
+  };
+
+  window.print8PageIndoorFile = function() { window.dhtPrint8PageA4(extractPatientFromRow(null)); };
+  window.printFullA48PageFile = function() { window.dhtPrint8PageA4(extractPatientFromRow(null)); };
+  window.print80mmReceipt = function() { window.dhtPrintThermal80mm(extractPatientFromRow(null)); };
+
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('button, a');
+    if (!btn) return;
+    var txt = (btn.innerText || '').toLowerCase();
+    var oc = (btn.getAttribute('onclick') || '').toLowerCase();
+
+    if (txt.includes('8p a4') || txt.includes('8-page') || txt.includes('8 page') || oc.includes('8page')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      window.dhtPrint8PageA4(extractPatientFromRow(btn));
+      return false;
+    }
+
+    if (txt.includes('80mm') || txt.includes('thermal') || oc.includes('80mm') || oc.includes('thermal')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      window.dhtPrintThermal80mm(extractPatientFromRow(btn));
+      return false;
+    }
+  }, true);
+})();
+</script>
 </body>
 </html>
 
