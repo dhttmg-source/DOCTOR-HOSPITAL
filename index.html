@@ -12178,8 +12178,247 @@ window.addEventListener("DOMContentLoaded", () => {
   setTimeout(initPart60SehatAndPayoutSuite, 300);
 });
 </script>
+  <script>
+// ==================== PART 61: 80MM THERMAL RECEIPT ENGINE (OPD, LAB, PHARMACY & SURGERY) + CLINICAL DRUG FORMULARY & DOSE CALCULATOR ====================
+// Paste this block right before </body> (delete any </body></html> right above it so only the final closing tags remain)
+
+const HOSPITAL_CLINICAL_FORMULARY = [
+  { name: "Inj. Ceftriaxone 1g IV", cat: "Antibiotic", adultDose: "1g IV BD (Dilute in 10mL WFI slow IV)", pedDoseMgKg: 50, maxMg: 2000, caution: "Avoid mixing with Ringer Lactate / Calcium solutions" },
+  { name: "Inj. Meropenem 1g IV", cat: "Broad-Spectrum", adultDose: "1g IV TDS (Infuse over 15-30 mins)", pedDoseMgKg: 20, maxMg: 1000, caution: "Adjust dose in Renal Impairment (CrCl < 50 mL/min)" },
+  { name: "Inj. Tanzo (Piperacillin/Tazobactam) 4.5g", cat: "Antibiotic", adultDose: "4.5g IV TDS", pedDoseMgKg: 80, maxMg: 4500, caution: "Check Penicillin allergy history prior to infusion" },
+  { name: "Inj. Paracetamol (Provas) 1g/100mL IV", cat: "Antipyretic/Analgesic", adultDose: "1g IV QID (Max 4g/24h)", pedDoseMgKg: 15, maxMg: 1000, caution: "Hepatotoxicity risk if >4g/day or severe liver disease" },
+  { name: "Inj. Omeprazole (Risek) 40mg IV", cat: "PPI Gastro", adultDose: "40mg IV OD / BD", pedDoseMgKg: 1, maxMg: 40, caution: "Administer slow IV over 5 minutes" },
+  { name: "Inj. Ondansetron 4mg IV", cat: "Antiemetic", adultDose: "4mg IV TDS PRN", pedDoseMgKg: 0.15, maxMg: 4, caution: "Monitor QT interval in cardiac patients" },
+  { name: "Inj. Ketorolac (Toradol) 30mg IM/IV", cat: "NSAID Analgesic", adultDose: "30mg IV/IM TDS (Max 5 days)", pedDoseMgKg: 0.5, maxMg: 30, caution: "Contraindicated in active peptic ulcer, CKD & bleeding" },
+  { name: "Tab. Augmentin 625mg / 1g", cat: "Oral Antibiotic", adultDose: "625mg TDS or 1g BD for 5-7 days", pedDoseMgKg: 25, maxMg: 875, caution: "Take at start of meal to reduce GI upset" },
+  { name: "Syp. Paracetamol (120mg/5mL)", cat: "Pediatric Fever", adultDose: "500mg-1000mg PO QID", pedDoseMgKg: 15, maxMg: 1000, caution: "Repeat every 6 hours if Temp > 100.4°F" },
+  { name: "Syp. Ibuprofen (100mg/5mL)", cat: "Pediatric Anti-Inflammatory", adultDose: "400mg PO TDS", pedDoseMgKg: 10, maxMg: 400, caution: "Avoid in Dengue / suspected thrombocytopenia or dehydration" }
+];
+
+function initThermal80mmAndDrugFormulary() {
+  inject80mmThermalPrintStyles();
+  injectThermalAndFormularyPanel();
+  add80mmThermalButtonToPatientsTable();
+}
+
+function inject80mmThermalPrintStyles() {
+  if (document.getElementById("thermal80mmStyleTag")) return;
+  const style = document.createElement("style");
+  style.id = "thermal80mmStyleTag";
+  style.innerHTML = `
+    .thermal-80mm-box {
+      width: 76mm;
+      max-width: 76mm;
+      margin: 0 auto;
+      padding: 4mm;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 11.5px;
+      line-height: 1.35;
+      color: #000;
+      background: #fff;
+      border: 1px dashed #334155;
+    }
+    .thermal-80mm-box h3 { margin: 0; font-size: 14px; text-align: center; font-weight: 900; }
+    .thermal-80mm-box .t-center { text-align: center; }
+    .thermal-80mm-box .t-line { border-top: 1px dashed #000; margin: 5px 0; }
+    .thermal-80mm-box table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    .thermal-80mm-box td { padding: 2px 0; vertical-align: top; }
+    .thermal-80mm-box .t-right { text-align: right; }
+  `;
+  document.head.appendChild(style);
+}
+
+function injectThermalAndFormularyPanel() {
+  const pharmView = document.getElementById("view-pharmacy");
+  if (!pharmView || document.getElementById("thermal80mmAndFormularyPanel")) return;
+
+  const panel = document.createElement("div");
+  panel.id = "thermal80mmAndFormularyPanel";
+  panel.className = "panel";
+  panel.innerHTML = `
+    <div class="panel-header">
+      <h3>80mm Thermal Roll Receipt Printer (OPD / Lab / Pharmacy) &amp; Pediatric/Adult Drug Dose Calculator</h3>
+      <span class="badge badge-sehat">Fast 80mm POS Slip • Weight-Based Clinical Dose Guide</span>
+    </div>
+
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap:14px;">
+      <!-- Left: Instant 80mm Thermal Receipt Generator -->
+      <div style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:10px; padding:12px;">
+        <h4 style="margin:0 0 8px 0; color:#0a192f;">1. Fast 80mm Thermal Counter Slip Printer</h4>
+        <div class="form-group" style="margin-bottom:6px;"><label>Counter Type</label>
+          <select id="thCounterType" class="form-control">
+            <option value="OPD TOKEN SLIP">OPD Consultation Token Slip</option>
+            <option value="PHARMACY CASH MEMO">Pharmacy Cash Memo</option>
+            <option value="PATHOLOGY LAB SLIP">Pathology Lab Sample Slip</option>
+            <option value="RADIOLOGY / USG SLIP">Radiology / X-Ray / USG Slip</option>
+            <option value="SEHAT CARD / IPD SLIP">Sehat Card / IPD Admission Slip</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:6px;"><label>Patient Name &amp; MR# *</label>
+          <input id="thPatName" class="form-control" placeholder="e.g. MR-1145 • Bilal Ahmad">
+        </div>
+        <div class="form-group" style="margin-bottom:6px;"><label>Doctor / Test / Medicines Details</label>
+          <input id="thDetails" class="form-control" placeholder="e.g. Dr. Raham (OPD) / CBC + LFTs">
+        </div>
+        <div style="display:flex; gap:8px; margin-bottom:8px;">
+          <div class="form-group" style="flex:1;"><label>Amount (Rs.)</label><input type="number" id="thAmount" class="form-control" value="500"></div>
+          <div class="form-group" style="flex:1;"><label>Payment Mode</label>
+            <select id="thPayMode" class="form-control">
+              <option value="PRIVATE CASH">Private Cash</option>
+              <option value="SEHAT CARD PLUS">Sehat Card Plus</option>
+              <option value="CORPORATE PANEL">Corporate Panel</option>
+            </select>
+          </div>
+        </div>
+        <button type="button" class="btn btn-navy" style="width:100%;" onclick="issueAndPrint80mmThermalReceipt()">Print 80mm Thermal Slip (Save to Ledger)</button>
+      </div>
+
+      <!-- Right: Clinical Drug Formulary & Pediatric mg/kg Dose Calculator -->
+      <div style="background:#f0fdf4; border:1.5px solid #0d9488; border-radius:10px; padding:12px;">
+        <h4 style="margin:0 0 8px 0; color:#0a192f;">2. Hospital Drug Formulary &amp; Weight Dose Calculator</h4>
+        <div style="display:flex; gap:8px; margin-bottom:8px;">
+          <div class="form-group" style="flex:2;"><label>Select Hospital Drug</label>
+            <select id="formDrugSel" class="form-control" onchange="calculateClinicalDrugDose()">
+              ${HOSPITAL_CLINICAL_FORMULARY.map((d, i) => `<option value="${i}">${d.name} (${d.cat})</option>`).join("")}
+            </select>
+          </div>
+          <div class="form-group" style="flex:1;"><label>Patient Weight (kg)</label>
+            <input type="number" id="formPatWeight" class="form-control" value="15" min="1" max="150" oninput="calculateClinicalDrugDose()">
+          </div>
+        </div>
+        <div id="formDoseResultBox" style="background:#ffffff; border:1px solid #99f6e4; border-radius:8px; padding:10px; font-size:12.5px; line-height:1.45;"></div>
+      </div>
+    </div>
+  `;
+
+  pharmView.insertBefore(panel, pharmView.firstChild);
+  calculateClinicalDrugDose();
+}
+
+function calculateClinicalDrugDose() {
+  const idx = Number(document.getElementById("formDrugSel")?.value) || 0;
+  const wt = Math.max(1, Number(document.getElementById("formPatWeight")?.value) || 15);
+  const drug = HOSPITAL_CLINICAL_FORMULARY[idx];
+  const box = document.getElementById("formDoseResultBox");
+  if (!drug || !box) return;
+
+  const calcMg = Math.min(drug.maxMg, Math.round(wt * drug.pedDoseMgKg * 10) / 10);
+  box.innerHTML = `
+    <div><strong>Adult Standard Dose:</strong> <span style="color:#0a192f;">${drug.adultDose}</span></div>
+    <div style="margin-top:4px;"><strong>Weight-Based Dose (${wt} kg @ ${drug.pedDoseMgKg} mg/kg):</strong> <span style="color:#065f46; font-weight:800; font-size:13.5px;">${calcMg} mg / dose</span> (Max: ${drug.maxMg} mg)</div>
+    <div style="margin-top:4px; color:#b91c1c; font-size:11.5px;"><strong>Clinical Caution:</strong> ${drug.caution}</div>
+  `;
+}
+
+function issueAndPrint80mmThermalReceipt() {
+  const patName = document.getElementById("thPatName").value.trim();
+  if (!patName) { alert("Please enter Patient Name & MR#."); return; }
+
+  const counterType = document.getElementById("thCounterType").value;
+  const details = document.getElementById("thDetails").value.trim() || "Hospital Counter Service";
+  const amount = Number(document.getElementById("thAmount").value) || 0;
+  const payMode = document.getElementById("thPayMode").value;
+  const receiptId = "THM-" + Date.now().toString().slice(-6);
+  const nowStr = new Date().toLocaleString("en-PK");
+
+  if (Array.isArray(appState.patients) && amount > 0) {
+    appState.patients.unshift({
+      id: Date.now(),
+      mr: receiptId,
+      date: new Date().toLocaleDateString("en-PK"),
+      name: patName,
+      age: "-",
+      phone: "-",
+      cnic: "-",
+      dept: counterType,
+      doctor: details,
+      type: payMode === "SEHAT CARD PLUS" ? "Sehat Card Plus" : "Private",
+      fee: amount,
+      notes: `80mm Thermal Slip: ${details}`
+    });
+    saveState();
+    if (typeof renderAll === "function") renderAll();
+  }
+
+  print80mmThermalSlipObject({ id: receiptId, date: nowStr, counterType, patName, details, amount, payMode });
+  document.getElementById("thPatName").value = "";
+}
+
+function print80mmThermalSlipObject(obj) {
+  const barcode = (typeof makeSvgBarcode === "function") ? makeSvgBarcode(obj.id) : "";
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+  area.innerHTML = `
+    <div class="thermal-80mm-box">
+      <h3>DOCTORS HOSPITAL TIMERGARA</h3>
+      <div class="t-center" style="font-size:10px;">Main Bypass Road, Timergara Dir (L)</div>
+      <div class="t-center" style="font-size:10px;">24/7 Emergency &amp; Sehat Card Center</div>
+      <div class="t-line"></div>
+      <div class="t-center"><b>${obj.counterType}</b></div>
+      <div class="t-line"></div>
+      <table>
+        <tr><td><b>Slip #:</b></td><td class="t-right"><b>${obj.id}</b></td></tr>
+        <tr><td><b>Date:</b></td><td class="t-right">${obj.date}</td></tr>
+        <tr><td><b>Patient:</b></td><td class="t-right"><b>${obj.patName}</b></td></tr>
+        <tr><td><b>Mode:</b></td><td class="t-right"><b>${obj.payMode}</b></td></tr>
+      </table>
+      <div class="t-line"></div>
+      <div><b>Service / Particulars:</b><br>${obj.details}</div>
+      <div class="t-line"></div>
+      <table>
+        <tr><td style="font-size:13px;"><b>TOTAL PAID:</b></td><td class="t-right" style="font-size:13px;"><b>Rs. ${Number(obj.amount).toLocaleString()}</b></td></tr>
+      </table>
+      <div class="t-line"></div>
+      <div class="t-center" style="margin:4px 0;">${barcode}</div>
+      <div class="t-center" style="font-size:9.5px;">Verify Lab Reports Online with Barcode ID<br>Thank You • Get Well Soon</div>
+    </div>
+  `;
+  window.print();
+  area.style.display = "none";
+}
+
+// Add 80mm Thermal Print button directly to every row in All Patients Registry
+function add80mmThermalButtonToPatientsTable() {
+  const origRender = window.renderPatientsTable;
+  if (typeof origRender === "function" && !origRender._wrapped80mm) {
+    window.renderPatientsTable = function() {
+      origRender.apply(this, arguments);
+      const tbody = document.getElementById("patientsTableBody");
+      if (!tbody) return;
+      Array.from(tbody.querySelectorAll("tr")).forEach((tr, idx) => {
+        const p = (appState.patients || [])[idx];
+        const actCell = tr.lastElementChild;
+        if (p && actCell && !actCell.querySelector(".btn-80mm-row")) {
+          const btn = document.createElement("button");
+          btn.className = "btn btn-outline btn-sm btn-80mm-row";
+          btn.style.marginLeft = "4px";
+          btn.innerText = "80mm";
+          btn.title = "Print 80mm Thermal Receipt";
+          btn.onclick = () => print80mmThermalSlipObject({
+            id: p.mr || ("MR-" + p.id),
+            date: p.date || new Date().toLocaleDateString("en-PK"),
+            counterType: (p.dept || "HOSPITAL").toUpperCase() + " SLIP",
+            patName: p.name || "Patient",
+            details: `${p.dept || ""} • ${p.doctor || ""} ${p.notes ? '(' + p.notes + ')' : ''}`,
+            amount: p.fee || 0,
+            payMode: (p.type || "PRIVATE").toUpperCase()
+          });
+          actCell.appendChild(btn);
+        }
+      });
+    };
+    window.renderPatientsTable._wrapped80mm = true;
+    window.renderPatientsTable();
+  }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  setTimeout(initThermal80mmAndDrugFormulary, 320);
+});
+</script>
 </body>
 </html>
+
 
 
 
