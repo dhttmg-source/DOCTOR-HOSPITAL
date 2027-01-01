@@ -12416,8 +12416,293 @@ window.addEventListener("DOMContentLoaded", () => {
   setTimeout(initThermal80mmAndDrugFormulary, 320);
 });
 </script>
+  <script>
+// ==================== PART 62: SEHAT CARD PLUS (STATE LIFE) EXCEL/CSV BATCH EXPORTER & HOSPITAL SURGICAL ASSET / EQUIPMENT INVENTORY ====================
+// Paste this block right before </body> (delete any </body></html> right above it so only the final closing tags remain)
+
+const DEFAULT_HOSPITAL_ASSETS_62 = [
+  { code: "AST-001", name: "Mindray / Drager Anesthesia Workstation", dept: "Main OT-1", qty: 2, condition: "Operational", warranty: "2028-12-31", value: 3800000 },
+  { code: "AST-002", name: "Karl Storz HD Laparoscopic Tower & Insufflator", dept: "Main OT-1", qty: 1, condition: "Operational", warranty: "2028-06-30", value: 4500000 },
+  { code: "AST-003", name: "C-Arm Digital Image Intensifier (Orthopedic)", dept: "Ortho OT-2", qty: 1, condition: "Operational", warranty: "2027-11-15", value: 5200000 },
+  { code: "AST-004", name: "ICU Multi-Parameter Monitors & Ventilators", dept: "ICU / HDU", qty: 6, condition: "Operational", warranty: "2028-03-20", value: 6400000 },
+  { code: "AST-005", name: "Digital X-Ray 500mA + Color Doppler Ultrasound", dept: "Radiology", qty: 2, condition: "Operational", warranty: "2027-09-10", value: 4900000 },
+  { code: "AST-006", name: "Fully Automated Hematology & Biochemistry Analyzers", dept: "Pathology Lab", qty: 2, condition: "Operational", warranty: "2028-01-25", value: 2600000 },
+  { code: "AST-007", name: "250 KVA Perkins Soundproof Backup Diesel Generator", dept: "Power House", qty: 1, condition: "Operational", warranty: "2027-08-01", value: 3500000 },
+  { code: "AST-008", name: "Major Laparotomy, LSCS & Ortho Surgical Instrument Sets", dept: "CSSD / OT", qty: 14, condition: "Sterile Ready", warranty: "Lifetime SS", value: 1850000 }
+];
+
+function initPart62SehatExportAndAssets() {
+  if (!appState.hospitalAssets62 || !Array.isArray(appState.hospitalAssets62) || appState.hospitalAssets62.length === 0) {
+    appState.hospitalAssets62 = JSON.parse(JSON.stringify(DEFAULT_HOSPITAL_ASSETS_62));
+  }
+  injectSehatStateLifeExportBar();
+  injectHospitalAssetInventoryPanel();
+  renderHospitalAssets62Table();
+}
+
+function injectSehatStateLifeExportBar() {
+  const ipdView = document.getElementById("view-ipd");
+  if (!ipdView || document.getElementById("sehatStateLifeBatchExportBox")) return;
+
+  const box = document.createElement("div");
+  box.id = "sehatStateLifeBatchExportBox";
+  box.className = "panel";
+  box.innerHTML = `
+    <div class="panel-header">
+      <h3>Sehat Card Plus (State Life / KP SSP) Batch Claim Excel Export &amp; Audit Submission</h3>
+      <span class="badge badge-sehat">State Life Ready CSV / Excel • 30% Doctor &amp; 70% Hospital Split Included</span>
+    </div>
+    <p style="font-size:12.5px; color:var(--muted); margin-bottom:10px;">
+      Export all Sehat Card Plus surgical &amp; medical cases with CNIC, Pre-Auth ID, Official Package Rate, 30% Surgeon Share, and 70% Hospital/Medicine Share in one Excel/CSV file for State Life claim submission.
+    </p>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <button type="button" class="btn btn-teal" onclick="exportSehatStateLifeBatchCSV()">Download State Life Sehat Card Batch (Excel / CSV)</button>
+      <button type="button" class="btn btn-navy" onclick="printStateLifeCoverLetterA4()">Print State Life Claim Forwarding Cover Letter (A4 Barcode)</button>
+    </div>
+  `;
+  ipdView.appendChild(box);
+}
+
+function getAllSehatRecordsForStateLife() {
+  const srgList = (appState.sehatPrivateSurgeryLedger || []).filter(r => (r.mode || "").toLowerCase().includes("sehat"));
+  const preList = appState.sehatPreAuthRegistry || [];
+  return srgList.map(r => {
+    const matchPre = preList.find(p => (p.patName || "").toLowerCase() === (r.patName || "").toLowerCase());
+    return {
+      voucherId: r.id,
+      date: r.date,
+      patient: r.patName,
+      cnic: matchPre ? matchPre.cnic : (r.cnicPhone || "-"),
+      preAuthNo: matchPre ? matchPre.preAuthNo : "SSP-PENDING",
+      procedure: r.procedure,
+      surgeon: r.doctor,
+      packageRate: Number(r.totalFee) || 0,
+      doctor30: Number(r.doctorShare) || Math.round((Number(r.totalFee) || 0) * 0.30),
+      hospital70: Number(r.hospitalMedShare) || ((Number(r.totalFee) || 0) - Math.round((Number(r.totalFee) || 0) * 0.30)),
+      portalStatus: matchPre ? matchPre.status : "Docs Ready for Upload"
+    };
+  });
+}
+
+function exportSehatStateLifeBatchCSV() {
+  const rows = getAllSehatRecordsForStateLife();
+  if (rows.length === 0) {
+    alert("No Sehat Card Plus cases recorded yet to export.");
+    return;
+  }
+  const headers = ["Voucher ID", "Date", "Patient Name & MR#", "CNIC / Card #", "SSP Pre-Auth #", "Official Surgery / Diagnosis", "Consultant Surgeon", "Official Package Rate (PKR)", "Doctor Share 30% (PKR)", "Hospital + Medicine 70% (PKR)", "Portal Status"];
+  const csvLines = [headers.join(",")];
+  rows.forEach(r => {
+    const vals = [r.voucherId, r.date, r.patient, r.cnic, r.preAuthNo, r.procedure, r.surgeon, r.packageRate, r.doctor30, r.hospital70, r.portalStatus]
+      .map(v => '"' + String(v).replace(/"/g, '""') + '"');
+    csvLines.push(vals.join(","));
+  });
+  const blob = new Blob(["﻿" + csvLines.join("
+")], { type: "text/csv;charset=utf-8;" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `Doctors_Hospital_Timergara_SehatCard_Batch_${new Date().toISOString().slice(0,10)}.csv`;
+  link.click();
+  if (typeof logSecurityEvent === "function") logSecurityEvent("SEHAT_BATCH_EXPORT", `Exported ${rows.length} Sehat Card claims to Excel/CSV`);
+}
+
+function printStateLifeCoverLetterA4() {
+  const rows = getAllSehatRecordsForStateLife();
+  const totalGross = rows.reduce((s, x) => s + x.packageRate, 0);
+  const totalDoc30 = rows.reduce((s, x) => s + x.doctor30, 0);
+  const totalHosp70 = rows.reduce((s, x) => s + x.hospital70, 0);
+  const barcode = (typeof makeSvgBarcode === "function") ? makeSvgBarcode("SSP-BATCH-62") : "";
+
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+  area.innerHTML = `
+    <div style="max-width:780px; margin:auto; border:2px solid #0a192f; padding:24px; font-family:'Segoe UI', Arial, sans-serif;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #0d9488; padding-bottom:10px;">
+        <div>
+          <h2 style="margin:0; color:#0a192f;">DOCTORS HOSPITAL TIMERGARA</h2>
+          <div style="font-size:12px; color:#0f766e; font-weight:800;">SEHAT SAHULAT PROGRAM / STATE LIFE INSURANCE CLAIM BATCH COVER SHEET</div>
+        </div>
+        <div>${barcode}</div>
+      </div>
+      <p style="font-size:13px; margin-top:14px;">
+        <b>To:</b> Regional Claim Verification Officer, State Life Insurance Corporation / Sehat Sahulat Program KP<br>
+        <b>Date:</b> ${new Date().toLocaleDateString("en-PK")} &nbsp;|&nbsp; <b>Total Enclosed Cases:</b> ${rows.length} &nbsp;|&nbsp; <b>Total Claim Value:</b> Rs. ${totalGross.toLocaleString()}
+      </p>
+      <table style="width:100%; border-collapse:collapse; margin-top:10px; font-size:11.5px;">
+        <thead><tr style="background:#0a192f; color:#fff;">
+          <th style="padding:6px;">Voucher</th><th style="padding:6px; text-align:left;">Patient &amp; CNIC</th><th style="padding:6px;">Pre-Auth #</th><th style="padding:6px; text-align:left;">Procedure</th><th style="padding:6px; text-align:right;">Package (Rs.)</th>
+        </tr></thead>
+        <tbody>
+          ${rows.length === 0 ? '<tr><td colspan="5" style="border:1px solid #cbd5e1; padding:8px;">No Sehat Card records in current batch.</td></tr>' : rows.map(r => `
+            <tr>
+              <td style="border:1px solid #cbd5e1; padding:5px;"><b>${r.voucherId}</b></td>
+              <td style="border:1px solid #cbd5e1; padding:5px;"><b>${r.patient}</b><br><small>${r.cnic}</small></td>
+              <td style="border:1px solid #cbd5e1; padding:5px;">${r.preAuthNo}</td>
+              <td style="border:1px solid #cbd5e1; padding:5px;">${r.procedure} (${r.surgeon})</td>
+              <td style="border:1px solid #cbd5e1; padding:5px; text-align:right;"><b>Rs. ${r.packageRate.toLocaleString()}</b></td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+      <div style="margin-top:12px; padding:10px; background:#f8fafc; border:1px solid #cbd5e1; font-size:12.5px;">
+        <b>Internal Hospital Allocation Summary:</b> Gross Claim: <b>Rs. ${totalGross.toLocaleString()}</b> &nbsp;|&nbsp;
+        Surgeon Share (30%): <b style="color:#065f46;">Rs. ${totalDoc30.toLocaleString()}</b> &nbsp;|&nbsp;
+        Hospital + Medicine (70%): <b style="color:#1e40af;">Rs. ${totalHosp70.toLocaleString()}</b>
+      </div>
+      <div style="display:flex; justify-content:space-between; margin-top:45px; font-size:12px; font-weight:800;">
+        <span>Focal Person Sehat Card Desk</span>
+        <span>Medical Superintendent</span>
+        <span>Owner / CEO (Dr. Raham)</span>
+      </div>
+    </div>
+  `;
+  window.print();
+  area.style.display = "none";
+}
+
+function injectHospitalAssetInventoryPanel() {
+  const accView = document.getElementById("view-accounts");
+  if (!accView || document.getElementById("hospitalAssets62Panel")) return;
+
+  const panel = document.createElement("div");
+  panel.id = "hospitalAssets62Panel";
+  panel.className = "panel";
+  panel.innerHTML = `
+    <div class="panel-header">
+      <h3>Hospital Fixed Assets, OT Machinery &amp; Surgical Instrument Sets Register</h3>
+      <span class="badge badge-sehat" id="totalHospitalAssetValuationBadge">Total Valuation: Rs. 0</span>
+    </div>
+    <div class="form-grid" style="margin-bottom:10px;">
+      <div class="form-group"><label>Equipment / Surgical Set Name *</label><input id="ast62Name" class="form-control" placeholder="e.g. Defibrillator / Ortho Drill Set"></div>
+      <div class="form-group"><label>Department / Location</label><input id="ast62Dept" class="form-control" value="Main OT-1"></div>
+      <div class="form-group"><label>Quantity</label><input type="number" id="ast62Qty" class="form-control" value="1"></div>
+      <div class="form-group"><label>Estimated Value (PKR)</label><input type="number" id="ast62Val" class="form-control" value="250000"></div>
+      <div class="form-group"><label>Status / Warranty</label><input id="ast62Cond" class="form-control" value="Operational • Warranty 2028"></div>
+    </div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+      <button type="button" class="btn btn-navy" onclick="addHospitalAsset62()">+ Add Fixed Asset / Surgical Set</button>
+      <button type="button" class="btn btn-teal" onclick="printHospitalAssetValuationA4()">Print Fixed Assets &amp; OT Equipment Audit (A4 Barcode)</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Asset Code</th>
+            <th>Equipment / Surgical Set</th>
+            <th>Department</th>
+            <th>Qty</th>
+            <th>Status &amp; Warranty</th>
+            <th>Valuation (PKR)</th>
+            <th>Owner Lock</th>
+          </tr>
+        </thead>
+        <tbody id="hospitalAssets62Body"></tbody>
+      </table>
+    </div>
+  `;
+  accView.appendChild(panel);
+}
+
+function addHospitalAsset62() {
+  const name = document.getElementById("ast62Name").value.trim();
+  if (!name) { alert("Please enter Equipment / Surgical Set Name."); return; }
+  const code = "AST-" + String((appState.hospitalAssets62 || []).length + 1).padStart(3, "0");
+  appState.hospitalAssets62.unshift({
+    code,
+    name,
+    dept: document.getElementById("ast62Dept").value.trim() || "Hospital",
+    qty: Number(document.getElementById("ast62Qty").value) || 1,
+    condition: document.getElementById("ast62Cond").value.trim() || "Operational",
+    warranty: "Verified",
+    value: Number(document.getElementById("ast62Val").value) || 0
+  });
+  if (typeof logSecurityEvent === "function") logSecurityEvent("ASSET_ADDED", `${code}: ${name}`);
+  saveState();
+  renderHospitalAssets62Table();
+  document.getElementById("ast62Name").value = "";
+}
+
+function deleteHospitalAsset62(code) {
+  if (typeof currentUser !== "undefined" && currentUser && currentUser.role !== "owner") {
+    alert("ACCESS DENIED: Only Owner Dr. Raham can delete Hospital Fixed Assets.");
+    return;
+  }
+  if (!confirm("Delete this fixed asset record?")) return;
+  appState.hospitalAssets62 = (appState.hospitalAssets62 || []).filter(a => a.code !== code);
+  if (typeof logSecurityEvent === "function") logSecurityEvent("ASSET_DELETED", code);
+  saveState();
+  renderHospitalAssets62Table();
+}
+
+function renderHospitalAssets62Table() {
+  const tbody = document.getElementById("hospitalAssets62Body");
+  if (!tbody) return;
+  const list = appState.hospitalAssets62 || [];
+  const totalVal = list.reduce((s, a) => s + (Number(a.value) || 0), 0);
+  const badge = document.getElementById("totalHospitalAssetValuationBadge");
+  if (badge) badge.innerText = "Total Asset Valuation: Rs. " + totalVal.toLocaleString();
+
+  tbody.innerHTML = list.map(a => `
+    <tr>
+      <td><b>${a.code}</b></td>
+      <td><b>${a.name}</b></td>
+      <td>${a.dept}</td>
+      <td><b>${a.qty}</b></td>
+      <td><span class="badge badge-sehat">${a.condition}</span></td>
+      <td><b>Rs. ${Number(a.value).toLocaleString()}</b></td>
+      <td><button class="btn btn-red btn-sm" onclick="deleteHospitalAsset62('${a.code}')">Delete</button></td>
+    </tr>
+  `).join("");
+}
+
+function printHospitalAssetValuationA4() {
+  const list = appState.hospitalAssets62 || [];
+  const totalVal = list.reduce((s, a) => s + (Number(a.value) || 0), 0);
+  const barcode = (typeof makeSvgBarcode === "function") ? makeSvgBarcode("AST-AUDIT-62") : "";
+  const area = document.getElementById("printArea");
+  area.style.display = "block";
+  area.innerHTML = `
+    <div style="max-width:780px; margin:auto; border:2px solid #0a192f; padding:24px; font-family:'Segoe UI', Arial, sans-serif;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #0d9488; padding-bottom:10px;">
+        <div>
+          <h2 style="margin:0; color:#0a192f;">DOCTORS HOSPITAL TIMERGARA</h2>
+          <div style="font-size:12px; color:#0f766e; font-weight:800;">FIXED ASSETS, OT MACHINERY &amp; SURGICAL SETS AUDIT REGISTER</div>
+        </div>
+        <div>${barcode}</div>
+      </div>
+      <table style="width:100%; border-collapse:collapse; margin-top:14px; font-size:12px;">
+        <thead><tr style="background:#0a192f; color:#fff;">
+          <th style="padding:6px;">Code</th><th style="padding:6px; text-align:left;">Equipment / Surgical Set</th><th style="padding:6px;">Department</th><th style="padding:6px;">Qty</th><th style="padding:6px; text-align:right;">Valuation (PKR)</th>
+        </tr></thead>
+        <tbody>
+          ${list.map(a => `
+            <tr>
+              <td style="border:1px solid #cbd5e1; padding:6px;"><b>${a.code}</b></td>
+              <td style="border:1px solid #cbd5e1; padding:6px;"><b>${a.name}</b><br><small>${a.condition}</small></td>
+              <td style="border:1px solid #cbd5e1; padding:6px;">${a.dept}</td>
+              <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">${a.qty}</td>
+              <td style="border:1px solid #cbd5e1; padding:6px; text-align:right;"><b>Rs. ${Number(a.value).toLocaleString()}</b></td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+      <div style="text-align:right; margin-top:12px; font-size:14px; font-weight:800; color:#0a192f;">
+        Total Hospital Machinery &amp; Assets Valuation: Rs. ${totalVal.toLocaleString()}
+      </div>
+      <div style="text-align:right; margin-top:40px; font-size:12px; font-weight:800;">Owner &amp; CEO Verification (Dr. Raham)</div>
+    </div>
+  `;
+  window.print();
+  area.style.display = "none";
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  setTimeout(initPart62SehatExportAndAssets, 350);
+});
+</script>
 </body>
 </html>
+
 
 
 
