@@ -18525,8 +18525,754 @@ window.addEventListener("DOMContentLoaded", () => {
   setInterval(replaceSpecialistPanel, 900);
 })();
 </script>
+  <!-- =========================================================================
+     DOCTORS HOSPITAL TIMERGARA — PART 83: UNIFIED ENTERPRISE CRUD UPGRADE
+     Clean Shifa-Standard Add / Search / Filter / Edit / Delete / Print Tables
+     for Wards & Beds, Blood Bank, 25 Clinics Rent, and Accounts & Expenses
+     ========================================================================= -->
+<style>
+  .dht-ent-card {
+    background: #ffffff;
+    border-radius: 14px;
+    border: 1px solid #cbd5e1;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+    padding: 18px;
+    margin-bottom: 18px;
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+  }
+  .dht-ent-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    border-bottom: 2px solid #e2e8f0;
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+  }
+  .dht-ent-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: #0f294a;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dht-ent-sub {
+    font-size: 11px;
+    color: #64748b;
+    margin: 2px 0 0 0;
+  }
+  .dht-ent-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+    gap: 10px;
+    background: #f8fafc;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    margin-bottom: 12px;
+  }
+  .dht-ent-field label {
+    display: block;
+    font-size: 10px;
+    font-weight: 800;
+    color: #475569;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .dht-ent-field input, .dht-ent-field select {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 12px;
+    color: #0f172a;
+    background: #ffffff;
+  }
+  .dht-ent-btn {
+    border: none;
+    border-radius: 7px;
+    padding: 7px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .dht-btn-primary { background: #0d9488; color: #ffffff; }
+  .dht-btn-dark { background: #0f294a; color: #ffffff; }
+  .dht-btn-muted { background: #e2e8f0; color: #334155; }
+  .dht-btn-edit { background: #f59e0b; color: #ffffff; padding: 4px 10px; font-size: 11px; border-radius: 5px; border: none; cursor: pointer; font-weight: 700; }
+  .dht-btn-del { background: #dc2626; color: #ffffff; padding: 4px 10px; font-size: 11px; border-radius: 5px; border: none; cursor: pointer; font-weight: 700; }
+  .dht-ent-table-wrap {
+    overflow-x: auto;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+  }
+  .dht-ent-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  .dht-ent-table th {
+    background: #0f294a;
+    color: #ffffff;
+    text-align: left;
+    padding: 9px 10px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .dht-ent-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #e2e8f0;
+    color: #1e293b;
+    vertical-align: middle;
+  }
+  .dht-ent-table tr:nth-child(even) { background: #f8fafc; }
+  .dht-badge {
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-size: 10px;
+    font-weight: 800;
+    display: inline-block;
+  }
+  .dht-badge-green { background: #dcfce7; color: #166534; }
+  .dht-badge-red { background: #fee2e2; color: #991b1b; }
+  .dht-badge-amber { background: #fef3c7; color: #92400e; }
+  .dht-badge-blue { background: #dbeafe; color: #1e40af; }
+</style>
+
+<script>
+(function() {
+  // 1. INITIAL DEFAULT DATASETS (LOCALSTORAGE + LIVE SYNC)
+  const defaultWards = [
+    { id: 'W-01', ward: 'ICU (Intensive Care)', bed: 'ICU-01', patient: 'Gul Zaman (MR-2041)', doctor: 'Dr. Hayat Muhammad', rate: 8000, status: 'Occupied' },
+    { id: 'W-02', ward: 'ICU (Intensive Care)', bed: 'ICU-02', patient: '-', doctor: '-', rate: 8000, status: 'Available' },
+    { id: 'W-03', ward: 'NICU / Nursery', bed: 'NICU-01', patient: 'Baby of Shaista', doctor: 'Dr. Muhammad Amin', rate: 5000, status: 'Occupied' },
+    { id: 'W-04', ward: 'Private Room VIP', bed: 'PVT-101', patient: 'Haji Abdul Karim', doctor: 'Dr. Irshad Khan', rate: 6000, status: 'Occupied' },
+    { id: 'W-05', ward: 'Private Room VIP', bed: 'PVT-102', patient: '-', doctor: '-', rate: 6000, status: 'Available' },
+    { id: 'W-06', ward: 'Male Surgical Ward', bed: 'MSW-01', patient: 'Adnan Khan', doctor: 'Dr. Hidyat Ullah', rate: 2500, status: 'Occupied' },
+    { id: 'W-07', ward: 'Male Surgical Ward', bed: 'MSW-02', patient: '-', doctor: '-', rate: 2500, status: 'Available' },
+    { id: 'W-08', ward: 'Female Gynae Ward', bed: 'FGW-01', patient: 'Mst. Bibi Ayesha', doctor: 'Dr. Sadaf Gul', rate: 2500, status: 'Occupied' },
+    { id: 'W-09', ward: 'Female Gynae Ward', bed: 'FGW-02', patient: '-', doctor: '-', rate: 2500, status: 'Available' },
+    { id: 'W-10', ward: 'Orthopaedic Ward', bed: 'ORT-01', patient: '-', doctor: '-', rate: 3000, status: 'Available' }
+  ];
+
+  const defaultBlood = [
+    { id: 'BB-101', group: 'O+ (O Positive)', component: 'Whole Blood / RCC', bagNo: 'DHT-B901', donor: 'Muhammad Tariq', mobile: '0301-8844210', expiry: '2027-02-12', status: 'Screened & Ready' },
+    { id: 'BB-102', group: 'O- (O Negative)', component: 'Packed RBC (RCC)', bagNo: 'DHT-B902', donor: 'Sajjad Ahmad', mobile: '0345-9120044', expiry: '2027-02-08', status: 'Screened & Ready' },
+    { id: 'BB-103', group: 'A+ (A Positive)', component: 'Whole Blood', bagNo: 'DHT-B903', donor: 'Kamran Khan', mobile: '0333-9451120', expiry: '2027-02-15', status: 'Screened & Ready' },
+    { id: 'BB-104', group: 'B+ (B Positive)', component: 'FFP (Plasma)', bagNo: 'DHT-B904', donor: 'Zeeshan Ali', mobile: '0312-5588990', expiry: '2027-05-20', status: 'Screened & Ready' },
+    { id: 'BB-105', group: 'AB+ (AB Positive)', component: 'Platelet Concentrate', bagNo: 'DHT-B905', donor: 'Imran Ullah', mobile: '0300-5912233', expiry: '2027-01-06', status: 'Reserved for OT' },
+    { id: 'BB-106', group: 'B- (B Negative)', component: 'Packed RBC (RCC)', bagNo: 'DHT-B906', donor: 'Farooq Shah', mobile: '0346-9012345', expiry: '2027-02-10', status: 'Screened & Ready' }
+  ];
+
+  const defaultClinics = Array.from({ length: 25 }, (_, i) => {
+    const num = String(i + 1).padStart(2, '0');
+    const tenants = [
+      ['Dr. Sadaf Gul', 'Gynaecology Clinic', '0342-9795464', 25000, 'Paid'],
+      ['Dr. Naeem Shah', 'Orthopaedic Clinic', '0304-5271093', 25000, 'Paid'],
+      ['Dr. M Anwar Ullah', 'Neurosurgery Clinic', '0333-5093253', 25000, 'Paid'],
+      ['Dr. Khalid Shahzad', 'Paeds Clinic', '0346-8306897', 22000, 'Paid'],
+      ['Dr. Gouhar Amin', 'ENT Clinic', '0300-9333491', 22000, 'Pending'],
+      ['Dr. Nawab Ali', 'ENT & Head-Neck', '0300-9096380', 22000, 'Paid'],
+      ['Dr. Hayat Muhammad', 'Medical Specialist', '0300-5910150', 25000, 'Paid'],
+      ['Dr. Irshad Khan', 'General Surgery', '0345-5806200', 25000, 'Paid'],
+      ['Dr. Hidyat Ullah', 'Surgical Suite', '0333-9450368', 25000, 'Paid'],
+      ['Dr. Jamal Hussain', 'Paeds & Neonatology', '0345-9375024', 22000, 'Paid'],
+      ['Dr. M Haleem Khan', 'Surgical Consultant', '0300-5740744', 25000, 'Pending'],
+      ['Dr. Muhammad Amin', 'Child Specialist', '0346-9423523', 22000, 'Paid'],
+      ['Dr. Samiul Haq', 'Urology Clinic', '0301-8538641', 25000, 'Paid'],
+      ['Dr. M Javeed Khan', 'Eye Clinic', '0301-8538385', 22000, 'Paid'],
+      ['Dr. Zia Ul Haq', 'Gastro & Medicine', '0345-9429091', 25000, 'Paid'],
+      ['Dr. Hanifullah', 'Cardiology Clinic', '0301-8150610', 28000, 'Paid'],
+      ['Dr. Islam Hussain', 'Cardiac Suite', '0333-9450209', 28000, 'Paid'],
+      ['Dr. Javed Khan', 'Dental & Maxillofacial', '0302-5984388', 20000, 'Paid'],
+      ['Dr. Shahab Uddin', 'Urology Suite', '0346-9374870', 25000, 'Pending'],
+      ['Dr. Javaid Khan', 'Orthopaedic Suite', '0300-9333399', 25000, 'Paid'],
+      ['Dr. Hanna Qasim Khan', 'Gynae & Obs Suite', '0331-9357235', 25000, 'Paid'],
+      ['Dr. Yad Zamin Khan', 'Eye & Laser Clinic', '0300-5918026', 22000, 'Paid'],
+      ['Dr. Rabia Fakhar', 'Female OPD Clinic', '0336-5088851', 22000, 'Paid'],
+      ['Dr. Arshad Iqbal', 'Neuro & Spine Clinic', '0303-5978107', 25000, 'Paid'],
+      ['Dr. Najeebullah', 'Endoscopy & Gastro', '0332-9661714', 25000, 'Paid']
+    ];
+    const t = tenants[i];
+    return { id: 'CL-' + num, room: 'Clinic #' + num, doctor: t[0], specialty: t[1], mobile: t[2], rent: t[3], status: t[4] };
+  });
+
+  const defaultExpenses = [
+    { id: 'EXP-01', date: '2027-01-02', category: 'Generator Diesel & Fuel', title: 'Main 250kVA Generator Diesel (200L)', paidTo: 'Timergara PSO Pump', amount: 54000, approvedBy: 'Dr. Raham (Owner)' },
+    { id: 'EXP-02', date: '2027-01-02', category: 'Medical Oxygen & Gases', title: '12 Jumbo Oxygen Cylinders Refill', paidTo: 'Khyber Medical Gases', amount: 26400, approvedBy: 'Dr. Raham (Owner)' },
+    { id: 'EXP-03', date: '2027-01-01', category: 'OT & Surgical Disposables', title: 'Sutures, Gloves & Sterile Gauze Rolls', paidTo: 'MedCare Surgical', amount: 38500, approvedBy: 'Dr. Raham (Owner)' },
+    { id: 'EXP-04', date: '2027-01-01', category: 'Lab Reagents & Kits', title: 'CBC & Biochemistry Analyzer Kits', paidTo: 'Roche / Sysmex Vendor', amount: 42000, approvedBy: 'Dr. Raham (Owner)' }
+  ];
+
+  function getStore(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length) return parsed;
+      }
+    } catch (e) {}
+    localStorage.setItem(key, JSON.stringify(fallback));
+    return fallback;
+  }
+  function setStore(key, data) {
+    localStorage.setItem(key, JSON.stringify(data));
+  }
+
+  // 2. UNIVERSAL PRINT HELPER (DHT LOGO CLEAN A4)
+  window.dhtPrintDeptTable = function(title, subtitle, headers, rowsHtml) {
+    const win = window.open('', '_blank', 'width=950,height=800');
+    if (!win) { alert('Please allow popups for A4 print.'); return; }
+    win.document.write(`<!DOCTYPE html><html><head><title>${title}</title>
+    <style>
+      body { font-family: 'Segoe UI', sans-serif; padding: 20px; color: #0f172a; }
+      .hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #0f294a; padding-bottom: 10px; margin-bottom: 14px; }
+      .logo { background: #0f294a; color: #fff; font-weight: 900; font-size: 20px; padding: 8px 14px; border-radius: 8px; letter-spacing: 2px; }
+      table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+      th { background: #0f294a; color: #fff; padding: 7px; text-align: left; }
+      td { border: 1px solid #cbd5e1; padding: 6px 7px; }
+      tr:nth-child(even) { background: #f8fafc; }
+      .ftr { margin-top: 20px; border-top: 1px solid #94a3b8; padding-top: 8px; font-size: 10px; display: flex; justify-content: space-between; }
+    </style></head><body>
+    <div class="hdr">
+      <div><h2 style="margin:0;color:#0f294a;">DOCTORS HOSPITAL TIMERGARA</h2><div style="font-size:12px;color:#0d9488;font-weight:700;">${title} — ${subtitle}</div></div>
+      <div class="logo">DHT</div>
+    </div>
+    <table><thead><tr>${headers.map(h => '<th>' + h + '</th>').join('')}</tr></thead><tbody>${rowsHtml}</tbody></table>
+    <div class="ftr"><span>Printed by: Dr. Raham (Owner / CEO)</span><span>Opposite DHQ Hospital Timergara • Ph: 0945-821666</span></div>
+    <script>window.onload=function(){window.print();};<\/script></body></html>`);
+    win.document.close();
+  };
+
+  // 3. WARDS, ICU & BEDS ENTERPRISE MODULE
+  window.dhtRenderWards = function() {
+    const container = document.getElementById('dht-wards-crud-root');
+    if (!container) return;
+    const list = getStore('dht_wards_v83', defaultWards);
+    const q = (document.getElementById('dht-ward-search')?.value || '').toLowerCase();
+    const st = document.getElementById('dht-ward-filter')?.value || 'ALL';
+    const filtered = list.filter(item => {
+      const matchQ = !q || item.ward.toLowerCase().includes(q) || item.bed.toLowerCase().includes(q) || item.patient.toLowerCase().includes(q) || item.doctor.toLowerCase().includes(q);
+      const matchSt = st === 'ALL' || item.status === st;
+      return matchQ && matchSt;
+    });
+    const occ = list.filter(x => x.status === 'Occupied').length;
+    const avail = list.filter(x => x.status === 'Available').length;
+    document.getElementById('dht-ward-stats').innerText = `${occ} Occupied / ${avail} Available (${list.length} Total Beds)`;
+    const tbody = document.getElementById('dht-ward-tbody');
+    tbody.innerHTML = filtered.map((item, idx) => `
+      <tr>
+        <td><b>${idx + 1}</b></td>
+        <td><b>${item.bed}</b><div style="font-size:10px;color:#64748b;">${item.ward}</div></td>
+        <td>${item.patient}</td>
+        <td>${item.doctor}</td>
+        <td><b>Rs. ${Number(item.rate).toLocaleString()}</b>/day</td>
+        <td><span class="dht-badge ${item.status === 'Available' ? 'dht-badge-green' : (item.status === 'Occupied' ? 'dht-badge-red' : 'dht-badge-amber')}">${item.status}</span></td>
+        <td>
+          <button class="dht-btn-edit" onclick="dhtEditWard('${item.id}')">Edit</button>
+          <button class="dht-btn-del" onclick="dhtDelWard('${item.id}')">Delete</button>
+        </td>
+      </tr>
+    `).join('');
+  };
+
+  window.dhtSaveWard = function() {
+    const editId = document.getElementById('dht-w-edit-id').value;
+    const ward = document.getElementById('dht-w-name').value.trim() || 'General Ward';
+    const bed = document.getElementById('dht-w-bed').value.trim() || 'BED-' + Math.floor(10 + Math.random() * 89);
+    const patient = document.getElementById('dht-w-pat').value.trim() || '-';
+    const doctor = document.getElementById('dht-w-doc').value.trim() || '-';
+    const rate = Number(document.getElementById('dht-w-rate').value) || 2500;
+    const status = document.getElementById('dht-w-status').value;
+    const list = getStore('dht_wards_v83', defaultWards);
+    if (editId) {
+      const idx = list.findIndex(x => x.id === editId);
+      if (idx > -1) list[idx] = { id: editId, ward, bed, patient, doctor, rate, status };
+    } else {
+      list.unshift({ id: 'W-' + Date.now(), ward, bed, patient, doctor, rate, status });
+    }
+    setStore('dht_wards_v83', list);
+    dhtClearWardForm();
+    dhtRenderWards();
+  };
+
+  window.dhtEditWard = function(id) {
+    const item = getStore('dht_wards_v83', defaultWards).find(x => x.id === id);
+    if (!item) return;
+    document.getElementById('dht-w-edit-id').value = item.id;
+    document.getElementById('dht-w-name').value = item.ward;
+    document.getElementById('dht-w-bed').value = item.bed;
+    document.getElementById('dht-w-pat').value = item.patient;
+    document.getElementById('dht-w-doc').value = item.doctor;
+    document.getElementById('dht-w-rate').value = item.rate;
+    document.getElementById('dht-w-status').value = item.status;
+    document.getElementById('dht-w-save-btn').innerText = 'Update Bed / Ward';
+  };
+
+  window.dhtDelWard = function(id) {
+    if (!confirm('Delete this bed/ward record?')) return;
+    const list = getStore('dht_wards_v83', defaultWards).filter(x => x.id !== id);
+    setStore('dht_wards_v83', list);
+    dhtRenderWards();
+  };
+
+  window.dhtClearWardForm = function() {
+    ['dht-w-edit-id', 'dht-w-name', 'dht-w-bed', 'dht-w-pat', 'dht-w-doc'].forEach(i => document.getElementById(i).value = '');
+    document.getElementById('dht-w-rate').value = '2500';
+    document.getElementById('dht-w-status').value = 'Available';
+    document.getElementById('dht-w-save-btn').innerText = '+ Add Bed / Ward';
+  };
+
+  window.dhtPrintWards = function() {
+    const list = getStore('dht_wards_v83', defaultWards);
+    const rows = list.map((x, i) => `<tr><td>${i+1}</td><td>${x.bed}</td><td>${x.ward}</td><td>${x.patient}</td><td>${x.doctor}</td><td>Rs. ${x.rate}</td><td>${x.status}</td></tr>`).join('');
+    dhtPrintDeptTable('WARDS, ICU & BEDS CENSUS', 'Live Occupancy & Room Tariffs', ['#', 'Bed #', 'Ward / Unit', 'Admitted Patient', 'Consultant', 'Daily Tariff', 'Status'], rows);
+  };
+
+  // 4. BLOOD BANK & CROSS-MATCH ENTERPRISE MODULE
+  window.dhtRenderBlood = function() {
+    const list = getStore('dht_blood_v83', defaultBlood);
+    const q = (document.getElementById('dht-bb-search')?.value || '').toLowerCase();
+    const grp = document.getElementById('dht-bb-filter')?.value || 'ALL';
+    const filtered = list.filter(x => (!q || x.bagNo.toLowerCase().includes(q) || x.donor.toLowerCase().includes(q) || x.group.toLowerCase().includes(q)) && (grp === 'ALL' || x.group.startsWith(grp)));
+    document.getElementById('dht-bb-stats').innerText = `${list.length} Screened Units in Refrigerator`;
+    document.getElementById('dht-bb-tbody').innerHTML = filtered.map((x, i) => `
+      <tr>
+        <td><b>${i + 1}</b></td>
+        <td><span class="dht-badge dht-badge-red">${x.group}</span><div style="font-size:10px;color:#475569;margin-top:2px;">${x.component}</div></td>
+        <td><b>${x.bagNo}</b></td>
+        <td>${x.donor}<div style="font-size:10px;color:#64748b;">${x.mobile}</div></td>
+        <td>${x.expiry}</td>
+        <td><span class="dht-badge ${x.status.includes('Ready') ? 'dht-badge-green' : 'dht-badge-amber'}">${x.status}</span></td>
+        <td>
+          <button class="dht-btn-edit" onclick="dhtEditBlood('${x.id}')">Edit</button>
+          <button class="dht-btn-del" onclick="dhtDelBlood('${x.id}')">Delete</button>
+        </td>
+      </tr>
+    `).join('');
+  };
+
+  window.dhtSaveBlood = function() {
+    const editId = document.getElementById('dht-b-edit-id').value;
+    const group = document.getElementById('dht-b-group').value;
+    const component = document.getElementById('dht-b-comp').value;
+    const bagNo = document.getElementById('dht-b-bag').value.trim() || 'DHT-B' + Math.floor(100 + Math.random() * 899);
+    const donor = document.getElementById('dht-b-donor').value.trim() || 'Voluntary Donor';
+    const mobile = document.getElementById('dht-b-mob').value.trim() || '0300-0000000';
+    const expiry = document.getElementById('dht-b-exp').value || '2027-02-28';
+    const status = document.getElementById('dht-b-status').value;
+    const list = getStore('dht_blood_v83', defaultBlood);
+    if (editId) {
+      const idx = list.findIndex(x => x.id === editId);
+      if (idx > -1) list[idx] = { id: editId, group, component, bagNo, donor, mobile, expiry, status };
+    } else {
+      list.unshift({ id: 'BB-' + Date.now(), group, component, bagNo, donor, mobile, expiry, status });
+    }
+    setStore('dht_blood_v83', list);
+    dhtClearBloodForm();
+    dhtRenderBlood();
+  };
+
+  window.dhtEditBlood = function(id) {
+    const x = getStore('dht_blood_v83', defaultBlood).find(i => i.id === id);
+    if (!x) return;
+    document.getElementById('dht-b-edit-id').value = x.id;
+    document.getElementById('dht-b-group').value = x.group;
+    document.getElementById('dht-b-comp').value = x.component;
+    document.getElementById('dht-b-bag').value = x.bagNo;
+    document.getElementById('dht-b-donor').value = x.donor;
+    document.getElementById('dht-b-mob').value = x.mobile;
+    document.getElementById('dht-b-exp').value = x.expiry;
+    document.getElementById('dht-b-status').value = x.status;
+    document.getElementById('dht-b-save-btn').innerText = 'Update Blood Unit';
+  };
+
+  window.dhtDelBlood = function(id) {
+    if (!confirm('Remove this blood bag from inventory?')) return;
+    setStore('dht_blood_v83', getStore('dht_blood_v83', defaultBlood).filter(x => x.id !== id));
+    dhtRenderBlood();
+  };
+
+  window.dhtClearBloodForm = function() {
+    ['dht-b-edit-id', 'dht-b-bag', 'dht-b-donor', 'dht-b-mob'].forEach(i => document.getElementById(i).value = '');
+    document.getElementById('dht-b-save-btn').innerText = '+ Add Screened Blood Unit';
+  };
+
+  window.dhtPrintBlood = function() {
+    const list = getStore('dht_blood_v83', defaultBlood);
+    const rows = list.map((x, i) => `<tr><td>${i+1}</td><td>${x.bagNo}</td><td>${x.group}</td><td>${x.component}</td><td>${x.donor} (${x.mobile})</td><td>${x.expiry}</td><td>${x.status}</td></tr>`).join('');
+    dhtPrintDeptTable('BLOOD BANK & TRANSFUSION INVENTORY', 'Screened Units (HBsAg / Anti-HCV / HIV / VDRL Negative)', ['#', 'Bag #', 'Blood Group', 'Component', 'Donor & Contact', 'Expiry', 'Status'], rows);
+  };
+
+  // 5. 25 PRIVATE CLINICS RENT & LEASE LEDGER
+  window.dhtRenderClinics = function() {
+    const list = getStore('dht_clinics_v83', defaultClinics);
+    const q = (document.getElementById('dht-cl-search')?.value || '').toLowerCase();
+    const st = document.getElementById('dht-cl-filter')?.value || 'ALL';
+    const filtered = list.filter(x => (!q || x.room.toLowerCase().includes(q) || x.doctor.toLowerCase().includes(q) || x.specialty.toLowerCase().includes(q)) && (st === 'ALL' || x.status === st));
+    const totalRent = list.reduce((s, x) => s + Number(x.rent || 0), 0);
+    const paidRent = list.filter(x => x.status === 'Paid').reduce((s, x) => s + Number(x.rent || 0), 0);
+    document.getElementById('dht-cl-stats').innerText = `Collected: Rs. ${paidRent.toLocaleString()} / Total Monthly: Rs. ${totalRent.toLocaleString()}`;
+    document.getElementById('dht-cl-tbody').innerHTML = filtered.map((x, i) => `
+      <tr>
+        <td><b>${i + 1}</b></td>
+        <td><b>${x.room}</b></td>
+        <td><b>${x.doctor}</b><div style="font-size:10px;color:#0d9488;">${x.specialty}</div></td>
+        <td>${x.mobile}</td>
+        <td><b>Rs. ${Number(x.rent).toLocaleString()}</b></td>
+        <td><span class="dht-badge ${x.status === 'Paid' ? 'dht-badge-green' : 'dht-badge-amber'}">${x.status}</span></td>
+        <td>
+          <button class="dht-btn-edit" onclick="dhtEditClinic('${x.id}')">Edit</button>
+          <button class="dht-btn-del" onclick="dhtDelClinic('${x.id}')">Delete</button>
+        </td>
+      </tr>
+    `).join('');
+  };
+
+  window.dhtSaveClinic = function() {
+    const editId = document.getElementById('dht-c-edit-id').value;
+    const room = document.getElementById('dht-c-room').value.trim() || 'Clinic #26';
+    const doctor = document.getElementById('dht-c-doc').value.trim() || 'Consultant';
+    const specialty = document.getElementById('dht-c-spec').value.trim() || 'OPD Clinic';
+    const mobile = document.getElementById('dht-c-mob').value.trim() || '0300-0000000';
+    const rent = Number(document.getElementById('dht-c-rent').value) || 25000;
+    const status = document.getElementById('dht-c-status').value;
+    const list = getStore('dht_clinics_v83', defaultClinics);
+    if (editId) {
+      const idx = list.findIndex(x => x.id === editId);
+      if (idx > -1) list[idx] = { id: editId, room, doctor, specialty, mobile, rent, status };
+    } else {
+      list.push({ id: 'CL-' + Date.now(), room, doctor, specialty, mobile, rent, status });
+    }
+    setStore('dht_clinics_v83', list);
+    dhtClearClinicForm();
+    dhtRenderClinics();
+  };
+
+  window.dhtEditClinic = function(id) {
+    const x = getStore('dht_clinics_v83', defaultClinics).find(i => i.id === id);
+    if (!x) return;
+    document.getElementById('dht-c-edit-id').value = x.id;
+    document.getElementById('dht-c-room').value = x.room;
+    document.getElementById('dht-c-doc').value = x.doctor;
+    document.getElementById('dht-c-spec').value = x.specialty;
+    document.getElementById('dht-c-mob').value = x.mobile;
+    document.getElementById('dht-c-rent').value = x.rent;
+    document.getElementById('dht-c-status').value = x.status;
+    document.getElementById('dht-c-save-btn').innerText = 'Update Clinic Rent';
+  };
+
+  window.dhtDelClinic = function(id) {
+    if (!confirm('Delete this clinic record?')) return;
+    setStore('dht_clinics_v83', getStore('dht_clinics_v83', defaultClinics).filter(x => x.id !== id));
+    dhtRenderClinics();
+  };
+
+  window.dhtClearClinicForm = function() {
+    ['dht-c-edit-id', 'dht-c-room', 'dht-c-doc', 'dht-c-spec', 'dht-c-mob'].forEach(i => document.getElementById(i).value = '');
+    document.getElementById('dht-c-rent').value = '25000';
+    document.getElementById('dht-c-status').value = 'Paid';
+    document.getElementById('dht-c-save-btn').innerText = '+ Add Clinic';
+  };
+
+  window.dhtPrintClinics = function() {
+    const list = getStore('dht_clinics_v83', defaultClinics);
+    const rows = list.map((x, i) => `<tr><td>${i+1}</td><td>${x.room}</td><td>${x.doctor}</td><td>${x.specialty}</td><td>${x.mobile}</td><td>Rs. ${Number(x.rent).toLocaleString()}</td><td>${x.status}</td></tr>`).join('');
+    dhtPrintDeptTable('25 PRIVATE CONSULTATION CLINICS RENT LEDGER', 'Monthly Lease & Utility Status', ['#', 'Clinic #', 'Consultant Name', 'Specialty', 'Mobile', 'Monthly Rent', 'Rent Status'], rows);
+  };
+
+  // 6. ACCOUNTS & EXPENSES ENTERPRISE MODULE
+  window.dhtRenderExpenses = function() {
+    const list = getStore('dht_expenses_v83', defaultExpenses);
+    const q = (document.getElementById('dht-ex-search')?.value || '').toLowerCase();
+    const cat = document.getElementById('dht-ex-filter')?.value || 'ALL';
+    const filtered = list.filter(x => (!q || x.title.toLowerCase().includes(q) || x.paidTo.toLowerCase().includes(q) || x.category.toLowerCase().includes(q)) && (cat === 'ALL' || x.category === cat));
+    const total = list.reduce((s, x) => s + Number(x.amount || 0), 0);
+    document.getElementById('dht-ex-stats').innerText = `Total Recorded Expenses: Rs. ${total.toLocaleString()}`;
+    document.getElementById('dht-ex-tbody').innerHTML = filtered.map((x, i) => `
+      <tr>
+        <td><b>${i + 1}</b></td>
+        <td>${x.date}</td>
+        <td><span class="dht-badge dht-badge-blue">${x.category}</span><div style="font-weight:700;margin-top:2px;">${x.title}</div></td>
+        <td>${x.paidTo}</td>
+        <td><b style="color:#dc2626;">Rs. ${Number(x.amount).toLocaleString()}</b></td>
+        <td>${x.approvedBy}</td>
+        <td>
+          <button class="dht-btn-edit" onclick="dhtEditExpense('${x.id}')">Edit</button>
+          <button class="dht-btn-del" onclick="dhtDelExpense('${x.id}')">Delete</button>
+        </td>
+      </tr>
+    `).join('');
+  };
+
+  window.dhtSaveExpense = function() {
+    const editId = document.getElementById('dht-e-edit-id').value;
+    const date = document.getElementById('dht-e-date').value || new Date().toISOString().slice(0, 10);
+    const category = document.getElementById('dht-e-cat').value;
+    const title = document.getElementById('dht-e-title').value.trim() || 'Hospital Operating Expense';
+    const paidTo = document.getElementById('dht-e-paid').value.trim() || 'Vendor / Cash';
+    const amount = Number(document.getElementById('dht-e-amt').value) || 0;
+    const approvedBy = document.getElementById('dht-e-app').value.trim() || 'Dr. Raham (Owner)';
+    const list = getStore('dht_expenses_v83', defaultExpenses);
+    if (editId) {
+      const idx = list.findIndex(x => x.id === editId);
+      if (idx > -1) list[idx] = { id: editId, date, category, title, paidTo, amount, approvedBy };
+    } else {
+      list.unshift({ id: 'EXP-' + Date.now(), date, category, title, paidTo, amount, approvedBy });
+    }
+    setStore('dht_expenses_v83', list);
+    dhtClearExpenseForm();
+    dhtRenderExpenses();
+  };
+
+  window.dhtEditExpense = function(id) {
+    const x = getStore('dht_expenses_v83', defaultExpenses).find(i => i.id === id);
+    if (!x) return;
+    document.getElementById('dht-e-edit-id').value = x.id;
+    document.getElementById('dht-e-date').value = x.date;
+    document.getElementById('dht-e-cat').value = x.category;
+    document.getElementById('dht-e-title').value = x.title;
+    document.getElementById('dht-e-paid').value = x.paidTo;
+    document.getElementById('dht-e-amt').value = x.amount;
+    document.getElementById('dht-e-app').value = x.approvedBy;
+    document.getElementById('dht-e-save-btn').innerText = 'Update Expense Voucher';
+  };
+
+  window.dhtDelExpense = function(id) {
+    if (!confirm('Delete this expense voucher?')) return;
+    setStore('dht_expenses_v83', getStore('dht_expenses_v83', defaultExpenses).filter(x => x.id !== id));
+    dhtRenderExpenses();
+  };
+
+  window.dhtClearExpenseForm = function() {
+    ['dht-e-edit-id', 'dht-e-title', 'dht-e-paid', 'dht-e-amt'].forEach(i => document.getElementById(i).value = '');
+    document.getElementById('dht-e-save-btn').innerText = '+ Save Expense Voucher';
+  };
+
+  window.dhtPrintExpenses = function() {
+    const list = getStore('dht_expenses_v83', defaultExpenses);
+    const rows = list.map((x, i) => `<tr><td>${i+1}</td><td>${x.date}</td><td>${x.category}</td><td>${x.title}</td><td>${x.paidTo}</td><td>Rs. ${Number(x.amount).toLocaleString()}</td><td>${x.approvedBy}</td></tr>`).join('');
+    dhtPrintDeptTable('HOSPITAL ACCOUNTS & EXPENSE AUDIT LEDGER', 'Authorized Vouchers & Vendor Payments', ['#', 'Date', 'Category', 'Description', 'Paid To', 'Amount', 'Approved By'], rows);
+  };
+
+  // 7. INJECT CLEAN ENTERPRISE PANELS INTO EACH DEPARTMENT TAB
+  function injectEnterpriseDepartments() {
+    // A. WARDS, ICU & BEDS
+    const wardTarget = document.querySelector('#wards, [data-tab="wards"], .wards-section');
+    if (wardTarget && !document.getElementById('dht-wards-crud-root')) {
+      const div = document.createElement('div');
+      div.id = 'dht-wards-crud-root';
+      div.className = 'dht-ent-card';
+      div.innerHTML = `
+        <div class="dht-ent-header">
+          <div>
+            <h3 class="dht-ent-title">🏥 DOCTORS HOSPITAL TIMERGARA — WARDS, ICU & BEDS DIRECTORY</h3>
+            <p class="dht-ent-sub">Add New Bed • Assign Patient • Edit Tariff / Status • Delete Record • Live Occupancy</p>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span id="dht-ward-stats" class="dht-badge dht-badge-blue"></span>
+            <button class="dht-ent-btn dht-btn-dark" onclick="dhtPrintWards()">🖨️ Print A4 Census</button>
+          </div>
+        </div>
+        <div class="dht-ent-grid">
+          <input type="hidden" id="dht-w-edit-id">
+          <div class="dht-ent-field"><label>Ward / Unit Name</label><input id="dht-w-name" placeholder="e.g. ICU / Private VIP"></div>
+          <div class="dht-ent-field"><label>Bed / Room #</label><input id="dht-w-bed" placeholder="e.g. ICU-03"></div>
+          <div class="dht-ent-field"><label>Admitted Patient</label><input id="dht-w-pat" placeholder="- if vacant"></div>
+          <div class="dht-ent-field"><label>Consultant</label><input id="dht-w-doc" placeholder="Doctor Name"></div>
+          <div class="dht-ent-field"><label>Daily Tariff (Rs)</label><input id="dht-w-rate" type="number" value="2500"></div>
+          <div class="dht-ent-field"><label>Bed Status</label><select id="dht-w-status"><option>Available</option><option>Occupied</option><option>Sanitizing</option></select></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-bottom:12px;">
+          <div style="display:flex;gap:8px;">
+            <button id="dht-w-save-btn" class="dht-ent-btn dht-btn-primary" onclick="dhtSaveWard()">+ Add Bed / Ward</button>
+            <button class="dht-ent-btn dht-btn-muted" onclick="dhtClearWardForm()">Clear</button>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <input id="dht-ward-search" oninput="dhtRenderWards()" placeholder="🔍 Search Ward, Bed, Patient..." style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:12px;">
+            <select id="dht-ward-filter" onchange="dhtRenderWards()" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:12px;">
+              <option value="ALL">All Beds</option><option value="Available">Available Only</option><option value="Occupied">Occupied Only</option>
+            </select>
+          </div>
+        </div>
+        <div class="dht-ent-table-wrap"><table class="dht-ent-table"><thead><tr><th>#</th><th>Bed & Ward</th><th>Admitted Patient</th><th>Consultant</th><th>Daily Tariff</th><th>Status</th><th>Edit / Delete</th></tr></thead><tbody id="dht-ward-tbody"></tbody></table></div>
+      `;
+      wardTarget.prepend(div);
+      dhtRenderWards();
+    }
+
+    // B. BLOOD BANK
+    const bloodTarget = document.querySelector('#blood, [data-tab="blood"], .blood-section');
+    if (bloodTarget && !document.getElementById('dht-blood-crud-root')) {
+      const div = document.createElement('div');
+      div.id = 'dht-blood-crud-root';
+      div.className = 'dht-ent-card';
+      div.innerHTML = `
+        <div class="dht-ent-header">
+          <div>
+            <h3 class="dht-ent-title">🩸 DOCTORS HOSPITAL TIMERGARA — BLOOD BANK & CROSS-MATCH DIRECTORY</h3>
+            <p class="dht-ent-sub">Screened Blood Units • Edit Expiry / Reservation • Delete Issued Bag • Print A4 Stock</p>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span id="dht-bb-stats" class="dht-badge dht-badge-red"></span>
+            <button class="dht-ent-btn dht-btn-dark" onclick="dhtPrintBlood()">🖨️ Print A4 Stock</button>
+          </div>
+        </div>
+        <div class="dht-ent-grid">
+          <input type="hidden" id="dht-b-edit-id">
+          <div class="dht-ent-field"><label>Blood Group</label><select id="dht-b-group"><option>O+ (O Positive)</option><option>O- (O Negative)</option><option>A+ (A Positive)</option><option>A- (A Negative)</option><option>B+ (B Positive)</option><option>B- (B Negative)</option><option>AB+ (AB Positive)</option><option>AB- (AB Negative)</option></select></div>
+          <div class="dht-ent-field"><label>Component</label><select id="dht-b-comp"><option>Whole Blood</option><option>Packed RBC (RCC)</option><option>FFP (Plasma)</option><option>Platelet Concentrate</option></select></div>
+          <div class="dht-ent-field"><label>Bag Serial #</label><input id="dht-b-bag" placeholder="e.g. DHT-B910"></div>
+          <div class="dht-ent-field"><label>Donor Name</label><input id="dht-b-donor" placeholder="Donor Full Name"></div>
+          <div class="dht-ent-field"><label>Donor Mobile</label><input id="dht-b-mob" placeholder="03XX-XXXXXXX"></div>
+          <div class="dht-ent-field"><label>Expiry Date</label><input id="dht-b-exp" type="date" value="2027-02-20"></div>
+          <div class="dht-ent-field"><label>Screening Status</label><select id="dht-b-status"><option>Screened & Ready</option><option>Reserved for OT</option><option>Cross-Matched</option></select></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-bottom:12px;">
+          <div style="display:flex;gap:8px;">
+            <button id="dht-b-save-btn" class="dht-ent-btn dht-btn-primary" onclick="dhtSaveBlood()">+ Add Screened Blood Unit</button>
+            <button class="dht-ent-btn dht-btn-muted" onclick="dhtClearBloodForm()">Clear</button>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <input id="dht-bb-search" oninput="dhtRenderBlood()" placeholder="🔍 Search Bag #, Donor, Group..." style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:12px;">
+            <select id="dht-bb-filter" onchange="dhtRenderBlood()" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:12px;">
+              <option value="ALL">All Blood Groups</option><option value="O+">O+</option><option value="O-">O-</option><option value="A+">A+</option><option value="B+">B+</option><option value="AB+">AB+</option>
+            </select>
+          </div>
+        </div>
+        <div class="dht-ent-table-wrap"><table class="dht-ent-table"><thead><tr><th>#</th><th>Group & Component</th><th>Bag #</th><th>Donor & Mobile</th><th>Expiry</th><th>Status</th><th>Edit / Delete</th></tr></thead><tbody id="dht-bb-tbody"></tbody></table></div>
+      `;
+      bloodTarget.prepend(div);
+      dhtRenderBlood();
+    }
+
+    // C. 25 CLINICS RENT
+    const clinicsTarget = document.querySelector('#clinics, [data-tab="clinics"], .clinics-section');
+    if (clinicsTarget && !document.getElementById('dht-clinics-crud-root')) {
+      const div = document.createElement('div');
+      div.id = 'dht-clinics-crud-root';
+      div.className = 'dht-ent-card';
+      div.innerHTML = `
+        <div class="dht-ent-header">
+          <div>
+            <h3 class="dht-ent-title">🏢 DOCTORS HOSPITAL TIMERGARA — 25 PRIVATE CLINICS RENT DIRECTORY</h3>
+            <p class="dht-ent-sub">All 25 Outpatient Clinics • Edit Consultant / Rent / Paid Status • Delete Record • Print A4 Rent Roll</p>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span id="dht-cl-stats" class="dht-badge dht-badge-green"></span>
+            <button class="dht-ent-btn dht-btn-dark" onclick="dhtPrintClinics()">🖨️ Print A4 Rent Roll</button>
+          </div>
+        </div>
+        <div class="dht-ent-grid">
+          <input type="hidden" id="dht-c-edit-id">
+          <div class="dht-ent-field"><label>Clinic Room #</label><input id="dht-c-room" placeholder="e.g. Clinic #01"></div>
+          <div class="dht-ent-field"><label>Consultant Doctor</label><input id="dht-c-doc" placeholder="Dr. Name"></div>
+          <div class="dht-ent-field"><label>Specialty</label><input id="dht-c-spec" placeholder="e.g. Cardiology"></div>
+          <div class="dht-ent-field"><label>Mobile Number</label><input id="dht-c-mob" placeholder="03XX-XXXXXXX"></div>
+          <div class="dht-ent-field"><label>Monthly Rent (Rs)</label><input id="dht-c-rent" type="number" value="25000"></div>
+          <div class="dht-ent-field"><label>Rent Status</label><select id="dht-c-status"><option>Paid</option><option>Pending</option></select></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-bottom:12px;">
+          <div style="display:flex;gap:8px;">
+            <button id="dht-c-save-btn" class="dht-ent-btn dht-btn-primary" onclick="dhtSaveClinic()">+ Add Clinic</button>
+            <button class="dht-ent-btn dht-btn-muted" onclick="dhtClearClinicForm()">Clear</button>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <input id="dht-cl-search" oninput="dhtRenderClinics()" placeholder="🔍 Search Clinic #, Doctor, Specialty..." style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:12px;">
+            <select id="dht-cl-filter" onchange="dhtRenderClinics()" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:12px;">
+              <option value="ALL">All 25 Clinics</option><option value="Paid">Paid Only</option><option value="Pending">Pending Only</option>
+            </select>
+          </div>
+        </div>
+        <div class="dht-ent-table-wrap"><table class="dht-ent-table"><thead><tr><th>#</th><th>Clinic #</th><th>Consultant & Specialty</th><th>Mobile</th><th>Monthly Rent</th><th>Status</th><th>Edit / Delete</th></tr></thead><tbody id="dht-cl-tbody"></tbody></table></div>
+      `;
+      clinicsTarget.prepend(div);
+      dhtRenderClinics();
+    }
+
+    // D. ACCOUNTS & EXPENSES
+    const expTarget = document.querySelector('#accounts, [data-tab="accounts"], .accounts-section');
+    if (expTarget && !document.getElementById('dht-expenses-crud-root')) {
+      const div = document.createElement('div');
+      div.id = 'dht-expenses-crud-root';
+      div.className = 'dht-ent-card';
+      div.innerHTML = `
+        <div class="dht-ent-header">
+          <div>
+            <h3 class="dht-ent-title">💳 DOCTORS HOSPITAL TIMERGARA — ACCOUNTS & EXPENSE VOUCHERS</h3>
+            <p class="dht-ent-sub">Record Hospital Expenses • Edit Amount / Vendor • Delete Voucher • Print A4 Audit Ledger</p>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span id="dht-ex-stats" class="dht-badge dht-badge-amber"></span>
+            <button class="dht-ent-btn dht-btn-dark" onclick="dhtPrintExpenses()">🖨️ Print A4 Ledger</button>
+          </div>
+        </div>
+        <div class="dht-ent-grid">
+          <input type="hidden" id="dht-e-edit-id">
+          <div class="dht-ent-field"><label>Date</label><input id="dht-e-date" type="date" value="2027-01-02"></div>
+          <div class="dht-ent-field"><label>Expense Category</label><select id="dht-e-cat"><option>Generator Diesel & Fuel</option><option>Medical Oxygen & Gases</option><option>OT & Surgical Disposables</option><option>Lab Reagents & Kits</option><option>Electricity / PESCO Bill</option><option>Staff Salaries & Overtime</option><option>Building & Maintenance</option></select></div>
+          <div class="dht-ent-field"><label>Description</label><input id="dht-e-title" placeholder="e.g. 100L Generator Diesel"></div>
+          <div class="dht-ent-field"><label>Paid To (Vendor)</label><input id="dht-e-paid" placeholder="Vendor / Person Name"></div>
+          <div class="dht-ent-field"><label>Amount (Rs)</label><input id="dht-e-amt" type="number" placeholder="0"></div>
+          <div class="dht-ent-field"><label>Approved By</label><input id="dht-e-app" value="Dr. Raham (Owner)"></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-bottom:12px;">
+          <div style="display:flex;gap:8px;">
+            <button id="dht-e-save-btn" class="dht-ent-btn dht-btn-primary" onclick="dhtSaveExpense()">+ Save Expense Voucher</button>
+            <button class="dht-ent-btn dht-btn-muted" onclick="dhtClearExpenseForm()">Clear</button>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <input id="dht-ex-search" oninput="dhtRenderExpenses()" placeholder="🔍 Search Description, Vendor..." style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:12px;">
+            <select id="dht-ex-filter" onchange="dhtRenderExpenses()" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:12px;">
+              <option value="ALL">All Categories</option><option>Generator Diesel & Fuel</option><option>Medical Oxygen & Gases</option><option>OT & Surgical Disposables</option><option>Lab Reagents & Kits</option><option>Electricity / PESCO Bill</option><option>Staff Salaries & Overtime</option>
+            </select>
+          </div>
+        </div>
+        <div class="dht-ent-table-wrap"><table class="dht-ent-table"><thead><tr><th>#</th><th>Date</th><th>Category & Description</th><th>Paid To</th><th>Amount</th><th>Approved By</th><th>Edit / Delete</th></tr></thead><tbody id="dht-ex-tbody"></tbody></table></div>
+      `;
+      expTarget.prepend(div);
+      dhtRenderExpenses();
+    }
+  }
+
+  // Fallback selector attachment by scanning tab panels if IDs differ
+  function smartAttachToTabs() {
+    injectEnterpriseDepartments();
+    const allDivs = Array.from(document.querySelectorAll('div, section'));
+    allDivs.forEach(el => {
+      const txt = (el.innerText || '').slice(0, 120);
+      if (!document.getElementById('dht-wards-crud-root') && /Ward|ICU|Bed/i.test(el.id || '') && el.offsetHeight > 50) {
+        el.id = 'wards';
+        injectEnterpriseDepartments();
+      }
+      if (!document.getElementById('dht-blood-crud-root') && /Blood/i.test(el.id || '') && el.offsetHeight > 50) {
+        el.id = 'blood';
+        injectEnterpriseDepartments();
+      }
+      if (!document.getElementById('dht-clinics-crud-root') && /Clinic/i.test(el.id || '') && el.offsetHeight > 50) {
+        el.id = 'clinics';
+        injectEnterpriseDepartments();
+      }
+      if (!document.getElementById('dht-expenses-crud-root') && /Account|Expense/i.test(el.id || '') && el.offsetHeight > 50) {
+        el.id = 'accounts';
+        injectEnterpriseDepartments();
+      }
+    });
+  }
+
+  window.addEventListener('DOMContentLoaded', () => setTimeout(smartAttachToTabs, 600));
+  document.addEventListener('click', () => setTimeout(smartAttachToTabs, 150));
+})();
+</script>
 </body>
 </html>
+
 
 
 
