@@ -20026,6 +20026,830 @@ window.addEventListener("DOMContentLoaded", () => {
   setTimeout(injectPart84, 600);
 })();
 </script>
+  <!-- =========================================================================
+     DOCTORS HOSPITAL TIMERGARA — PART 85: OPD / EMERGENCY (ER) & ALL PATIENTS
+     MASTER REGISTRY UNIFIED ENTERPRISE TABLE + EDIT / DELETE / PRINT UPGRADE
+     ========================================================================= -->
+<style>
+  .dht-ent-card {
+    background: linear-gradient(145deg, #0f172a 0%, #1e293b 100%);
+    border: 1px solid #334155;
+    border-radius: 14px;
+    padding: 20px;
+    margin: 14px 0 22px 0;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    color: #f8fafc;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+  .dht-ent-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid #334155;
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+  }
+  .dht-ent-title {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    color: #f8fafc;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dht-ent-sub {
+    font-size: 12px;
+    color: #94a3b8;
+    margin-top: 3px;
+  }
+  .dht-ent-badges {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .dht-pill-dark {
+    background: #020617;
+    border: 1px solid #334155;
+    color: #e2e8f0;
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .dht-btn-print-top {
+    background: #1e293b;
+    border: 1px solid #475569;
+    color: #f8fafc;
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .dht-btn-print-top:hover {
+    background: #0f766e;
+    border-color: #14b8a6;
+  }
+  .dht-form-box {
+    background: rgba(2, 6, 23, 0.55);
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .dht-form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .dht-field label {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #94a3b8;
+    margin-bottom: 5px;
+  }
+  .dht-field input, .dht-field select {
+    width: 100%;
+    background: #0f172a;
+    border: 1px solid #334155;
+    color: #f8fafc;
+    padding: 9px 11px;
+    border-radius: 8px;
+    font-size: 13px;
+    outline: none;
+    box-sizing: border-box;
+  }
+  .dht-field input:focus, .dht-field select:focus {
+    border-color: #14b8a6;
+    box-shadow: 0 0 0 2px rgba(20, 184, 166, 0.2);
+  }
+  .dht-btn-primary {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    color: #ffffff;
+    border: none;
+    padding: 9px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(13, 148, 136, 0.3);
+  }
+  .dht-btn-primary:hover {
+    filter: brightness(1.1);
+  }
+  .dht-btn-clear {
+    background: #334155;
+    color: #e2e8f0;
+    border: none;
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-left: 8px;
+  }
+  .dht-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .dht-filter-bar input {
+    flex: 2;
+    min-width: 220px;
+    background: #020617;
+    border: 1px solid #334155;
+    color: #f8fafc;
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  .dht-filter-bar select {
+    flex: 1;
+    min-width: 180px;
+    background: #020617;
+    border: 1px solid #334155;
+    color: #f8fafc;
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  .dht-tbl-wrap {
+    overflow-x: auto;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    background: #020617;
+  }
+  .dht-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    text-align: left;
+  }
+  .dht-tbl thead th {
+    background: #0f172a;
+    color: #94a3b8;
+    font-weight: 700;
+    padding: 11px 12px;
+    border-bottom: 1px solid #334155;
+    white-space: nowrap;
+  }
+  .dht-tbl tbody td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #1e293b;
+    color: #e2e8f0;
+    vertical-align: middle;
+  }
+  .dht-tbl tbody tr:hover {
+    background: rgba(30, 41, 59, 0.65);
+  }
+  .dht-badge-teal {
+    background: rgba(20, 184, 166, 0.15);
+    color: #2dd4bf;
+    border: 1px solid rgba(45, 212, 191, 0.35);
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-block;
+  }
+  .dht-badge-amber {
+    background: rgba(245, 158, 11, 0.15);
+    color: #fbbf24;
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-block;
+  }
+  .dht-badge-red {
+    background: rgba(239, 68, 68, 0.18);
+    color: #f87171;
+    border: 1px solid rgba(248, 113, 113, 0.4);
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-block;
+  }
+  .dht-act-group {
+    display: flex;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  .dht-btn-sm {
+    border: none;
+    padding: 5px 9px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .dht-btn-edit { background: #d97706; color: #fff; }
+  .dht-btn-del  { background: #dc2626; color: #fff; }
+  .dht-btn-prn  { background: #0284c7; color: #fff; }
+  .dht-btn-8p   { background: #0d9488; color: #fff; }
+</style>
+
+<script>
+(function() {
+  const OP_KEY = 'dht_p85_opd_er_v1';
+  const REG_KEY = 'dht_p85_master_reg_v1';
+
+  const DEFAULT_CONSULTANTS = [
+    "Dr. Raham (Owner / General Physician)",
+    "Dr. Sadaf Gul (GYNAECOLOGY)",
+    "Dr. Naeem Shah (ORTHOPAEDIC)",
+    "Dr. M Anwar Ullah (NEUROSURGERY)",
+    "Dr. Khalid Shahzad (GENERAL SURGERY)",
+    "Dr. Gouhar Amin (UROLOGY)",
+    "Dr. Nawab Ali (CARDIOLOGY)",
+    "Dr. Hayat Muhammad (PAEDIATRICS)",
+    "Dr. Irshad Khan (ENT)",
+    "Dr. Hidyat Ullah (OPHTHALMOLOGY)",
+    "Dr. Jamal Hussain (MEDICAL SPECIALIST)"
+  ];
+
+  function getConsultants() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('dht_p81_consultants_v1') || 'null');
+      if (Array.isArray(saved) && saved.length) {
+        return saved.map(d => d.name + (d.spec ? ' (' + d.spec + ')' : ''));
+      }
+    } catch(e) {}
+    return DEFAULT_CONSULTANTS;
+  }
+
+  function loadData(key, fallback) {
+    try {
+      const d = JSON.parse(localStorage.getItem(key) || 'null');
+      return Array.isArray(d) ? d : fallback;
+    } catch(e) { return fallback; }
+  }
+
+  function saveData(key, arr) {
+    localStorage.setItem(key, JSON.stringify(arr));
+  }
+
+  function todayStr() {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  function genMR(prefix) {
+    const rnd = Math.floor(10000 + Math.random() * 89999);
+    return (prefix || 'DHT-') + rnd;
+  }
+
+  function isOwner() {
+    const roleTxt = (document.body.innerText || '').toLowerCase();
+    if (roleTxt.includes('owner mode') || roleTxt.includes('dr. raham (owner')) return true;
+    const pw = prompt('Owner Password Darj Karein (Delete / Edit Verification):');
+    return pw === 'raham123';
+  }
+
+  function openCleanPrint(htmlBody, isThermal) {
+    const w = window.open('', '_blank', isThermal ? 'width=380,height=650' : 'width=900,height=1100');
+    if (!w) { alert('Pop-up blocked! Browser address bar mein pop-up allow karein.'); return; }
+    w.document.open();
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Doctors Hospital Timergara Print</title>
+    <style>
+      body { font-family: 'Segoe UI', Arial, sans-serif; color: #000; background: #fff; margin: 0; padding: ${isThermal ? '8px' : '18px'}; }
+      .hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0f766e; padding-bottom: 8px; margin-bottom: 12px; }
+      .logo-box { background: #0f766e; color: #fff; font-weight: 900; font-size: ${isThermal ? '16px' : '22px'}; padding: 6px 12px; border-radius: 6px; letter-spacing: 1px; }
+      table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: ${isThermal ? '11px' : '12px'}; }
+      th, td { border: 1px solid #334155; padding: ${isThermal ? '4px' : '7px'}; text-align: left; }
+      th { background: #f1f5f9; font-weight: 700; }
+      .bc { font-family: 'Courier New', monospace; font-weight: 800; letter-spacing: 2px; border: 1px dashed #000; padding: 4px 8px; display: inline-block; margin-top: 8px; }
+      @media print { .no-print { display: none; } }
+    </style></head><body>
+    <div class="no-print" style="text-align:right;margin-bottom:10px;">
+      <button onclick="window.print()" style="background:#0f766e;color:#fff;border:none;padding:8px 16px;border-radius:6px;font-weight:700;cursor:pointer;">🖨️ Print Now</button>
+    </div>
+    ${htmlBody}
+    <script>setTimeout(function(){ window.print(); }, 350);<\/script>
+    </body></html>`);
+    w.document.close();
+  }
+
+  // ==================== 1. OPD & EMERGENCY (ER) DIRECTORY ====================
+  let opEditId = null;
+
+  function renderOPDModule(container) {
+    if (!container || document.getElementById('dht-p85-opd-root')) return;
+    const root = document.createElement('div');
+    root.id = 'dht-p85-opd-root';
+    root.className = 'dht-ent-card';
+    container.prepend(root);
+    refreshOPDUI();
+  }
+
+  function refreshOPDUI() {
+    const root = document.getElementById('dht-p85-opd-root');
+    if (!root) return;
+    const list = loadData(OP_KEY, [
+      { id: 'OP1', token: 'T-101', mr: 'DHT-48210', name: 'Muhammad Tariq', father: 'Haji Gul', ageSex: '38Y / M', mobile: '03009123456', type: 'OPD Consultation', triage: 'Routine', doctor: 'Dr. Raham (Owner / General Physician)', diagnosis: 'Acute Febrile Illness / Enteric Workup', payer: 'Private Cash', fee: 1500, date: todayStr() },
+      { id: 'OP2', token: 'ER-01', mr: 'DHT-48215', name: 'Bibi Ayesha', father: 'Sher Zaman', ageSex: '29Y / F', mobile: '03459876543', type: '24/7 Emergency (ER)', triage: 'Urgent (Yellow)', doctor: 'Dr. Sadaf Gul (GYNAECOLOGY)', diagnosis: 'Acute Abdominal Pain / Obs Assessment', payer: 'Sehat Card Plus', fee: 0, date: todayStr() }
+    ]);
+    if (!localStorage.getItem(OP_KEY)) saveData(OP_KEY, list);
+
+    const docs = getConsultants();
+    const editing = opEditId ? list.find(x => x.id === opEditId) : null;
+
+    root.innerHTML = `
+      <div class="dht-ent-header">
+        <div>
+          <div class="dht-ent-title">🩺 DOCTORS HOSPITAL TIMERGARA — OPD & 24/7 EMERGENCY (ER) DIRECTORY</div>
+          <div class="dht-ent-sub">Register New OPD / ER Visit • Edit Token / Triage / Doctor / Fee • Print 80mm Token & A4 Register</div>
+        </div>
+        <div class="dht-ent-badges">
+          <span class="dht-pill-dark">${list.length} Total Visits</span>
+          <button class="dht-btn-print-top" id="dht-p85-op-print-all">🖨️ Print A4 OPD/ER List</button>
+        </div>
+      </div>
+
+      <div class="dht-form-box">
+        <div class="dht-form-grid">
+          <div class="dht-field"><label>Token # *</label><input id="op_tok" value="${editing ? editing.token : 'T-' + (101 + list.length)}" placeholder="e.g. T-105"></div>
+          <div class="dht-field"><label>Patient Full Name *</label><input id="op_name" value="${editing ? editing.name : ''}" placeholder="e.g. Adnan Khan"></div>
+          <div class="dht-field"><label>Father / Husband Name</label><input id="op_father" value="${editing ? editing.father : ''}" placeholder="e.g. Gul Khan"></div>
+          <div class="dht-field"><label>Age / Sex</label><input id="op_age" value="${editing ? editing.ageSex : ''}" placeholder="e.g. 32Y / M"></div>
+          <div class="dht-field"><label>Mobile Number</label><input id="op_mob" value="${editing ? editing.mobile : ''}" placeholder="03XXXXXXXXX"></div>
+          <div class="dht-field"><label>Visit Type</label>
+            <select id="op_type">
+              ${['OPD Consultation', '24/7 Emergency (ER)', 'Follow-Up Visit', 'Telemedicine'].map(o => `<option ${editing && editing.type===o ? 'selected':''}>${o}</option>`).join('')}
+            </select>
+          </div>
+          <div class="dht-field"><label>ER Triage / Priority</label>
+            <select id="op_triage">
+              ${['Routine', 'Urgent (Yellow)', 'Critical Resus (Red)'].map(o => `<option ${editing && editing.triage===o ? 'selected':''}>${o}</option>`).join('')}
+            </select>
+          </div>
+          <div class="dht-field"><label>Consultant / Medical Officer</label>
+            <select id="op_doc">
+              ${docs.map(d => `<option ${editing && editing.doctor===d ? 'selected':''}>${d}</option>`).join('')}
+            </select>
+          </div>
+          <div class="dht-field"><label>Chief Complaint / Diagnosis</label><input id="op_diag" value="${editing ? editing.diagnosis : ''}" placeholder="e.g. Chest Pain / Fever"></div>
+          <div class="dht-field"><label>Billing Category</label>
+            <select id="op_pay">
+              ${['Private Cash', 'Sehat Card Plus', 'Corporate Panel', 'Free / Charity'].map(o => `<option ${editing && editing.payer===o ? 'selected':''}>${o}</option>`).join('')}
+            </select>
+          </div>
+          <div class="dht-field"><label>OPD / ER Fee (Rs)</label><input type="number" id="op_fee" value="${editing ? editing.fee : 1500}"></div>
+        </div>
+        <div>
+          <button class="dht-btn-primary" id="dht-p85-op-save">${editing ? '💾 Update OPD / ER Record' : '+ Register OPD / ER Visit'}</button>
+          <button class="dht-btn-clear" id="dht-p85-op-clear">Clear</button>
+        </div>
+      </div>
+
+      <div class="dht-filter-bar">
+        <input id="dht-p85-op-search" placeholder="Search Patient Name, MR#, Token, Mobile or Doctor...">
+        <select id="dht-p85-op-filter">
+          <option value="ALL">All Visits (${list.length} Records)</option>
+          <option value="OPD Consultation">OPD Consultation</option>
+          <option value="24/7 Emergency (ER)">24/7 Emergency (ER)</option>
+          <option value="Sehat Card Plus">Sehat Card Plus</option>
+          <option value="Private Cash">Private Cash</option>
+        </select>
+      </div>
+
+      <div class="dht-tbl-wrap">
+        <table class="dht-tbl">
+          <thead>
+            <tr>
+              <th>Token / MR#</th>
+              <th>Patient & Father Name</th>
+              <th>Age / Mobile</th>
+              <th>Type & Triage</th>
+              <th>Consultant</th>
+              <th>Diagnosis</th>
+              <th>Billing / Fee</th>
+              <th>Edit / Delete / Slip</th>
+            </tr>
+          </thead>
+          <tbody id="dht-p85-op-tbody"></tbody>
+        </table>
+      </div>
+    `;
+
+    function drawRows() {
+      const q = (document.getElementById('dht-p85-op-search').value || '').toLowerCase();
+      const f = document.getElementById('dht-p85-op-filter').value;
+      const tbody = document.getElementById('dht-p85-op-tbody');
+      const filtered = list.filter(item => {
+        const matchQ = !q || [item.token, item.mr, item.name, item.father, item.mobile, item.doctor, item.diagnosis].join(' ').toLowerCase().includes(q);
+        const matchF = f === 'ALL' || item.type === f || item.payer === f;
+        return matchQ && matchF;
+      });
+
+      tbody.innerHTML = filtered.map(item => {
+        const triCls = item.triage.includes('Red') ? 'dht-badge-red' : (item.triage.includes('Yellow') ? 'dht-badge-amber' : 'dht-badge-teal');
+        return `<tr>
+          <td><strong>${item.token}</strong><br><span style="color:#94a3b8;font-size:11px;">${item.mr}</span></td>
+          <td><strong>${item.name}</strong><br><span style="color:#94a3b8;font-size:11px;">S/O, W/O: ${item.father || '-'}</span></td>
+          <td>${item.ageSex || '-'}<br><span style="color:#94a3b8;font-size:11px;">${item.mobile || '-'}</span></td>
+          <td><span class="dht-badge-teal">${item.type}</span><br><span class="${triCls}" style="margin-top:3px;">${item.triage}</span></td>
+          <td>${item.doctor}</td>
+          <td>${item.diagnosis || '-'}</td>
+          <td><strong>Rs. ${Number(item.fee||0).toLocaleString()}</strong><br><span style="color:#94a3b8;font-size:11px;">${item.payer}</span></td>
+          <td>
+            <div class="dht-act-group">
+              <button class="dht-btn-sm dht-btn-edit" data-act="edit" data-id="${item.id}">Edit</button>
+              <button class="dht-btn-sm dht-btn-del" data-act="del" data-id="${item.id}">Delete</button>
+              <button class="dht-btn-sm dht-btn-prn" data-act="tok" data-id="${item.id}">80mm</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('') || `<tr><td colspan="8" style="text-align:center;color:#94a3b8;padding:18px;">No matching OPD/ER records found.</td></tr>`;
+    }
+
+    drawRows();
+    document.getElementById('dht-p85-op-search').oninput = drawRows;
+    document.getElementById('dht-p85-op-filter').onchange = drawRows;
+
+    document.getElementById('dht-p85-op-save').onclick = function() {
+      const name = document.getElementById('op_name').value.trim();
+      if (!name) { alert('Patient Full Name darj karein!'); return; }
+      const obj = {
+        id: opEditId || ('OP_' + Date.now()),
+        token: document.getElementById('op_tok').value.trim() || ('T-' + (101 + list.length)),
+        mr: editing ? editing.mr : genMR('DHT-'),
+        name: name,
+        father: document.getElementById('op_father').value.trim(),
+        ageSex: document.getElementById('op_age').value.trim(),
+        mobile: document.getElementById('op_mob').value.trim(),
+        type: document.getElementById('op_type').value,
+        triage: document.getElementById('op_triage').value,
+        doctor: document.getElementById('op_doc').value,
+        diagnosis: document.getElementById('op_diag').value.trim(),
+        payer: document.getElementById('op_pay').value,
+        fee: Number(document.getElementById('op_fee').value || 0),
+        date: editing ? editing.date : todayStr()
+      };
+      if (opEditId) {
+        const idx = list.findIndex(x => x.id === opEditId);
+        if (idx >= 0) list[idx] = obj;
+        opEditId = null;
+      } else {
+        list.unshift(obj);
+        // Also mirror into Master Patients Registry
+        const reg = loadData(REG_KEY, []);
+        reg.unshift({
+          id: 'REG_' + Date.now(),
+          mr: obj.mr,
+          visitId: obj.token,
+          name: obj.name,
+          father: obj.father,
+          ageSex: obj.ageSex,
+          cnic: '',
+          mobile: obj.mobile,
+          dept: obj.type,
+          doctor: obj.doctor,
+          procedure: obj.diagnosis,
+          payer: obj.payer,
+          amount: obj.fee,
+          status: 'Active / OPD',
+          date: obj.date
+        });
+        saveData(REG_KEY, reg);
+      }
+      saveData(OP_KEY, list);
+      refreshOPDUI();
+      refreshRegistryUI();
+    };
+
+    document.getElementById('dht-p85-op-clear').onclick = function() {
+      opEditId = null;
+      refreshOPDUI();
+    };
+
+    document.getElementById('dht-p85-op-tbody').onclick = function(e) {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      const id = btn.getAttribute('data-id');
+      const act = btn.getAttribute('data-act');
+      const item = list.find(x => x.id === id);
+      if (!item) return;
+
+      if (act === 'edit') {
+        opEditId = id;
+        refreshOPDUI();
+      } else if (act === 'del') {
+        if (!isOwner()) { alert('Sirf Owner Dr. Raham delete kar sakte hain!'); return; }
+        if (confirm('Delete record for ' + item.name + '?')) {
+          saveData(OP_KEY, list.filter(x => x.id !== id));
+          refreshOPDUI();
+        }
+      } else if (act === 'tok') {
+        openCleanPrint(`
+          <div class="hdr">
+            <div><strong style="font-size:14px;">DOCTORS HOSPITAL TIMERGARA</strong><br><span style="font-size:10px;">Opp. DHQ Hospital • Ph: 0945-821666</span></div>
+            <div class="logo-box">DHT</div>
+          </div>
+          <div style="text-align:center;margin:8px 0;">
+            <div style="font-size:11px;font-weight:700;">OPD / EMERGENCY TOKEN SLIP</div>
+            <div style="font-size:26px;font-weight:900;margin:4px 0;">${item.token}</div>
+            <div style="font-size:11px;">MR#: <strong>${item.mr}</strong> | Date: ${item.date}</div>
+          </div>
+          <table>
+            <tr><th>Patient</th><td><strong>${item.name}</strong> (${item.ageSex||'-'})</td></tr>
+            <tr><th>Father/Husb</th><td>${item.father||'-'}</td></tr>
+            <tr><th>Mobile</th><td>${item.mobile||'-'}</td></tr>
+            <tr><th>Consultant</th><td>${item.doctor}</td></tr>
+            <tr><th>Department</th><td>${item.type} (${item.triage})</td></tr>
+            <tr><th>Billing</th><td>${item.payer} — <strong>Rs. ${Number(item.fee||0).toLocaleString()}</strong></td></tr>
+          </table>
+          <div style="text-align:center;margin-top:8px;"><span class="bc">||| ${item.mr} |||</span></div>
+        `, true);
+      }
+    };
+
+    document.getElementById('dht-p85-op-print-all').onclick = function() {
+      const rowsHtml = list.map((x, i) => `<tr><td>${i+1}</td><td>${x.token}<br>${x.mr}</td><td>${x.name}<br><small>${x.father||''}</small></td><td>${x.type}</td><td>${x.doctor}</td><td>${x.payer}</td><td>Rs. ${Number(x.fee||0).toLocaleString()}</td></tr>`).join('');
+      openCleanPrint(`
+        <div class="hdr">
+          <div><h2 style="margin:0;">DOCTORS HOSPITAL TIMERGARA</h2><p style="margin:2px 0;font-size:12px;">OPD & 24/7 Emergency Register • Opp. DHQ Hospital Timergara • 0945-821666</p></div>
+          <div class="logo-box">DHT</div>
+        </div>
+        <table><thead><tr><th>#</th><th>Token / MR#</th><th>Patient Name</th><th>Dept</th><th>Consultant</th><th>Billing</th><th>Fee</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+      `, false);
+    };
+  }
+
+  // ==================== 2. ALL PATIENTS MASTER REGISTRY ====================
+  let regEditId = null;
+
+  function renderRegistryModule(container) {
+    if (!container || document.getElementById('dht-p85-reg-root')) return;
+    const root = document.createElement('div');
+    root.id = 'dht-p85-reg-root';
+    root.className = 'dht-ent-card';
+    container.prepend(root);
+    refreshRegistryUI();
+  }
+
+  function refreshRegistryUI() {
+    const root = document.getElementById('dht-p85-reg-root');
+    if (!root) return;
+    const list = loadData(REG_KEY, [
+      { id: 'RG1', mr: 'DHT-90112', visitId: 'SSP-884120', name: 'Adnan Khan', father: 'Gul Khan', ageSex: '34Y / M', cnic: '15302-6236732-5', mobile: '03039000076', dept: 'IPD / Surgery', doctor: 'Dr. Khalid Shahzad (GENERAL SURGERY)', procedure: 'Laparoscopic Cholecystectomy', payer: 'Sehat Card Plus', amount: 38000, status: 'Admitted / OT', date: todayStr() },
+      { id: 'RG2', mr: 'DHT-90118', visitId: 'PVT-2027-09', name: 'Zakia Bibi', father: 'Rahmat Ullah', ageSex: '27Y / F', cnic: '15302-1122334-2', mobile: '03459112233', dept: 'Gynaecology / IPD', doctor: 'Dr. Sadaf Gul (GYNAECOLOGY)', procedure: 'Lower Segment Cesarean Section (LSCS)', payer: 'Private Cash', amount: 45000, status: 'Admitted', date: todayStr() }
+    ]);
+    if (!localStorage.getItem(REG_KEY)) saveData(REG_KEY, list);
+
+    const docs = getConsultants();
+    const editing = regEditId ? list.find(x => x.id === regEditId) : null;
+
+    root.innerHTML = `
+      <div class="dht-ent-header">
+        <div>
+          <div class="dht-ent-title">🗂️ DOCTORS HOSPITAL TIMERGARA — ALL PATIENTS MASTER REGISTRY</div>
+          <div class="dht-ent-sub">Complete Hospital Patient Database • Edit CNIC / Visit ID / Billing • Print 8-Page A4 File & 80mm Slip</div>
+        </div>
+        <div class="dht-ent-badges">
+          <span class="dht-pill-dark">${list.length} Registered Patients</span>
+          <button class="dht-btn-print-top" id="dht-p85-reg-print-all">🖨️ Print A4 Master Registry</button>
+        </div>
+      </div>
+
+      <div class="dht-form-box">
+        <div class="dht-form-grid">
+          <div class="dht-field"><label>MR Number</label><input id="rg_mr" value="${editing ? editing.mr : genMR('DHT-')}"></div>
+          <div class="dht-field"><label>Sehat Card Visit ID / Token</label><input id="rg_vid" value="${editing ? editing.visitId : ''}" placeholder="e.g. SSP-123456"></div>
+          <div class="dht-field"><label>Patient Full Name *</label><input id="rg_name" value="${editing ? editing.name : ''}" placeholder="Full Name"></div>
+          <div class="dht-field"><label>Father / Husband Name</label><input id="rg_father" value="${editing ? editing.father : ''}" placeholder="Father/Husband"></div>
+          <div class="dht-field"><label>Age / Sex</label><input id="rg_age" value="${editing ? editing.ageSex : ''}" placeholder="e.g. 30Y / M"></div>
+          <div class="dht-field"><label>Patient / Attendant CNIC#</label><input id="rg_cnic" value="${editing ? editing.cnic : ''}" placeholder="15302-XXXXXXX-X"></div>
+          <div class="dht-field"><label>Mobile Number</label><input id="rg_mob" value="${editing ? editing.mobile : ''}" placeholder="03XXXXXXXXX"></div>
+          <div class="dht-field"><label>Department</label>
+            <select id="rg_dept">
+              ${['IPD / Surgery', 'OPD Consultation', '24/7 Emergency (ER)', 'Gynaecology / IPD', 'Orthopaedic / IPD', 'Pathology Lab', 'Radiology'].map(o => `<option ${editing && editing.dept===o ? 'selected':''}>${o}</option>`).join('')}
+            </select>
+          </div>
+          <div class="dht-field"><label>Consultant Doctor</label>
+            <select id="rg_doc">
+              ${docs.map(d => `<option ${editing && editing.doctor===d ? 'selected':''}>${d}</option>`).join('')}
+            </select>
+          </div>
+          <div class="dht-field"><label>Diagnosis / Surgery Name</label><input id="rg_proc" value="${editing ? editing.procedure : ''}" placeholder="Surgery or Diagnosis"></div>
+          <div class="dht-field"><label>Billing Category</label>
+            <select id="rg_pay">
+              ${['Sehat Card Plus', 'Private Cash', 'Corporate Panel', 'Free / Charity'].map(o => `<option ${editing && editing.payer===o ? 'selected':''}>${o}</option>`).join('')}
+            </select>
+          </div>
+          <div class="dht-field"><label>Total Package / Bill (Rs)</label><input type="number" id="rg_amt" value="${editing ? editing.amount : 0}"></div>
+          <div class="dht-field"><label>Clinical Status</label>
+            <select id="rg_stat">
+              ${['Admitted / OT', 'Admitted', 'Discharged Stable', 'Active / OPD', 'Referred'].map(o => `<option ${editing && editing.status===o ? 'selected':''}>${o}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div>
+          <button class="dht-btn-primary" id="dht-p85-reg-save">${editing ? '💾 Update Patient Record' : '+ Add Patient to Master Registry'}</button>
+          <button class="dht-btn-clear" id="dht-p85-reg-clear">Clear</button>
+        </div>
+      </div>
+
+      <div class="dht-filter-bar">
+        <input id="dht-p85-reg-search" placeholder="Search Patient Name, MR#, Sehat Card Visit ID, CNIC, Mobile or Surgery...">
+        <select id="dht-p85-reg-filter">
+          <option value="ALL">All Patients (${list.length} Records)</option>
+          <option value="Sehat Card Plus">Sehat Card Plus</option>
+          <option value="Private Cash">Private Cash</option>
+          <option value="Admitted">Admitted Patients</option>
+          <option value="Discharged Stable">Discharged Patients</option>
+        </select>
+      </div>
+
+      <div class="dht-tbl-wrap">
+        <table class="dht-tbl">
+          <thead>
+            <tr>
+              <th>MR# / Visit ID</th>
+              <th>Patient & Father Name</th>
+              <th>CNIC / Mobile</th>
+              <th>Dept & Consultant</th>
+              <th>Diagnosis / Surgery</th>
+              <th>Billing / Amount</th>
+              <th>Status</th>
+              <th>Actions (Edit / Delete / Print)</th>
+            </tr>
+          </thead>
+          <tbody id="dht-p85-reg-tbody"></tbody>
+        </table>
+      </div>
+    `;
+
+    function drawRegRows() {
+      const q = (document.getElementById('dht-p85-reg-search').value || '').toLowerCase();
+      const f = document.getElementById('dht-p85-reg-filter').value;
+      const tbody = document.getElementById('dht-p85-reg-tbody');
+      const filtered = list.filter(item => {
+        const matchQ = !q || [item.mr, item.visitId, item.name, item.father, item.cnic, item.mobile, item.doctor, item.procedure].join(' ').toLowerCase().includes(q);
+        const matchF = f === 'ALL' || item.payer === f || (item.status && item.status.includes(f));
+        return matchQ && matchF;
+      });
+
+      tbody.innerHTML = filtered.map(item => `<tr>
+        <td><strong>${item.mr}</strong><br><span style="color:#2dd4bf;font-size:11px;">${item.visitId || '-'}</span></td>
+        <td><strong>${item.name}</strong> (${item.ageSex||'-'})<br><span style="color:#94a3b8;font-size:11px;">S/O, W/O: ${item.father || '-'}</span></td>
+        <td>${item.cnic || '-'}<br><span style="color:#94a3b8;font-size:11px;">${item.mobile || '-'}</span></td>
+        <td><span class="dht-badge-teal">${item.dept}</span><br><span style="font-size:11.5px;">${item.doctor}</span></td>
+        <td>${item.procedure || '-'}</td>
+        <td><strong>Rs. ${Number(item.amount||0).toLocaleString()}</strong><br><span style="color:#94a3b8;font-size:11px;">${item.payer}</span></td>
+        <td><span class="dht-badge-amber">${item.status}</span></td>
+        <td>
+          <div class="dht-act-group">
+            <button class="dht-btn-sm dht-btn-edit" data-act="edit" data-id="${item.id}">Edit</button>
+            <button class="dht-btn-sm dht-btn-del" data-act="del" data-id="${item.id}">Delete</button>
+            <button class="dht-btn-sm dht-btn-8p" data-act="8p" data-id="${item.id}">8P A4</button>
+            <button class="dht-btn-sm dht-btn-prn" data-act="80mm" data-id="${item.id}">80mm</button>
+          </div>
+        </td>
+      </tr>`).join('') || `<tr><td colspan="8" style="text-align:center;color:#94a3b8;padding:18px;">No matching patient records found.</td></tr>`;
+    }
+
+    drawRegRows();
+    document.getElementById('dht-p85-reg-search').oninput = drawRegRows;
+    document.getElementById('dht-p85-reg-filter').onchange = drawRegRows;
+
+    document.getElementById('dht-p85-reg-save').onclick = function() {
+      const name = document.getElementById('rg_name').value.trim();
+      if (!name) { alert('Patient Full Name darj karein!'); return; }
+      const obj = {
+        id: regEditId || ('RG_' + Date.now()),
+        mr: document.getElementById('rg_mr').value.trim() || genMR('DHT-'),
+        visitId: document.getElementById('rg_vid').value.trim(),
+        name: name,
+        father: document.getElementById('rg_father').value.trim(),
+        ageSex: document.getElementById('rg_age').value.trim(),
+        cnic: document.getElementById('rg_cnic').value.trim(),
+        mobile: document.getElementById('rg_mob').value.trim(),
+        dept: document.getElementById('rg_dept').value,
+        doctor: document.getElementById('rg_doc').value,
+        procedure: document.getElementById('rg_proc').value.trim(),
+        payer: document.getElementById('rg_pay').value,
+        amount: Number(document.getElementById('rg_amt').value || 0),
+        status: document.getElementById('rg_stat').value,
+        date: editing ? editing.date : todayStr()
+      };
+      if (regEditId) {
+        const idx = list.findIndex(x => x.id === regEditId);
+        if (idx >= 0) list[idx] = obj;
+        regEditId = null;
+      } else {
+        list.unshift(obj);
+      }
+      saveData(REG_KEY, list);
+      refreshRegistryUI();
+    };
+
+    document.getElementById('dht-p85-reg-clear').onclick = function() {
+      regEditId = null;
+      refreshRegistryUI();
+    };
+
+    document.getElementById('dht-p85-reg-tbody').onclick = function(e) {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      const id = btn.getAttribute('data-id');
+      const act = btn.getAttribute('data-act');
+      const item = list.find(x => x.id === id);
+      if (!item) return;
+
+      if (act === 'edit') {
+        regEditId = id;
+        refreshRegistryUI();
+      } else if (act === 'del') {
+        if (!isOwner()) { alert('Sirf Owner Dr. Raham delete kar sakte hain!'); return; }
+        if (confirm('Delete patient record for ' + item.name + '?')) {
+          saveData(REG_KEY, list.filter(x => x.id !== id));
+          refreshRegistryUI();
+        }
+      } else if (act === '8p') {
+        if (typeof window.dhtPrint8PageA4 === 'function') {
+          window.dhtPrint8PageA4(item);
+        } else if (typeof window.dhtPrint12PageJCI === 'function') {
+          window.dhtPrint12PageJCI(item);
+        } else {
+          openCleanPrint(`
+            <div class="hdr">
+              <div><h2 style="margin:0;">DOCTORS HOSPITAL TIMERGARA</h2><p style="margin:2px 0;font-size:12px;">Indoor Patient Clinical Record • Opp. DHQ Hospital • 0945-821666</p></div>
+              <div class="logo-box">DHT</div>
+            </div>
+            <table>
+              <tr><th>Patient Name</th><td><strong>${item.name}</strong> (${item.ageSex||'-'})</td><th>MR# / Visit ID</th><td>${item.mr} / ${item.visitId||'-'}</td></tr>
+              <tr><th>Father/Husband</th><td>${item.father||'-'}</td><th>CNIC#</th><td>${item.cnic||'-'}</td></tr>
+              <tr><th>Mobile</th><td>${item.mobile||'-'}</td><th>Department</th><td>${item.dept}</td></tr>
+              <tr><th>Consultant</th><td>${item.doctor}</td><th>Billing</th><td>${item.payer} (Rs. ${Number(item.amount||0).toLocaleString()})</td></tr>
+              <tr><th>Diagnosis/Surgery</th><td colspan="3"><strong>${item.procedure||'-'}</strong></td></tr>
+            </table>
+          `, false);
+        }
+      } else if (act === '80mm') {
+        openCleanPrint(`
+          <div class="hdr">
+            <div><strong style="font-size:14px;">DOCTORS HOSPITAL TIMERGARA</strong><br><span style="font-size:10px;">Opp. DHQ Hospital • Ph: 0945-821666</span></div>
+            <div class="logo-box">DHT</div>
+          </div>
+          <div style="text-align:center;font-weight:800;font-size:12px;margin:6px 0;">PATIENT REGISTRATION & BILLING SLIP</div>
+          <table>
+            <tr><th>MR#</th><td><strong>${item.mr}</strong></td></tr>
+            <tr><th>Visit ID</th><td>${item.visitId||'-'}</td></tr>
+            <tr><th>Patient</th><td><strong>${item.name}</strong> (${item.ageSex||'-'})</td></tr>
+            <tr><th>Father/Husb</th><td>${item.father||'-'}</td></tr>
+            <tr><th>CNIC</th><td>${item.cnic||'-'}</td></tr>
+            <tr><th>Doctor</th><td>${item.doctor}</td></tr>
+            <tr><th>Procedure</th><td>${item.procedure||'-'}</td></tr>
+            <tr><th>Billing</th><td>${item.payer} — <strong>Rs. ${Number(item.amount||0).toLocaleString()}</strong></td></tr>
+          </table>
+          <div style="text-align:center;margin-top:8px;"><span class="bc">||| ${item.mr} |||</span></div>
+        `, true);
+      }
+    };
+
+    document.getElementById('dht-p85-reg-print-all').onclick = function() {
+      const rowsHtml = list.map((x, i) => `<tr><td>${i+1}</td><td>${x.mr}<br><small>${x.visitId||''}</small></td><td>${x.name}<br><small>${x.father||''}</small></td><td>${x.cnic||'-'}<br><small>${x.mobile||''}</small></td><td>${x.doctor}</td><td>${x.procedure||'-'}</td><td>${x.payer}<br>Rs. ${Number(x.amount||0).toLocaleString()}</td></tr>`).join('');
+      openCleanPrint(`
+        <div class="hdr">
+          <div><h2 style="margin:0;">DOCTORS HOSPITAL TIMERGARA</h2><p style="margin:2px 0;font-size:12px;">All Patients Master Registry • Opp. DHQ Hospital Timergara • 0945-821666</p></div>
+          <div class="logo-box">DHT</div>
+        </div>
+        <table><thead><tr><th>#</th><th>MR# / Visit</th><th>Patient</th><th>CNIC / Mobile</th><th>Consultant</th><th>Procedure</th><th>Billing</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+      `, false);
+    };
+  }
+
+  // ==================== AUTO-ATTACH TO OPD & REGISTRY TABS ====================
+  function scanAndInject() {
+    const sections = document.querySelectorAll('section, [id*="opd"], [id*="patient"], [id*="registry"], .tab-content, main > div');
+    sections.forEach(sec => {
+      const txt = (sec.id + ' ' + (sec.getAttribute('data-tab') || '')).toLowerCase();
+      if (txt.includes('opd') || txt.includes('emerg')) {
+        renderOPDModule(sec);
+      }
+      if (txt.includes('patient') || txt.includes('registry') || txt.includes('all-pat')) {
+        renderRegistryModule(sec);
+      }
+    });
+  }
+
+  setInterval(scanAndInject, 1200);
+  window.addEventListener('DOMContentLoaded', scanAndInject);
+  setTimeout(scanAndInject, 500);
+})();
+</script>
 </body>
 </html>
 
