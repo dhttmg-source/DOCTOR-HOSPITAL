@@ -18216,8 +18216,318 @@ window.addEventListener("DOMContentLoaded", () => {
   }
 })();
 </script>
+  <!-- =========================================================================
+     SHIFA HYBRID HMS — PART 82 (DIRECT REPLACE SPECIALIST CONSULTANTS PANEL)
+     Replaces old 10 dummy cards directly with all 33 DHT Consultants + Edit/Delete
+     ========================================================================= -->
+<style>
+  #dht-p81-dir-box, #dht-p82-dir-box {
+    background: #ffffff;
+    border: 2px solid #0f766e;
+    border-radius: 12px;
+    padding: 16px;
+    margin: 12px 0;
+    color: #0f172a;
+    box-shadow: 0 4px 12px rgba(15, 118, 110, 0.08);
+  }
+  .p82-inp {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1.5px solid #94a3b8;
+    border-radius: 7px;
+    font-size: 12px;
+    color: #0f172a;
+    background: #f8fafc;
+    box-sizing: border-box;
+  }
+  .p82-lbl {
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #0f766e;
+    display: block;
+    margin-bottom: 3px;
+    text-transform: uppercase;
+  }
+  .p82-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+    margin-top: 10px;
+  }
+  .p82-tbl th {
+    background: #0f172a;
+    color: #ffffff;
+    padding: 7px 6px;
+    text-align: left;
+    font-size: 10.5px;
+  }
+  .p82-tbl td {
+    padding: 6px;
+    border-bottom: 1px solid #e2e8f0;
+    color: #0f172a;
+  }
+  .p82-tbl tr:hover {
+    background: #f0fdfa;
+  }
+</style>
+
+<script>
+(function() {
+  const KEY = 'dht_33_consultants_db_v1';
+
+  const DEFAULT_33_DOCTORS = [
+    { id: 'DOC-01', name: 'Dr. Sadaf Gul', desig: 'PG Trainee', spec: 'GYNAECOLOGY', qual: 'MBBS, MCPS', pmdc: 'N12481', mobile: '03429799464', status: 'Active', fee: 1200 },
+    { id: 'DOC-02', name: 'Dr. Naeem Shah', desig: 'Consultant', spec: 'ORTHOPAEDIC', qual: 'MBBS, FCPS2', pmdc: 'N14440', mobile: '03045271093', status: 'Active', fee: 1500 },
+    { id: 'DOC-03', name: 'Dr. M Anwar Ullah', desig: 'Consultant', spec: 'NEUROSURGERY', qual: 'MBBS, FCPS2', pmdc: 'N16809', mobile: '03335093253', status: 'Active', fee: 2000 },
+    { id: 'DOC-04', name: 'Dr. Khalid Shahzad', desig: 'Consultant', spec: 'Medicine Department', qual: 'MBBS, FCPS', pmdc: 'N1176', mobile: '03085777888', status: 'Active', fee: 1500 },
+    { id: 'DOC-05', name: 'Dr. Gouhar Amin', desig: 'Consultant', spec: 'ENT Department', qual: 'MBBS, FCPS2', pmdc: 'N12487', mobile: '03005849194', status: 'Active', fee: 1200 },
+    { id: 'DOC-06', name: 'Dr. Nawab Ali', desig: 'Consultant', spec: 'OPHTHALMOLOGY', qual: 'MBBS, FCPS2', pmdc: 'N15209', mobile: '03209186288', status: 'Active', fee: 1200 },
+    { id: 'DOC-07', name: 'Dr. Hayat Muhammad', desig: 'Consultant', spec: 'NEUROSURGERY', qual: 'MBBS FCPS', pmdc: '12961', mobile: '03339405262', status: 'Active', fee: 2000 },
+    { id: 'DOC-08', name: 'Dr. Irshad Khan', desig: 'Consultant', spec: 'UROLOGY', qual: 'MBBS FCPS', pmdc: '17944', mobile: '03333435698', status: 'Active', fee: 1500 },
+    { id: 'DOC-09', name: 'Dr. Hidyat Ullah', desig: 'Consultant', spec: 'Emergency Dental Services', qual: 'MBBS FCPS', pmdc: '9193', mobile: '03444893282', status: 'Active', fee: 1000 },
+    { id: 'DOC-10', name: 'Dr. Jamal Hussain', desig: 'Consultant', spec: 'OPHTHALMOLOGY', qual: 'MBBS, FCPS 2', pmdc: 'N16859', mobile: '03339974357', status: 'Active', fee: 1200 },
+    { id: 'DOC-11', name: 'Dr. M Haleem Khan', desig: 'Consultant', spec: 'Emergency Dental Services', qual: 'MBBS FCPS', pmdc: 'D10413', mobile: '03455127937', status: 'Active', fee: 1000 },
+    { id: 'DOC-12', name: 'Dr. Muhammad Amin', desig: 'Consultant', spec: 'General Surgery', qual: 'MBBS, FCPS 2', pmdc: 'N9215', mobile: '03018917775', status: 'Active', fee: 1500 },
+    { id: 'DOC-13', name: 'Dr. Samiul Haq', desig: 'Consultant', spec: 'UROLOGY', qual: 'MBBS, FCPS2', pmdc: 'N14631', mobile: '03449772224', status: 'Active', fee: 1500 },
+    { id: 'DOC-14', name: 'Dr. Muhammad Javeed Khan', desig: 'Consultant', spec: 'PAEDIATRIC', qual: 'MBBS, FCPS', pmdc: 'N15054', mobile: '', status: 'Active', fee: 1200 },
+    { id: 'DOC-15', name: 'Dr. Zia Ul Haq', desig: 'Consultant', spec: 'PAEDIATRIC', qual: 'MBBS FCPS', pmdc: 'P78896', mobile: '03459210603', status: 'Active', fee: 1200 },
+    { id: 'DOC-16', name: 'Dr. Hanifullah', desig: 'Consultant', spec: 'Nephrology', qual: 'MBBS, MCPS, FCPS', pmdc: 'N25282', mobile: '03018094100', status: 'Active', fee: 1500 },
+    { id: 'DOC-17', name: 'Dr. Islam Hussain', desig: 'Consultant', spec: 'ORTHOPAEDIC', qual: 'MBBS, FCPS 2', pmdc: 'N13534', mobile: '03459072456', status: 'Active', fee: 1500 },
+    { id: 'DOC-18', name: 'Dr. Javed Khan', desig: 'Assistant Professor', spec: 'General Surgery', qual: 'MBBS FCPS', pmdc: '15054', mobile: '03219814966', status: 'Active', fee: 1500 },
+    { id: 'DOC-19', name: 'Dr. Shahab Uddin', desig: 'PG Trainee', spec: 'Medicine Department', qual: 'MBBS, FCPS', pmdc: 'N16550', mobile: '03468000341', status: 'Active', fee: 1200 },
+    { id: 'DOC-20', name: 'Dr. Javaid Khan', desig: 'Consultant', spec: 'General Surgery', qual: 'MBBS, FCPS', pmdc: 'N15506', mobile: '03469386217', status: 'Active', fee: 1500 },
+    { id: 'DOC-21', name: 'Dr. Hanna Qasim Khan', desig: 'Consultant', spec: 'GYNAECOLOGY', qual: 'MBBS, DGO', pmdc: 'N18819', mobile: '03441897355', status: 'Active', fee: 1500 },
+    { id: 'DOC-22', name: 'Dr. Yad Zamin Khan', desig: 'Consultant', spec: 'ORTHOPAEDIC', qual: 'FCPS', pmdc: '17029', mobile: '03018703608', status: 'Active', fee: 1500 },
+    { id: 'DOC-23', name: 'Dr. Rabia Fakhar', desig: 'Consultant', spec: 'GYNAECOLOGY', qual: 'MBBS FCPS', pmdc: 'N21967', mobile: '', status: 'Active', fee: 1500 },
+    { id: 'DOC-24', name: 'Dr. Arshad Iqbal', desig: 'Consultant', spec: 'NEUROSURGERY', qual: 'MBBS, FCPS', pmdc: 'N18515', mobile: '03466888613', status: 'Active', fee: 2000 },
+    { id: 'DOC-25', name: 'Dr. Najeebullah', desig: 'Consultant', spec: 'UROLOGY', qual: 'FCPS', pmdc: 'N23126', mobile: '03459224733', status: 'Active', fee: 1500 },
+    { id: 'DOC-26', name: 'Dr. Waheed Ullah', desig: 'Consultant', spec: 'Gastroenterology', qual: 'MBBS, FCPS2', pmdc: 'N13236', mobile: '', status: 'Active', fee: 1500 },
+    { id: 'DOC-27', name: 'Dr. Aziz Ul Wahab', desig: 'Consultant', spec: 'UROLOGY', qual: 'MBBS, FCPS', pmdc: 'N20939', mobile: '03002959567', status: 'Active', fee: 1500 },
+    { id: 'DOC-28', name: 'Dr. Rahim Shah', desig: 'Consultant', spec: 'ORTHOPAEDIC', qual: 'FCPS', pmdc: '16578', mobile: '03452824441', status: 'Active', fee: 1500 },
+    { id: 'DOC-29', name: 'Dr. Farhan Urhman', desig: 'Consultant', spec: 'General Surgery', qual: 'FCPS PART 2', pmdc: 'N22358', mobile: '03409002004', status: 'Active', fee: 1500 },
+    { id: 'DOC-30', name: 'Dr. Bahar Ali', desig: 'Assistant Professor', spec: 'Pulmonology', qual: 'FCPS', pmdc: 'N21812', mobile: '03129085985', status: 'Active', fee: 1500 },
+    { id: 'DOC-31', name: 'Dr. Abubakar Sadiq', desig: 'Consultant', spec: 'Emergency Dental Services', qual: 'MBBS FCPS', pmdc: 'D23747', mobile: '03469399810', status: 'Active', fee: 1000 },
+    { id: 'DOC-32', name: 'Dr. Muhammad Jamil', desig: 'Consultant', spec: 'ORTHOPAEDIC', qual: 'MBBS, FCPS2', pmdc: 'N18293', mobile: '03434582890', status: 'Active', fee: 1500 },
+    { id: 'DOC-33', name: 'Dr. Masood Shah', desig: 'Consultant', spec: 'PAEDIATRIC', qual: 'MBBS, MS', pmdc: 'N15883', mobile: '', status: 'Active', fee: 1200 }
+  ];
+
+  function getDocs() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (saved && Array.isArray(saved) && saved.length > 0) return saved;
+    } catch(e) {}
+    localStorage.setItem(KEY, JSON.stringify(DEFAULT_33_DOCTORS));
+    return DEFAULT_33_DOCTORS;
+  }
+
+  function saveDocs(list) {
+    localStorage.setItem(KEY, JSON.stringify(list));
+    syncAllDropdowns(list);
+    renderTable();
+  }
+
+  function syncAllDropdowns(list) {
+    const active = list.filter(d => d.status === 'Active');
+    document.querySelectorAll('select').forEach(sel => {
+      const txt = (sel.id + ' ' + sel.name + ' ' + (sel.options[0] ? sel.options[0].text : '')).toLowerCase();
+      if (txt.includes('dr.') || txt.includes('consultant') || txt.includes('surgeon') || txt.includes('doctor')) {
+        if (sel.id === 'p82_desig' || sel.id === 'p82_status' || sel.id === 'p82_spec_filter') return;
+        const prev = sel.value;
+        sel.innerHTML = '<option value="Dr. Raham (Medical Director)">Dr. Raham (Medical Director)</option>' +
+          active.map(d => '<option value="' + d.name + ' (' + d.spec + ')">' + d.name + ' — ' + d.spec + '</option>').join('');
+        if (prev) sel.value = prev;
+      }
+    });
+  }
+
+  window.p82SaveDoctor = function() {
+    const editId = document.getElementById('p82_edit_id').value;
+    const name = document.getElementById('p82_name').value.trim();
+    if (!name) { alert('Doctor ka naam darj karein!'); return; }
+    const docObj = {
+      id: editId || ('DOC-' + Math.floor(100 + Math.random() * 900)),
+      name: name,
+      desig: document.getElementById('p82_desig').value,
+      spec: document.getElementById('p82_spec').value.trim() || 'General Medicine',
+      qual: document.getElementById('p82_qual').value.trim() || 'MBBS, FCPS',
+      pmdc: document.getElementById('p82_pmdc').value.trim() || '-',
+      mobile: document.getElementById('p82_mobile').value.trim() || '',
+      status: document.getElementById('p82_status').value,
+      fee: Number(document.getElementById('p82_fee').value || 1500)
+    };
+    const list = getDocs();
+    if (editId) {
+      const idx = list.findIndex(x => x.id === editId);
+      if (idx > -1) list[idx] = docObj;
+    } else {
+      list.unshift(docObj);
+    }
+    saveDocs(list);
+    window.p82ClearForm();
+  };
+
+  window.p82EditDoctor = function(id) {
+    const d = getDocs().find(x => x.id === id);
+    if (!d) return;
+    document.getElementById('p82_edit_id').value = d.id;
+    document.getElementById('p82_name').value = d.name;
+    document.getElementById('p82_desig').value = d.desig;
+    document.getElementById('p82_spec').value = d.spec;
+    document.getElementById('p82_qual').value = d.qual;
+    document.getElementById('p82_pmdc').value = d.pmdc;
+    document.getElementById('p82_mobile').value = d.mobile;
+    document.getElementById('p82_status').value = d.status;
+    document.getElementById('p82_fee').value = d.fee || 1500;
+    document.getElementById('p82_save_btn').innerText = '💾 Update Doctor Record';
+    document.getElementById('p82_save_btn').style.background = '#d97706';
+    document.getElementById('dht-p82-dir-box').scrollIntoView({ behavior: 'smooth' });
+  };
+
+  window.p82DeleteDoctor = function(id) {
+    const d = getDocs().find(x => x.id === id);
+    if (!d) return;
+    if (!confirm('Kya aap waqai ' + d.name + ' ko list se delete karna chahte hain?')) return;
+    const list = getDocs().filter(x => x.id !== id);
+    saveDocs(list);
+  };
+
+  window.p82ClearForm = function() {
+    document.getElementById('p82_edit_id').value = '';
+    document.getElementById('p82_name').value = '';
+    document.getElementById('p82_spec').value = '';
+    document.getElementById('p82_qual').value = '';
+    document.getElementById('p82_pmdc').value = '';
+    document.getElementById('p82_mobile').value = '';
+    document.getElementById('p82_fee').value = '1500';
+    document.getElementById('p82_save_btn').innerText = '+ Add Doctor to Directory';
+    document.getElementById('p82_save_btn').style.background = '#0f766e';
+  };
+
+  window.p82PrintDirectory = function() {
+    const list = getDocs();
+    const rows = list.map((d, i) => '<tr><td>' + (i+1) + '</td><td><b>' + d.name + '</b></td><td>' + d.desig + '</td><td>' + d.spec + '</td><td>' + d.qual + '</td><td><b>' + d.pmdc + '</b></td><td>' + (d.mobile || '—') + '</td><td>' + d.status + '</td></tr>').join('');
+    const html = '<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:A4;margin:10mm}body{font-family:Arial,sans-serif;color:#000}table{width:100%;border-collapse:collapse;font-size:10px}th{background:#0f172a;color:#fff;padding:6px;text-align:left}td{border:1px solid #334155;padding:5px}</style></head><body><div style="display:flex;justify-content:space-between;border-bottom:3px solid #0f766e;padding-bottom:6px;margin-bottom:8px"><div><h2 style="margin:0">DOCTORS HOSPITAL TIMERGARA</h2><div style="font-size:11px;font-weight:bold;color:#0f766e">OFFICIAL CONSULTANTS & SPECIALISTS DIRECTORY (PMDC & CONTACT LIST)</div></div><div style="background:#0f766e;color:#fff;padding:6px 12px;border-radius:6px;font-weight:900;font-size:18px">DHT</div></div><table><thead><tr><th>#</th><th>Doctor Name</th><th>Designation</th><th>Specialty</th><th>Qualification</th><th>PMDC #</th><th>Mobile Number</th><th>Status</th></tr></thead><tbody>' + rows + '</tbody></table></body></html>';
+    const blob = new Blob([html], { type: 'text/html' });
+    window.open(URL.createObjectURL(blob), '_blank');
+  };
+
+  function renderTable() {
+    const tbody = document.getElementById('p82_tbody');
+    if (!tbody) return;
+    const q = (document.getElementById('p82_search')?.value || '').toLowerCase();
+    const sp = document.getElementById('p82_spec_filter')?.value || '';
+    const list = getDocs();
+    const filtered = list.filter(d => {
+      const mQ = !q || d.name.toLowerCase().includes(q) || d.spec.toLowerCase().includes(q) || d.pmdc.toLowerCase().includes(q) || d.mobile.includes(q);
+      const mS = !sp || d.spec.toLowerCase() === sp.toLowerCase();
+      return mQ && mS;
+    });
+    const cnt = document.getElementById('p82_count');
+    if (cnt) cnt.innerText = filtered.length + ' / ' + list.length + ' Consultants';
+    tbody.innerHTML = filtered.map((d, i) => `
+      <tr>
+        <td style="font-weight:700;color:#64748b">${i + 1}</td>
+        <td><b style="color:#0f172a;font-size:12px">${d.name}</b><div style="font-size:10px;color:#0f766e;font-weight:700">${d.desig}</div></td>
+        <td><span style="background:#f0fdfa;color:#0f766e;border:1px solid #99f6e4;padding:2px 6px;border-radius:5px;font-weight:700;font-size:10.5px">${d.spec}</span></td>
+        <td style="font-weight:600">${d.qual}</td>
+        <td style="font-family:monospace;font-weight:800;color:#1e3a8a">${d.pmdc}</td>
+        <td style="font-weight:700">${d.mobile ? d.mobile : '<span style="color:#dc2626;font-size:10px">Missing (Click Edit)</span>'}</td>
+        <td><span style="background:${d.status==='Active'?'#dcfce7':'#fee2e2'};color:${d.status==='Active'?'#166534':'#991b1b'};padding:2px 7px;border-radius:99px;font-weight:800;font-size:10px">${d.status}</span></td>
+        <td style="white-space:nowrap">
+          <button type="button" onclick="p82EditDoctor('${d.id}')" style="background:#f59e0b;color:#fff;border:none;padding:4px 8px;border-radius:5px;font-weight:800;font-size:10.5px;cursor:pointer;margin-right:4px">✏️ Edit</button>
+          <button type="button" onclick="p82DeleteDoctor('${d.id}')" style="background:#dc2626;color:#fff;border:none;padding:4px 8px;border-radius:5px;font-weight:800;font-size:10.5px;cursor:pointer">🗑️ Delete</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function replaceSpecialistPanel() {
+    // Remove old Part 81 box if duplicate
+    const old81 = document.getElementById('dht-p81-dir-box');
+    if (old81) old81.remove();
+
+    // Find the exact "Specialist Consultants Panel" card shown in user's screenshot
+    let targetCard = null;
+    document.querySelectorAll('h1,h2,h3,h4,div').forEach(el => {
+      if (!targetCard && el.children.length === 0 && el.textContent.trim() === 'Specialist Consultants Panel') {
+        targetCard = el.closest('.card, .panel, [class*="card"], [class*="bg-"]') || el.parentElement;
+      }
+    });
+
+    if (!targetCard || document.getElementById('dht-p82-dir-box')) return;
+
+    const specs = [...new Set(getDocs().map(d => d.spec))];
+    const box = document.createElement('div');
+    box.id = 'dht-p82-dir-box';
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-bottom:2px solid #e2e8f0;padding-bottom:10px;margin-bottom:12px">
+        <div>
+          <div style="font-size:15px;font-weight:900;color:#0f172a">🩺 DOCTORS HOSPITAL TIMERGARA — SPECIALIST CONSULTANTS DIRECTORY</div>
+          <div style="font-size:11px;color:#0f766e;font-weight:700">Add New Doctor • Edit Mobile / PMDC / Specialty • Delete Record • Live OPD/IPD Sync</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span id="p82_count" style="background:#0f766e;color:#fff;padding:4px 10px;border-radius:99px;font-size:11px;font-weight:800">33 Consultants</span>
+          <button type="button" onclick="p82PrintDirectory()" style="background:#0f172a;color:#fff;border:none;padding:6px 12px;border-radius:7px;font-weight:800;font-size:11px;cursor:pointer">🖨️ Print A4 List</button>
+        </div>
+      </div>
+
+      <div style="background:#f0fdfa;border:1.5px solid #5eead4;border-radius:9px;padding:10px;margin-bottom:12px">
+        <input type="hidden" id="p82_edit_id">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px">
+          <div><label class="p82-lbl">Doctor Full Name *</label><input id="p82_name" class="p82-inp" placeholder="e.g. Dr. Kamran Khan"></div>
+          <div><label class="p82-lbl">Designation</label><select id="p82_desig" class="p82-inp"><option>Consultant</option><option>Assistant Professor</option><option>Associate Professor</option><option>PG Trainee</option><option>Medical Officer</option></select></div>
+          <div><label class="p82-lbl">Specialty / Dept</label><input id="p82_spec" class="p82-inp" placeholder="e.g. ORTHOPAEDIC"></div>
+          <div><label class="p82-lbl">Qualification</label><input id="p82_qual" class="p82-inp" placeholder="e.g. MBBS, FCPS"></div>
+          <div><label class="p82-lbl">PMDC Reg #</label><input id="p82_pmdc" class="p82-inp" placeholder="e.g. N14440"></div>
+          <div><label class="p82-lbl">Mobile Number</label><input id="p82_mobile" class="p82-inp" placeholder="03XXXXXXXXX"></div>
+          <div><label class="p82-lbl">OPD Fee (Rs)</label><input id="p82_fee" type="number" class="p82-inp" value="1500"></div>
+          <div><label class="p82-lbl">Duty Status</label><select id="p82_status" class="p82-inp"><option value="Active">Active</option><option value="On Leave">On Leave</option><option value="Inactive">Inactive</option></select></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:9px">
+          <button type="button" id="p82_save_btn" onclick="p82SaveDoctor()" style="background:#0f766e;color:#fff;border:none;padding:7px 14px;border-radius:7px;font-weight:800;font-size:12px;cursor:pointer">+ Add Doctor to Directory</button>
+          <button type="button" onclick="p82ClearForm()" style="background:#64748b;color:#fff;border:none;padding:7px 12px;border-radius:7px;font-weight:700;font-size:11.5px;cursor:pointer">Clear</button>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <input id="p82_search" oninput="renderTable()" class="p82-inp" style="max-width:300px" placeholder="🔍 Search Doctor Name, PMDC, Mobile or Specialty...">
+        <select id="p82_spec_filter" onchange="renderTable()" class="p82-inp" style="max-width:220px">
+          <option value="">All Specialties (33 Doctors)</option>
+          ${specs.map(s => '<option value="' + s + '">' + s + '</option>').join('')}
+        </select>
+      </div>
+
+      <div style="overflow-x:auto;max-height:460px;border:1px solid #cbd5e1;border-radius:8px">
+        <table class="p82-tbl">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Doctor Name & Designation</th>
+              <th>Specialty</th>
+              <th>Qualification</th>
+              <th>PMDC #</th>
+              <th>Mobile Number</th>
+              <th>Status</th>
+              <th>Edit / Delete</th>
+            </tr>
+          </thead>
+          <tbody id="p82_tbody"></tbody>
+        </table>
+      </div>
+    `;
+
+    targetCard.parentNode.replaceChild(box, targetCard);
+    window.renderTable = renderTable;
+    renderTable();
+    syncAllDropdowns(getDocs());
+  }
+
+  setInterval(replaceSpecialistPanel, 900);
+})();
+</script>
 </body>
 </html>
+
 
 
 
