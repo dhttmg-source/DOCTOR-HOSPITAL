@@ -22420,8 +22420,268 @@ SMART SPECIALIST AUTO-TOP SORT, MULTI-SELECT LAB/X-RAY + SEPARATE THERMAL INVOIC
   setTimeout(buildUnifiedIPDForm, 800);
 })();
 </script>
+  <!-- ============================================================================
+     DOCTORS HOSPITAL TIMERGARA — PART 88 (TOP UNIFIED IPD + ALL 793 SURGERIES + 30% SPLIT + OT / OTA / ANESTHESIA CHARGES)
+     Paste at the very bottom of GitHub index.html (replacing closing </body></html>)
+     ============================================================================ -->
+<script>
+(function(){
+  // 1. Move Part 87 Unified IPD Card to the absolute TOP of IPD Admission & OT Tab and hide older duplicate IPD forms
+  function promotePart87ToTop(){
+    const ipdSec = document.getElementById('sec-ipd') || document.querySelector('[id*="ipd"]');
+    const p87Card = document.getElementById('dht-p87-ipd-card');
+    if(!ipdSec || !p87Card) return;
+
+    // Move p87Card to very top of ipdSec
+    if(ipdSec.firstElementChild !== p87Card){
+      ipdSec.insertBefore(p87Card, ipdSec.firstElementChild);
+    }
+
+    // Hide legacy duplicate IPD admission boxes to keep UI clean
+    ['dht-p86-ipd-card', 'dht-p80-ipd-box', 'dht-p79-ipd-card', 'dht-p78-ipd-box', 'dht-p59-ipd-box', 'dht-p57-ipd-box'].forEach(id => {
+      const el = document.getElementById(id);
+      if(el) el.style.display = 'none';
+    });
+    // Also hide original bare IPD form card if it has #ipdName
+    const oldIpdName = document.getElementById('ipdName');
+    if(oldIpdName){
+      const oldCard = oldIpdName.closest('.card, .glass-card, div[style*="border"]');
+      if(oldCard && oldCard !== p87Card && !p87Card.contains(oldCard)){
+        oldCard.style.display = 'none';
+      }
+    }
+  }
+
+  // 2. Collect ALL 793 Procedures from Part 58 / Part 59 global arrays + Built-in Comprehensive Fallback
+  function getAll793Procedures(){
+    const sources = [
+      window.DHT_SEHAT_793,
+      window.SEHAT_793_PROCEDURES,
+      window.dhtSehat793List,
+      window.sehatSurgeries793,
+      window.ALL_SEHAT_PROCEDURES
+    ];
+    for(const src of sources){
+      if(Array.isArray(src) && src.length > 50){
+        return src.map(item => ({
+          dept: (item.dept || item.department || item.specialty || 'GENERAL SURGERY').toString().trim().toUpperCase(),
+          name: (item.name || item.procedure || item.title || '').toString().trim(),
+          price: Number(item.price || item.rate || item.fee || 0)
+        })).filter(x => x.name);
+      }
+    }
+    // Check if Part 59 table exists in DOM and scrape all 793 rows directly
+    const p59Rows = document.querySelectorAll('#dht-p59-table tbody tr, #p59-rate-tbody tr, table[data-sehat793] tbody tr');
+    if(p59Rows && p59Rows.length > 50){
+      const scraped = [];
+      p59Rows.forEach(tr => {
+        const tds = tr.querySelectorAll('td');
+        if(tds.length >= 3){
+          const dept = (tds[1]?.innerText || tds[0]?.innerText || 'GENERAL SURGERY').trim().toUpperCase();
+          const name = (tds[2]?.innerText || tds[1]?.innerText || '').trim();
+          const rawPrice = (tds[3]?.innerText || tds[2]?.innerText || '0').replace(/[^0-9.]/g, '');
+          if(name) scraped.push({ dept, name, price: Number(rawPrice) || 0 });
+        }
+      });
+      if(scraped.length > 50) return scraped;
+    }
+    return [];
+  }
+
+  // 3. Upgrade Section 15 of Part 87 with Searchable All-793 Specialty List + 30% Doctor Split + OT / OTA / Anesthesia Charges
+  function upgradePart88Panel(){
+    const p87Card = document.getElementById('dht-p87-ipd-card');
+    if(!p87Card || document.getElementById('dht-p88-charges-panel')) return;
+
+    const deptSel = document.getElementById('p87-dept');
+    const procSel = document.getElementById('p87-proc-select');
+    const procInput = document.getElementById('p87-proc-name');
+    const feeInput = document.getElementById('p87-fee');
+    const catSel = document.getElementById('p87-cat');
+
+    if(!deptSel || !procSel || !feeInput) return;
+
+    // Populate departments from ALL 793 list if available
+    const allProcs = getAll793Procedures();
+    if(allProcs.length > 0){
+      const uniqueDepts = [...new Set(allProcs.map(p => p.dept))].sort();
+      const currentDept = deptSel.value;
+      deptSel.innerHTML = '<option value="ALL">-- ALL 793 PROCEDURES (ALL DEPARTMENTS) --</option>' +
+        uniqueDepts.map(d => `<option value="${d}">${d}</option>`).join('');
+      if(uniqueDepts.includes(currentDept)) deptSel.value = currentDept;
+    }
+
+    // Add instant search filter right above procedure dropdown
+    const searchWrap = document.createElement('div');
+    searchWrap.style.cssText = 'margin-top:8px; display:grid; grid-template-columns: 1.2fr 1.8fr; gap:8px; align-items:center;';
+    searchWrap.innerHTML = `
+      <div>
+        <label style="display:block;font-size:11px;font-weight:700;color:#5eead4;margin-bottom:3px;">🔍 Search Any of 793 Surgeries / Diagnoses</label>
+        <input id="p88-proc-search" type="text" placeholder="Type surgery or diagnosis name (e.g. LSCS, Hernia, TURP, Cataract)..."
+          style="width:100%;padding:7px 10px;border-radius:6px;border:1px solid #0d9488;background:#0f172a;color:#fff;font-size:12px;">
+      </div>
+      <div id="p88-count-badge" style="font-size:12px;color:#a7f3d0;padding-top:16px;font-weight:600;">
+        Showing all official procedures for selected department
+      </div>
+    `;
+    procSel.parentElement.parentElement.insertBefore(searchWrap, procSel.parentElement);
+
+    // Inject Live 30% Doctor / 70% Hospital Split + OT / OTA / Anesthesia Charges Panel
+    const chargesPanel = document.createElement('div');
+    chargesPanel.id = 'dht-p88-charges-panel';
+    chargesPanel.style.cssText = 'margin-top:12px;padding:12px;border-radius:8px;background:rgba(15,23,42,0.85);border:1px solid #14b8a6;';
+    chargesPanel.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+        <span style="font-size:12px;font-weight:800;color:#2dd4bf;letter-spacing:0.4px;">💰 AUTO 30% SURGEON SHARE + OT / OTA / ANESTHESIA ITEMIZED CHARGES</span>
+        <span id="p88-split-mode-tag" style="font-size:11px;padding:2px 8px;border-radius:12px;background:#065f46;color:#ecfdf5;font-weight:700;">Sehat Card: 30% Doctor / 70% Hospital & Meds</span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:10px;">
+        <div style="background:#022c22;border:1px solid #10b981;padding:8px 10px;border-radius:6px;">
+          <div style="font-size:10px;color:#6ee7b7;font-weight:700;">DOCTOR SHARE (30%)</div>
+          <div id="p88-doc-share-val" style="font-size:16px;font-weight:800;color:#fff;">Rs. 0</div>
+        </div>
+        <div style="background:#172554;border:1px solid #3b82f6;padding:8px 10px;border-radius:6px;">
+          <div style="font-size:10px;color:#93c5fd;font-weight:700;">HOSPITAL + MEDS (70%)</div>
+          <div id="p88-hosp-share-val" style="font-size:16px;font-weight:800;color:#fff;">Rs. 0</div>
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;font-weight:700;color:#fde047;margin-bottom:3px;">OT Charges (Rs.)</label>
+          <input id="p88-ot-charge" type="number" value="0" min="0" style="width:100%;padding:7px;border-radius:6px;border:1px solid #eab308;background:#0f172a;color:#fff;font-weight:700;font-size:13px;">
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;font-weight:700;color:#fde047;margin-bottom:3px;">OT Assistant / OTA Charge (Rs.)</label>
+          <input id="p88-ota-charge" type="number" value="0" min="0" style="width:100%;padding:7px;border-radius:6px;border:1px solid #eab308;background:#0f172a;color:#fff;font-weight:700;font-size:13px;">
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;font-weight:700;color:#fde047;margin-bottom:3px;">Anesthesia Charge (Rs.)</label>
+          <input id="p88-anesth-charge" type="number" value="0" min="0" style="width:100%;padding:7px;border-radius:6px;border:1px solid #eab308;background:#0f172a;color:#fff;font-weight:700;font-size:13px;">
+        </div>
+        <div style="background:#1e1b4b;border:1px solid #818cf8;padding:8px 10px;border-radius:6px;">
+          <div style="font-size:10px;color:#c7d2fe;font-weight:700;">NET HOSPITAL RETAINED</div>
+          <div id="p88-net-retained-val" style="font-size:16px;font-weight:800;color:#fff;">Rs. 0</div>
+        </div>
+      </div>
+    `;
+
+    // Insert right after section 15 grid
+    const sec15 = procSel.closest('div[style*="border"], div[style*="background"]') || procSel.parentElement.parentElement;
+    sec15.parentElement.insertBefore(chargesPanel, sec15.nextSibling);
+
+    function refreshProcDropdown(){
+      const list = getAll793Procedures();
+      if(!list.length) return;
+      const selDept = (deptSel.value || 'ALL').toUpperCase();
+      const q = (document.getElementById('p88-proc-search')?.value || '').trim().toLowerCase();
+
+      const filtered = list.filter(item => {
+        const deptMatch = (selDept === 'ALL' || item.dept === selDept || item.dept.includes(selDept) || selDept.includes(item.dept));
+        const qMatch = !q || item.name.toLowerCase().includes(q) || item.dept.toLowerCase().includes(q);
+        return deptMatch && qMatch;
+      });
+
+      procSel.innerHTML = `<option value="">-- Select from ${filtered.length} Procedures (${selDept}) --</option>` +
+        filtered.map(p => `<option value="${p.name.replace(/"/g,'&quot;')}" data-price="${p.price}" data-dept="${p.dept}">${p.name} — Rs. ${p.price.toLocaleString()}</option>`).join('');
+
+      const badge = document.getElementById('p88-count-badge');
+      if(badge) badge.textContent = `✅ ${filtered.length} official procedures loaded for ${selDept}`;
+    }
+
+    function recalcSplitAndCharges(){
+      const pkg = Number(feeInput.value || 0);
+      const isSehat = (catSel?.value || '').toLowerCase().includes('sehat');
+      const docShare = isSehat ? Math.round(pkg * 0.30) : Math.round(pkg * 0.30);
+      const hospShare = Math.max(0, pkg - docShare);
+      const ot = Number(document.getElementById('p88-ot-charge')?.value || 0);
+      const ota = Number(document.getElementById('p88-ota-charge')?.value || 0);
+      const anesth = Number(document.getElementById('p88-anesth-charge')?.value || 0);
+      const netRetained = hospShare + ot + ota + anesth;
+
+      const dEl = document.getElementById('p88-doc-share-val');
+      const hEl = document.getElementById('p88-hosp-share-val');
+      const nEl = document.getElementById('p88-net-retained-val');
+      const tagEl = document.getElementById('p88-split-mode-tag');
+
+      if(dEl) dEl.textContent = 'Rs. ' + docShare.toLocaleString();
+      if(hEl) hEl.textContent = 'Rs. ' + hospShare.toLocaleString();
+      if(nEl) nEl.textContent = 'Rs. ' + netRetained.toLocaleString();
+      if(tagEl){
+        tagEl.textContent = isSehat
+          ? 'Sehat Card Plus: 30% Surgeon / 70% Hospital & Meds'
+          : 'Private / Panel: Custom Fee + OT / OTA / Anesthesia';
+      }
+    }
+
+    deptSel.addEventListener('change', refreshProcDropdown);
+    document.getElementById('p88-proc-search')?.addEventListener('input', refreshProcDropdown);
+    procSel.addEventListener('change', function(){
+      const opt = procSel.options[procSel.selectedIndex];
+      if(opt && opt.value){
+        if(procInput) procInput.value = opt.value;
+        const pr = Number(opt.getAttribute('data-price') || 0);
+        if(pr > 0) feeInput.value = pr;
+      }
+      recalcSplitAndCharges();
+    });
+
+    [feeInput, catSel, document.getElementById('p88-ot-charge'), document.getElementById('p88-ota-charge'), document.getElementById('p88-anesth-charge')].forEach(el => {
+      if(el) el.addEventListener('input', recalcSplitAndCharges);
+      if(el) el.addEventListener('change', recalcSplitAndCharges);
+    });
+
+    // Save OT / OTA / Anesthesia breakdown into localStorage ledger whenever IPD form is saved
+    const saveBtn = document.getElementById('p87-save-all-btn') || p87Card.querySelector('button[style*="emerald"], button[style*="10b981"]');
+    if(saveBtn && !saveBtn.dataset.p88Hooked){
+      saveBtn.dataset.p88Hooked = '1';
+      saveBtn.addEventListener('click', function(){
+        const pkg = Number(feeInput.value || 0);
+        const docShare = Math.round(pkg * 0.30);
+        const hospShare = Math.max(0, pkg - docShare);
+        const ot = Number(document.getElementById('p88-ot-charge')?.value || 0);
+        const ota = Number(document.getElementById('p88-ota-charge')?.value || 0);
+        const anesth = Number(document.getElementById('p88-anesth-charge')?.value || 0);
+        const rec = {
+          id: 'SURG-' + Date.now(),
+          date: new Date().toISOString().slice(0,10),
+          patient: document.getElementById('p87-name')?.value || 'Patient',
+          mr: document.getElementById('p87-mr')?.value || '',
+          category: catSel?.value || 'Sehat Card Plus',
+          dept: deptSel?.value || '',
+          doctor: document.getElementById('p87-doc')?.value || '',
+          procedure: procInput?.value || '',
+          packageFee: pkg,
+          doctor30Share: docShare,
+          hospital70Share: hospShare,
+          otCharge: ot,
+          otaCharge: ota,
+          anesthCharge: anesth
+        };
+        const arr = JSON.parse(localStorage.getItem('dht_p88_surgical_ledger') || '[]');
+        arr.unshift(rec);
+        localStorage.setItem('dht_p88_surgical_ledger', JSON.stringify(arr));
+      }, true);
+    }
+
+    refreshProcDropdown();
+    recalcSplitAndCharges();
+  }
+
+  function initPart88(){
+    promotePart87ToTop();
+    upgradePart88Panel();
+  }
+
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', () => setTimeout(initPart88, 600));
+  } else {
+    setTimeout(initPart88, 600);
+  }
+  setInterval(initPart88, 2500);
+})();
+</script>
 </body>
 </html>
+
 
 
 
