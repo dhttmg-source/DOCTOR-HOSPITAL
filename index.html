@@ -19270,8 +19270,765 @@ window.addEventListener("DOMContentLoaded", () => {
   document.addEventListener('click', () => setTimeout(smartAttachToTabs, 150));
 })();
 </script>
+  <!-- =====================================================================
+     DOCTORS HOSPITAL TIMERGARA — PART 84: LAB, RADIOLOGY & PHARMACY UNIFIED ENTERPRISE UPGRADE
+     Clean Shifa-Standard UI + Search/Filter + Add / Edit / Delete + DHT A4 Print
+     ===================================================================== -->
+<style>
+  .dht-ent-card {
+    background: linear-gradient(145deg, #0f172a, #1e293b);
+    border: 1px solid #334155;
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.35);
+    color: #f8fafc;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+  .dht-ent-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    border-bottom: 1px solid #334155;
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+  }
+  .dht-ent-title {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dht-ent-sub {
+    font-size: 12px;
+    color: #94a3b8;
+    margin-top: 2px;
+  }
+  .dht-ent-badge {
+    background: #0d9488;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 999px;
+  }
+  .dht-ent-btn-print {
+    background: #1e293b;
+    color: #e2e8f0;
+    border: 1px solid #475569;
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .dht-ent-btn-print:hover { background: #334155; color: #fff; }
+  .dht-ent-form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+    background: rgba(15, 23, 42, 0.65);
+    padding: 14px;
+    border-radius: 10px;
+    border: 1px solid #1e293b;
+    margin-bottom: 14px;
+  }
+  .dht-ent-field label {
+    display: block;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #94a3b8;
+    margin-bottom: 4px;
+    letter-spacing: 0.5px;
+  }
+  .dht-ent-field input, .dht-ent-field select {
+    width: 100%;
+    background: #1e293b;
+    border: 1px solid #334155;
+    color: #f8fafc;
+    padding: 8px 10px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    outline: none;
+    box-sizing: border-box;
+  }
+  .dht-ent-field input:focus, .dht-ent-field select:focus { border-color: #14b8a6; }
+  .dht-ent-actions {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .dht-btn-save {
+    background: #0d9488;
+    color: #fff;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .dht-btn-save:hover { background: #0f766e; }
+  .dht-btn-clear {
+    background: #334155;
+    color: #e2e8f0;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .dht-ent-filter-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .dht-ent-filter-bar input {
+    flex: 2;
+    min-width: 200px;
+    background: #0f172a;
+    border: 1px solid #334155;
+    color: #fff;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 12.5px;
+  }
+  .dht-ent-filter-bar select {
+    flex: 1;
+    min-width: 160px;
+    background: #0f172a;
+    border: 1px solid #334155;
+    color: #fff;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 12.5px;
+  }
+  .dht-ent-table-wrap {
+    overflow-x: auto;
+    border-radius: 10px;
+    border: 1px solid #334155;
+    max-height: 430px;
+  }
+  .dht-ent-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    text-align: left;
+  }
+  .dht-ent-table thead th {
+    background: #0b1120;
+    color: #94a3b8;
+    font-weight: 700;
+    font-size: 11px;
+    text-transform: uppercase;
+    padding: 10px 12px;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    border-bottom: 1px solid #334155;
+  }
+  .dht-ent-table tbody tr {
+    border-bottom: 1px solid #1e293b;
+    background: #0f172a;
+    transition: 0.15s;
+  }
+  .dht-ent-table tbody tr:hover { background: #1e293b; }
+  .dht-ent-table td {
+    padding: 9px 12px;
+    color: #e2e8f0;
+    vertical-align: middle;
+  }
+  .dht-pill {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .dht-pill-green { background: rgba(16,185,129,0.18); color: #34d399; border: 1px solid rgba(16,185,129,0.4); }
+  .dht-pill-amber { background: rgba(245,158,11,0.18); color: #fbbf24; border: 1px solid rgba(245,158,11,0.4); }
+  .dht-pill-red   { background: rgba(239,68,68,0.18); color: #f87171; border: 1px solid rgba(239,68,68,0.4); }
+  .dht-pill-blue  { background: rgba(59,130,246,0.18); color: #60a5fa; border: 1px solid rgba(59,130,246,0.4); }
+  .dht-act-btn {
+    border: none;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-right: 4px;
+  }
+  .dht-act-edit { background: #d97706; color: #fff; }
+  .dht-act-edit:hover { background: #b45309; }
+  .dht-act-del { background: #dc2626; color: #fff; }
+  .dht-act-del:hover { background: #b91c1c; }
+  .dht-act-prt { background: #0284c7; color: #fff; }
+  .dht-act-prt:hover { background: #0369a1; }
+</style>
+
+<script>
+(function() {
+  const LAB_KEY = 'dht_p84_lab_tests_v1';
+  const RAD_KEY = 'dht_p84_rad_orders_v1';
+  const PHM_KEY = 'dht_p84_phm_stock_v1';
+
+  const defaultLab = [
+    { id: 'LAB-901', mr: 'DHT-1042', patient: 'Muhammad Tariq', test: 'CBC + ESR + Blood Group', dept: 'Hematology', fee: 1200, payer: 'Private Cash', status: 'Verified Ready', result: 'Hb 13.8 g/dL, WBC 7,400/uL, Plt 245,000/uL — Normal' },
+    { id: 'LAB-902', mr: 'DHT-1045', patient: 'Amina Bibi', test: 'LFTs + RFTs + Serum Electrolytes', dept: 'Biochemistry', fee: 2400, payer: 'Sehat Card Plus', status: 'Verified Ready', result: 'Bilirubin 0.8 mg/dL, ALT 32 U/L, Creatinine 0.9 mg/dL' },
+    { id: 'LAB-903', mr: 'DHT-1049', patient: 'Adnan Khan', test: 'HBsAg, Anti-HCV, HIV (Screening)', dept: 'Serology / ELISA', fee: 1500, payer: 'Sehat Card Plus', status: 'Sample Collected', result: 'Non-Reactive / Negative on Rapid & ELISA' },
+    { id: 'LAB-904', mr: 'DHT-1051', patient: 'Saima Gul', test: 'PT / INR + APTT + Bleeding Time', dept: 'Coagulation', fee: 1400, payer: 'Private Cash', status: 'Verified Ready', result: 'PT 12.5 sec, INR 1.04 — Fit for Surgery' }
+  ];
+
+  const defaultRad = [
+    { id: 'RAD-501', mr: 'DHT-1042', patient: 'Muhammad Tariq', exam: 'Chest X-Ray PA View (Digital)', modality: 'Digital X-Ray', fee: 1000, payer: 'Sehat Card Plus', status: 'Reported', findings: 'Clear lung fields, normal cardiothoracic ratio, no active lesion.' },
+    { id: 'RAD-502', mr: 'DHT-1045', patient: 'Amina Bibi', exam: 'Ultrasound Abdomen & Pelvis', modality: 'Ultrasound (USG)', fee: 1800, payer: 'Private Cash', status: 'Reported', findings: 'Cholelithiasis with single 12mm calculus; CBD normal caliber.' },
+    { id: 'RAD-503', mr: 'DHT-1049', patient: 'Adnan Khan', exam: 'X-Ray Right Tibia & Fibula AP/Lat', modality: 'Digital X-Ray', fee: 1200, payer: 'Sehat Card Plus', status: 'Pending Scan', findings: 'Mid-shaft transverse fracture noted; ortho review advised.' }
+  ];
+
+  const defaultPhm = [
+    { id: 'MED-01', name: 'Inj. Ceftriaxone 1g IV (Rocephin)', cat: 'IV Antibiotic', batch: 'B-8841', expiry: '2028-06', qty: 240, price: 380 },
+    { id: 'MED-02', name: 'Inj. Meropenem 1g IV', cat: 'IV Antibiotic', batch: 'M-4410', expiry: '2028-03', qty: 65, price: 1850 },
+    { id: 'MED-03', name: 'Inj. Paracetamol 1g/100mL (Provas)', cat: 'Analgesic / Antipyretic', batch: 'P-2091', expiry: '2028-09', qty: 310, price: 290 },
+    { id: 'MED-04', name: 'Inj. Omeprazole 40mg IV (Risek)', cat: 'Gastro / PPI', batch: 'R-7732', expiry: '2028-05', qty: 195, price: 340 },
+    { id: 'MED-05', name: 'Inj. Ketorolac 30mg (Toradol)', cat: 'NSAID Analgesic', batch: 'T-5102', expiry: '2027-12', qty: 18, price: 145 },
+    { id: 'MED-06', name: 'Inf. Ringer Lactate 1000mL + Drip Set', cat: 'IV Fluids', batch: 'RL-990', expiry: '2028-11', qty: 420, price: 220 }
+  ];
+
+  function loadList(k, def) {
+    try {
+      const raw = localStorage.getItem(k);
+      if (raw) { const p = JSON.parse(raw); if (Array.isArray(p) && p.length) return p; }
+    } catch(e) {}
+    localStorage.setItem(k, JSON.stringify(def));
+    return def;
+  }
+  function saveList(k, arr) {
+    localStorage.setItem(k, JSON.stringify(arr));
+  }
+
+  function printCleanDHT(title, subtitle, bodyHtml) {
+    const win = window.open('', '_blank', 'width=900,height=750');
+    if (!win) { alert('Please allow pop-ups in your browser to print A4 report.'); return; }
+    win.document.write(`<!DOCTYPE html><html><head><title>${title}</title>
+    <style>
+      @page { size: A4 portrait; margin: 12mm; }
+      body { font-family: Arial, sans-serif; color: #0f172a; margin: 0; padding: 0; }
+      .hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #0d9488; padding-bottom: 10px; margin-bottom: 14px; }
+      .logo { background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 8px; font-weight: 900; font-size: 20px; letter-spacing: 1px; border: 2px solid #0d9488; }
+      .logo span { color: #2dd4bf; }
+      table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+      th, td { border: 1px solid #cbd5e1; padding: 7px 9px; text-align: left; }
+      th { background: #0f172a; color: #fff; }
+      .ftr { margin-top: 24px; border-top: 1px solid #94a3b8; padding-top: 8px; font-size: 11px; display: flex; justify-content: space-between; color: #475569; }
+      @media print { .no-print { display: none; } }
+    </style></head><body>
+      <div class="no-print" style="background:#0f172a;color:#fff;padding:10px;text-align:center;">
+        <button onclick="window.print()" style="background:#0d9488;color:#fff;border:none;padding:8px 20px;border-radius:6px;font-weight:bold;cursor:pointer;">🖨️ PRINT A4 REPORT NOW</button>
+      </div>
+      <div class="hdr">
+        <div>
+          <div style="font-size:20px;font-weight:900;color:#0f172a;">DOCTORS HOSPITAL TIMERGARA</div>
+          <div style="font-size:12px;font-weight:700;color:#0d9488;">${title} — ${subtitle}</div>
+          <div style="font-size:11px;color:#475569;">Opp. DHQ Hospital Timergara, Dir Lower • Ph: 0945-821666</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="logo">D<span>H</span>T</div>
+          <div style="font-size:12px;font-weight:bold;margin-top:3px;">وَإِذَا مَرِضْتُ فَهُوَ يَشْفِينِ</div>
+        </div>
+      </div>
+      ${bodyHtml}
+      <div class="ftr">
+        <span>Printed: ${new Date().toLocaleString()}</span>
+        <span>Verified Electronic Record — Doctors Hospital Timergara</span>
+      </div>
+    </body></html>`);
+    win.document.close();
+  }
+
+  let editLabIdx = -1, editRadIdx = -1, editPhmIdx = -1;
+
+  function renderLabSection() {
+    const items = loadList(LAB_KEY, defaultLab);
+    const q = (document.getElementById('p84-lab-q')?.value || '').toLowerCase();
+    const deptF = document.getElementById('p84-lab-f')?.value || 'ALL';
+    const tbody = document.getElementById('p84-lab-tbody');
+    const badge = document.getElementById('p84-lab-count');
+    if (!tbody) return;
+    const filtered = items.map((x, idx) => ({...x, idx})).filter(x => {
+      const mQ = !q || x.patient.toLowerCase().includes(q) || x.mr.toLowerCase().includes(q) || x.test.toLowerCase().includes(q) || x.id.toLowerCase().includes(q);
+      const mD = deptF === 'ALL' || x.dept === deptF;
+      return mQ && mD;
+    });
+    if (badge) badge.textContent = `${items.length} Lab Orders`;
+    tbody.innerHTML = filtered.map(x => `
+      <tr>
+        <td><b>${x.id}</b><br><span style="font-size:11px;color:#94a3b8;">${x.mr}</span></td>
+        <td><b>${x.patient}</b><br><span style="font-size:11px;color:#2dd4bf;">${x.payer}</span></td>
+        <td><b>${x.test}</b><br><span style="font-size:11px;color:#94a3b8;">${x.result || 'Pending entry'}</span></td>
+        <td>${x.dept}</td>
+        <td><b>Rs. ${Number(x.fee).toLocaleString()}</b></td>
+        <td><span class="dht-pill ${x.status === 'Verified Ready' ? 'dht-pill-green' : 'dht-pill-amber'}">${x.status}</span></td>
+        <td>
+          <button class="dht-act-btn dht-act-prt" onclick="window.p84PrintLab(${x.idx})">A4 Report</button>
+          <button class="dht-act-btn dht-act-edit" onclick="window.p84EditLab(${x.idx})">Edit</button>
+          <button class="dht-act-btn dht-act-del" onclick="window.p84DelLab(${x.idx})">Delete</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  window.p84SaveLab = function() {
+    const items = loadList(LAB_KEY, defaultLab);
+    const obj = {
+      id: document.getElementById('p84-lab-id').value.trim() || ('LAB-' + Math.floor(100 + Math.random()*899)),
+      mr: document.getElementById('p84-lab-mr').value.trim() || 'DHT-1060',
+      patient: document.getElementById('p84-lab-pt').value.trim(),
+      test: document.getElementById('p84-lab-test').value.trim(),
+      dept: document.getElementById('p84-lab-dept').value,
+      fee: Number(document.getElementById('p84-lab-fee').value || 0),
+      payer: document.getElementById('p84-lab-payer').value,
+      status: document.getElementById('p84-lab-status').value,
+      result: document.getElementById('p84-lab-res').value.trim()
+    };
+    if (!obj.patient || !obj.test) { alert('Please enter Patient Name and Test Name.'); return; }
+    if (editLabIdx >= 0) { items[editLabIdx] = obj; editLabIdx = -1; }
+    else { items.unshift(obj); }
+    saveList(LAB_KEY, items);
+    window.p84ClearLab();
+    renderLabSection();
+  };
+
+  window.p84EditLab = function(idx) {
+    const x = loadList(LAB_KEY, defaultLab)[idx];
+    if (!x) return;
+    editLabIdx = idx;
+    document.getElementById('p84-lab-id').value = x.id;
+    document.getElementById('p84-lab-mr').value = x.mr;
+    document.getElementById('p84-lab-pt').value = x.patient;
+    document.getElementById('p84-lab-test').value = x.test;
+    document.getElementById('p84-lab-dept').value = x.dept;
+    document.getElementById('p84-lab-fee').value = x.fee;
+    document.getElementById('p84-lab-payer').value = x.payer;
+    document.getElementById('p84-lab-status').value = x.status;
+    document.getElementById('p84-lab-res').value = x.result || '';
+    document.getElementById('p84-lab-save-btn').textContent = '✓ Update Lab Report';
+  };
+
+  window.p84DelLab = function(idx) {
+    if (!confirm('Delete this Lab Record?')) return;
+    const items = loadList(LAB_KEY, defaultLab);
+    items.splice(idx, 1);
+    saveList(LAB_KEY, items);
+    renderLabSection();
+  };
+
+  window.p84ClearLab = function() {
+    editLabIdx = -1;
+    ['p84-lab-id','p84-lab-mr','p84-lab-pt','p84-lab-test','p84-lab-fee','p84-lab-res'].forEach(id => {
+      const el = document.getElementById(id); if (el) el.value = '';
+    });
+    const btn = document.getElementById('p84-lab-save-btn');
+    if (btn) btn.textContent = '+ Save Lab Order / Result';
+  };
+
+  window.p84PrintLab = function(idx) {
+    const x = loadList(LAB_KEY, defaultLab)[idx];
+    if (!x) return;
+    printCleanDHT('PATHOLOGY LABORATORY REPORT', x.dept, `
+      <table>
+        <tr><th>Lab Barcode ID</th><td><b>${x.id}</b></td><th>MR Number</th><td><b>${x.mr}</b></td></tr>
+        <tr><th>Patient Name</th><td><b>${x.patient}</b></td><th>Billing Category</th><td>${x.payer} (Rs. ${Number(x.fee).toLocaleString()})</td></tr>
+        <tr><th>Investigation</th><td colspan="3"><b>${x.test}</b></td></tr>
+        <tr><th>Verified Result / Findings</th><td colspan="3" style="font-size:14px;padding:14px;"><b>${x.result || 'Within Normal Reference Limits'}</b></td></tr>
+      </table>
+      <div style="margin-top:45px;display:flex;justify-content:space-between;font-size:12px;font-weight:bold;">
+        <span>Lab Technologist Sign</span><span>Consultant Pathologist Sign & Stamp</span>
+      </div>
+    `);
+  };
+
+  window.p84PrintAllLab = function() {
+    const items = loadList(LAB_KEY, defaultLab);
+    const rows = items.map(x => `<tr><td>${x.id}</td><td>${x.mr}</td><td>${x.patient}</td><td>${x.test}</td><td>${x.dept}</td><td>${x.payer}</td><td>Rs. ${x.fee}</td><td>${x.status}</td></tr>`).join('');
+    printCleanDHT('PATHOLOGY LABORATORY MASTER REGISTER', `Total Tests: ${items.length}`, `
+      <table><thead><tr><th>Lab ID</th><th>MR#</th><th>Patient</th><th>Test</th><th>Dept</th><th>Payer</th><th>Fee</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>
+    `);
+  };
+
+  function renderRadSection() {
+    const items = loadList(RAD_KEY, defaultRad);
+    const q = (document.getElementById('p84-rad-q')?.value || '').toLowerCase();
+    const modF = document.getElementById('p84-rad-f')?.value || 'ALL';
+    const tbody = document.getElementById('p84-rad-tbody');
+    const badge = document.getElementById('p84-rad-count');
+    if (!tbody) return;
+    const filtered = items.map((x, idx) => ({...x, idx})).filter(x => {
+      const mQ = !q || x.patient.toLowerCase().includes(q) || x.mr.toLowerCase().includes(q) || x.exam.toLowerCase().includes(q) || x.id.toLowerCase().includes(q);
+      const mM = modF === 'ALL' || x.modality === modF;
+      return mQ && mM;
+    });
+    if (badge) badge.textContent = `${items.length} Imaging Studies`;
+    tbody.innerHTML = filtered.map(x => `
+      <tr>
+        <td><b>${x.id}</b><br><span style="font-size:11px;color:#94a3b8;">${x.mr}</span></td>
+        <td><b>${x.patient}</b><br><span style="font-size:11px;color:#60a5fa;">${x.payer}</span></td>
+        <td><b>${x.exam}</b><br><span style="font-size:11px;color:#94a3b8;">${x.findings || 'Awaiting radiologist note'}</span></td>
+        <td>${x.modality}</td>
+        <td><b>Rs. ${Number(x.fee).toLocaleString()}</b></td>
+        <td><span class="dht-pill ${x.status === 'Reported' ? 'dht-pill-green' : 'dht-pill-amber'}">${x.status}</span></td>
+        <td>
+          <button class="dht-act-btn dht-act-prt" onclick="window.p84PrintRad(${x.idx})">A4 Report</button>
+          <button class="dht-act-btn dht-act-edit" onclick="window.p84EditRad(${x.idx})">Edit</button>
+          <button class="dht-act-btn dht-act-del" onclick="window.p84DelRad(${x.idx})">Delete</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  window.p84SaveRad = function() {
+    const items = loadList(RAD_KEY, defaultRad);
+    const obj = {
+      id: document.getElementById('p84-rad-id').value.trim() || ('RAD-' + Math.floor(100 + Math.random()*899)),
+      mr: document.getElementById('p84-rad-mr').value.trim() || 'DHT-1060',
+      patient: document.getElementById('p84-rad-pt').value.trim(),
+      exam: document.getElementById('p84-rad-exam').value.trim(),
+      modality: document.getElementById('p84-rad-mod').value,
+      fee: Number(document.getElementById('p84-rad-fee').value || 0),
+      payer: document.getElementById('p84-rad-payer').value,
+      status: document.getElementById('p84-rad-status').value,
+      findings: document.getElementById('p84-rad-find').value.trim()
+    };
+    if (!obj.patient || !obj.exam) { alert('Please enter Patient Name and X-Ray/USG Exam.'); return; }
+    if (editRadIdx >= 0) { items[editRadIdx] = obj; editRadIdx = -1; }
+    else { items.unshift(obj); }
+    saveList(RAD_KEY, items);
+    window.p84ClearRad();
+    renderRadSection();
+  };
+
+  window.p84EditRad = function(idx) {
+    const x = loadList(RAD_KEY, defaultRad)[idx];
+    if (!x) return;
+    editRadIdx = idx;
+    document.getElementById('p84-rad-id').value = x.id;
+    document.getElementById('p84-rad-mr').value = x.mr;
+    document.getElementById('p84-rad-pt').value = x.patient;
+    document.getElementById('p84-rad-exam').value = x.exam;
+    document.getElementById('p84-rad-mod').value = x.modality;
+    document.getElementById('p84-rad-fee').value = x.fee;
+    document.getElementById('p84-rad-payer').value = x.payer;
+    document.getElementById('p84-rad-status').value = x.status;
+    document.getElementById('p84-rad-find').value = x.findings || '';
+    document.getElementById('p84-rad-save-btn').textContent = '✓ Update Radiology Report';
+  };
+
+  window.p84DelRad = function(idx) {
+    if (!confirm('Delete this Radiology Record?')) return;
+    const items = loadList(RAD_KEY, defaultRad);
+    items.splice(idx, 1);
+    saveList(RAD_KEY, items);
+    renderRadSection();
+  };
+
+  window.p84ClearRad = function() {
+    editRadIdx = -1;
+    ['p84-rad-id','p84-rad-mr','p84-rad-pt','p84-rad-exam','p84-rad-fee','p84-rad-find'].forEach(id => {
+      const el = document.getElementById(id); if (el) el.value = '';
+    });
+    const btn = document.getElementById('p84-rad-save-btn');
+    if (btn) btn.textContent = '+ Save Radiology Study';
+  };
+
+  window.p84PrintRad = function(idx) {
+    const x = loadList(RAD_KEY, defaultRad)[idx];
+    if (!x) return;
+    printCleanDHT('DEPARTMENT OF RADIOLOGY & DIAGNOSTIC IMAGING', x.modality, `
+      <table>
+        <tr><th>Imaging ID</th><td><b>${x.id}</b></td><th>MR Number</th><td><b>${x.mr}</b></td></tr>
+        <tr><th>Patient Name</th><td><b>${x.patient}</b></td><th>Billing Category</th><td>${x.payer} (Rs. ${Number(x.fee).toLocaleString()})</td></tr>
+        <tr><th>Examination</th><td colspan="3"><b>${x.exam}</b></td></tr>
+        <tr><th>Radiologist Impression & Findings</th><td colspan="3" style="font-size:14px;padding:16px;"><b>${x.findings || 'Normal study.'}</b></td></tr>
+      </table>
+      <div style="margin-top:45px;display:flex;justify-content:space-between;font-size:12px;font-weight:bold;">
+        <span>Radiographer / Sonographer</span><span>Consultant Radiologist Sign & Stamp</span>
+      </div>
+    `);
+  };
+
+  window.p84PrintAllRad = function() {
+    const items = loadList(RAD_KEY, defaultRad);
+    const rows = items.map(x => `<tr><td>${x.id}</td><td>${x.mr}</td><td>${x.patient}</td><td>${x.exam}</td><td>${x.modality}</td><td>${x.payer}</td><td>Rs. ${x.fee}</td><td>${x.status}</td></tr>`).join('');
+    printCleanDHT('RADIOLOGY & ULTRASOUND REGISTER', `Total Studies: ${items.length}`, `
+      <table><thead><tr><th>ID</th><th>MR#</th><th>Patient</th><th>Study</th><th>Modality</th><th>Payer</th><th>Fee</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>
+    `);
+  };
+
+  function renderPhmSection() {
+    const items = loadList(PHM_KEY, defaultPhm);
+    const q = (document.getElementById('p84-phm-q')?.value || '').toLowerCase();
+    const catF = document.getElementById('p84-phm-f')?.value || 'ALL';
+    const tbody = document.getElementById('p84-phm-tbody');
+    const badge = document.getElementById('p84-phm-count');
+    if (!tbody) return;
+    const filtered = items.map((x, idx) => ({...x, idx})).filter(x => {
+      const mQ = !q || x.name.toLowerCase().includes(q) || x.batch.toLowerCase().includes(q) || x.cat.toLowerCase().includes(q);
+      const mC = catF === 'ALL' || x.cat === catF;
+      return mQ && mC;
+    });
+    if (badge) badge.textContent = `${items.length} Medicines in Stock`;
+    tbody.innerHTML = filtered.map(x => {
+      const low = Number(x.qty) < 25;
+      return `
+      <tr>
+        <td><b>${x.name}</b><br><span style="font-size:11px;color:#94a3b8;">Batch: ${x.batch} • Exp: ${x.expiry}</span></td>
+        <td>${x.cat}</td>
+        <td><b>${x.qty} Units</b></td>
+        <td><b>Rs. ${Number(x.price).toLocaleString()}</b></td>
+        <td><span class="dht-pill ${low ? 'dht-pill-red' : 'dht-pill-green'}">${low ? 'Low Stock!' : 'In Stock'}</span></td>
+        <td>
+          <button class="dht-act-btn dht-act-edit" onclick="window.p84EditPhm(${x.idx})">Edit</button>
+          <button class="dht-act-btn dht-act-del" onclick="window.p84DelPhm(${x.idx})">Delete</button>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  window.p84SavePhm = function() {
+    const items = loadList(PHM_KEY, defaultPhm);
+    const obj = {
+      id: 'MED-' + Math.floor(10 + Math.random()*89),
+      name: document.getElementById('p84-phm-name').value.trim(),
+      cat: document.getElementById('p84-phm-cat').value,
+      batch: document.getElementById('p84-phm-batch').value.trim() || 'B-101',
+      expiry: document.getElementById('p84-phm-exp').value.trim() || '2028-06',
+      qty: Number(document.getElementById('p84-phm-qty').value || 0),
+      price: Number(document.getElementById('p84-phm-price').value || 0)
+    };
+    if (!obj.name) { alert('Please enter Medicine Name.'); return; }
+    if (editPhmIdx >= 0) { items[editPhmIdx] = obj; editPhmIdx = -1; }
+    else { items.unshift(obj); }
+    saveList(PHM_KEY, items);
+    window.p84ClearPhm();
+    renderPhmSection();
+  };
+
+  window.p84EditPhm = function(idx) {
+    const x = loadList(PHM_KEY, defaultPhm)[idx];
+    if (!x) return;
+    editPhmIdx = idx;
+    document.getElementById('p84-phm-name').value = x.name;
+    document.getElementById('p84-phm-cat').value = x.cat;
+    document.getElementById('p84-phm-batch').value = x.batch;
+    document.getElementById('p84-phm-exp').value = x.expiry;
+    document.getElementById('p84-phm-qty').value = x.qty;
+    document.getElementById('p84-phm-price').value = x.price;
+    document.getElementById('p84-phm-save-btn').textContent = '✓ Update Medicine';
+  };
+
+  window.p84DelPhm = function(idx) {
+    if (!confirm('Delete this Medicine from Inventory?')) return;
+    const items = loadList(PHM_KEY, defaultPhm);
+    items.splice(idx, 1);
+    saveList(PHM_KEY, items);
+    renderPhmSection();
+  };
+
+  window.p84ClearPhm = function() {
+    editPhmIdx = -1;
+    ['p84-phm-name','p84-phm-batch','p84-phm-exp','p84-phm-qty','p84-phm-price'].forEach(id => {
+      const el = document.getElementById(id); if (el) el.value = '';
+    });
+    const btn = document.getElementById('p84-phm-save-btn');
+    if (btn) btn.textContent = '+ Add Medicine to Stock';
+  };
+
+  window.p84PrintAllPhm = function() {
+    const items = loadList(PHM_KEY, defaultPhm);
+    const rows = items.map(x => `<tr><td>${x.name}</td><td>${x.cat}</td><td>${x.batch}</td><td>${x.expiry}</td><td>${x.qty}</td><td>Rs. ${x.price}</td></tr>`).join('');
+    printCleanDHT('HOSPITAL PHARMACY INVENTORY & BATCH AUDIT', `Total Items: ${items.length}`, `
+      <table><thead><tr><th>Medicine Name</th><th>Category</th><th>Batch</th><th>Expiry</th><th>Qty</th><th>Unit Price</th></tr></thead><tbody>${rows}</tbody></table>
+    `);
+  };
+
+  function injectPart84() {
+    // 1. Pathology Laboratory Tab
+    const labHost = document.querySelector('#tab-lab, [id*="lab"], [data-tab="lab"]');
+    if (labHost && !document.getElementById('p84-lab-card')) {
+      const card = document.createElement('div');
+      card.id = 'p84-lab-card';
+      card.className = 'dht-ent-card';
+      card.innerHTML = `
+        <div class="dht-ent-header">
+          <div>
+            <div class="dht-ent-title">🔬 DOCTORS HOSPITAL TIMERGARA — PATHOLOGY LABORATORY DIRECTORY</div>
+            <div class="dht-ent-sub">Add New Lab Order • Edit / Verify Results • Delete Record • Print Barcode A4 Report</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span class="dht-ent-badge" id="p84-lab-count">4 Lab Orders</span>
+            <button class="dht-ent-btn-print" onclick="window.p84PrintAllLab()">🖨️ Print A4 List</button>
+          </div>
+        </div>
+        <div class="dht-ent-form-grid">
+          <div class="dht-ent-field"><label>Lab ID</label><input id="p84-lab-id" placeholder="Auto LAB-XXX"></div>
+          <div class="dht-ent-field"><label>MR Number</label><input id="p84-lab-mr" placeholder="DHT-1060"></div>
+          <div class="dht-ent-field"><label>Patient Full Name *</label><input id="p84-lab-pt" placeholder="Patient Name"></div>
+          <div class="dht-ent-field"><label>Lab Test(s) *</label><input id="p84-lab-test" placeholder="e.g. CBC, LFT, RFT"></div>
+          <div class="dht-ent-field"><label>Lab Section</label>
+            <select id="p84-lab-dept"><option>Hematology</option><option>Biochemistry</option><option>Serology / ELISA</option><option>Coagulation</option><option>Microbiology</option></select>
+          </div>
+          <div class="dht-ent-field"><label>Fee (Rs)</label><input id="p84-lab-fee" type="number" placeholder="1200"></div>
+          <div class="dht-ent-field"><label>Billing Type</label>
+            <select id="p84-lab-payer"><option>Private Cash</option><option>Sehat Card Plus</option><option>Corporate Panel</option></select>
+          </div>
+          <div class="dht-ent-field"><label>Report Status</label>
+            <select id="p84-lab-status"><option>Verified Ready</option><option>Sample Collected</option><option>Pending</option></select>
+          </div>
+          <div class="dht-ent-field" style="grid-column: 1 / -1;"><label>Clinical Result / Findings</label><input id="p84-lab-res" placeholder="Enter test values and pathologist remarks..."></div>
+        </div>
+        <div class="dht-ent-actions">
+          <button class="dht-btn-save" id="p84-lab-save-btn" onclick="window.p84SaveLab()">+ Save Lab Order / Result</button>
+          <button class="dht-btn-clear" onclick="window.p84ClearLab()">Clear</button>
+        </div>
+        <div class="dht-ent-filter-bar">
+          <input id="p84-lab-q" oninput="renderLabSection()" placeholder="🔍 Search Patient Name, MR#, Lab ID or Test...">
+          <select id="p84-lab-f" onchange="renderLabSection()"><option value="ALL">All Lab Sections</option><option>Hematology</option><option>Biochemistry</option><option>Serology / ELISA</option><option>Coagulation</option><option>Microbiology</option></select>
+        </div>
+        <div class="dht-ent-table-wrap">
+          <table class="dht-ent-table">
+            <thead><tr><th>Lab ID / MR#</th><th>Patient & Payer</th><th>Test & Result</th><th>Section</th><th>Fee</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="p84-lab-tbody"></tbody>
+          </table>
+        </div>
+      `;
+      labHost.insertBefore(card, labHost.firstChild);
+      renderLabSection();
+    }
+
+    // 2. Radiology Tab
+    const radHost = document.querySelector('#tab-radiology, [id*="rad"], [data-tab="radiology"]');
+    if (radHost && !document.getElementById('p84-rad-card')) {
+      const card = document.createElement('div');
+      card.id = 'p84-rad-card';
+      card.className = 'dht-ent-card';
+      card.innerHTML = `
+        <div class="dht-ent-header">
+          <div>
+            <div class="dht-ent-title">🩻 DOCTORS HOSPITAL TIMERGARA — RADIOLOGY (X-RAY / USG / CT) DIRECTORY</div>
+            <div class="dht-ent-sub">Add New Imaging Study • Edit Radiologist Report • Delete Record • Print A4 Report</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span class="dht-ent-badge" id="p84-rad-count">3 Imaging Studies</span>
+            <button class="dht-ent-btn-print" onclick="window.p84PrintAllRad()">🖨️ Print A4 List</button>
+          </div>
+        </div>
+        <div class="dht-ent-form-grid">
+          <div class="dht-ent-field"><label>Study ID</label><input id="p84-rad-id" placeholder="Auto RAD-XXX"></div>
+          <div class="dht-ent-field"><label>MR Number</label><input id="p84-rad-mr" placeholder="DHT-1060"></div>
+          <div class="dht-ent-field"><label>Patient Full Name *</label><input id="p84-rad-pt" placeholder="Patient Name"></div>
+          <div class="dht-ent-field"><label>X-Ray / USG Study *</label><input id="p84-rad-exam" placeholder="e.g. Chest X-Ray PA / USG Abdomen"></div>
+          <div class="dht-ent-field"><label>Modality</label>
+            <select id="p84-rad-mod"><option>Digital X-Ray</option><option>Ultrasound (USG)</option><option>Color Doppler</option><option>CT / MRI Referral</option></select>
+          </div>
+          <div class="dht-ent-field"><label>Fee (Rs)</label><input id="p84-rad-fee" type="number" placeholder="1000"></div>
+          <div class="dht-ent-field"><label>Billing Type</label>
+            <select id="p84-rad-payer"><option>Private Cash</option><option>Sehat Card Plus</option><option>Corporate Panel</option></select>
+          </div>
+          <div class="dht-ent-field"><label>Status</label>
+            <select id="p84-rad-status"><option>Reported</option><option>Pending Scan</option></select>
+          </div>
+          <div class="dht-ent-field" style="grid-column: 1 / -1;"><label>Radiologist Impression & Findings</label><input id="p84-rad-find" placeholder="Enter X-Ray / Ultrasound findings..."></div>
+        </div>
+        <div class="dht-ent-actions">
+          <button class="dht-btn-save" id="p84-rad-save-btn" onclick="window.p84SaveRad()">+ Save Radiology Study</button>
+          <button class="dht-btn-clear" onclick="window.p84ClearRad()">Clear</button>
+        </div>
+        <div class="dht-ent-filter-bar">
+          <input id="p84-rad-q" oninput="renderRadSection()" placeholder="🔍 Search Patient Name, MR#, Study ID or Exam...">
+          <select id="p84-rad-f" onchange="renderRadSection()"><option value="ALL">All Modalities</option><option>Digital X-Ray</option><option>Ultrasound (USG)</option><option>Color Doppler</option><option>CT / MRI Referral</option></select>
+        </div>
+        <div class="dht-ent-table-wrap">
+          <table class="dht-ent-table">
+            <thead><tr><th>Study ID / MR#</th><th>Patient & Payer</th><th>Examination & Findings</th><th>Modality</th><th>Fee</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="p84-rad-tbody"></tbody>
+          </table>
+        </div>
+      `;
+      radHost.insertBefore(card, radHost.firstChild);
+      renderRadSection();
+    }
+
+    // 3. Pharmacy Tab
+    const phmHost = document.querySelector('#tab-pharmacy, [id*="pharm"], [data-tab="pharmacy"]');
+    if (phmHost && !document.getElementById('p84-phm-card')) {
+      const card = document.createElement('div');
+      card.id = 'p84-phm-card';
+      card.className = 'dht-ent-card';
+      card.innerHTML = `
+        <div class="dht-ent-header">
+          <div>
+            <div class="dht-ent-title">💊 DOCTORS HOSPITAL TIMERGARA — PHARMACY INVENTORY & STOCK DIRECTORY</div>
+            <div class="dht-ent-sub">Add New Medicine • Edit Batch / Expiry / Price • Delete Item • Print A4 Stock Audit</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span class="dht-ent-badge" id="p84-phm-count">6 Medicines in Stock</span>
+            <button class="dht-ent-btn-print" onclick="window.p84PrintAllPhm()">🖨️ Print A4 Stock</button>
+          </div>
+        </div>
+        <div class="dht-ent-form-grid">
+          <div class="dht-ent-field"><label>Medicine Name & Strength *</label><input id="p84-phm-name" placeholder="e.g. Inj. Ceftriaxone 1g"></div>
+          <div class="dht-ent-field"><label>Category</label>
+            <select id="p84-phm-cat"><option>IV Antibiotic</option><option>Analgesic / Antipyretic</option><option>Gastro / PPI</option><option>NSAID Analgesic</option><option>IV Fluids</option><option>Surgical Disposables</option></select>
+          </div>
+          <div class="dht-ent-field"><label>Batch Number</label><input id="p84-phm-batch" placeholder="B-8841"></div>
+          <div class="dht-ent-field"><label>Expiry (YYYY-MM)</label><input id="p84-phm-exp" placeholder="2028-06"></div>
+          <div class="dht-ent-field"><label>Available Qty</label><input id="p84-phm-qty" type="number" placeholder="100"></div>
+          <div class="dht-ent-field"><label>Unit Price (Rs)</label><input id="p84-phm-price" type="number" placeholder="350"></div>
+        </div>
+        <div class="dht-ent-actions">
+          <button class="dht-btn-save" id="p84-phm-save-btn" onclick="window.p84SavePhm()">+ Add Medicine to Stock</button>
+          <button class="dht-btn-clear" onclick="window.p84ClearPhm()">Clear</button>
+        </div>
+        <div class="dht-ent-filter-bar">
+          <input id="p84-phm-q" oninput="renderPhmSection()" placeholder="🔍 Search Medicine Name, Batch or Category...">
+          <select id="p84-phm-f" onchange="renderPhmSection()"><option value="ALL">All Categories</option><option>IV Antibiotic</option><option>Analgesic / Antipyretic</option><option>Gastro / PPI</option><option>NSAID Analgesic</option><option>IV Fluids</option><option>Surgical Disposables</option></select>
+        </div>
+        <div class="dht-ent-table-wrap">
+          <table class="dht-ent-table">
+            <thead><tr><th>Medicine & Batch / Expiry</th><th>Category</th><th>Stock Qty</th><th>Unit Price</th><th>Status</th><th>Edit / Delete</th></tr></thead>
+            <tbody id="p84-phm-tbody"></tbody>
+          </table>
+        </div>
+      `;
+      phmHost.insertBefore(card, phmHost.firstChild);
+      renderPhmSection();
+    }
+  }
+
+  window.renderLabSection = renderLabSection;
+  window.renderRadSection = renderRadSection;
+  window.renderPhmSection = renderPhmSection;
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', injectPart84);
+  } else {
+    injectPart84();
+  }
+  setTimeout(injectPart84, 600);
+})();
+</script>
 </body>
 </html>
+
 
 
 
