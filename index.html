@@ -17558,7 +17558,666 @@ window.addEventListener("DOMContentLoaded", () => {
   setInterval(mergeIntoMainIPDForm, 2000);
 })();
 </script>
+  <!-- =====================================================================
+     PART 81: DOCTORS HOSPITAL TIMERGARA — COMPLETE 33 CONSULTANTS DIRECTORY
+     WITH FULL ADD, EDIT, DELETE, PMDC & MOBILE UPDATE + AUTO DROPDOWN SYNC
+     ===================================================================== -->
+<script>
+(function() {
+  const STORAGE_KEY = 'dht_official_doctors_list_v81';
+  const DEFAULT_DOCTORS = [
+  {
+    "id": "DOC-01",
+    "name": "Dr. Sadaf Gul",
+    "designation": "PG Trainee",
+    "specialty": "GYNAECOLOGY",
+    "qualification": "MBBS, MCPS",
+    "pmdc": "N12481",
+    "mobile": "03429799464",
+    "status": "Active"
+  },
+  {
+    "id": "DOC-02",
+    "name": "Dr. Naeem Shah",
+    "designation": "Consultant",
+    "specialty": "ORTHOPAEDIC",
+    "qualification": "MBBS, FCPS2",
+    "pmdc": "N14440",
+    "mobile": "03045271093",
+    "status": "Active"
+  },
+  {
+    "id": "DOC-03",
+    "name": "Dr. M Anwar Ullah",
+    "designation": "Consultant",
+    "specialty": "NEUROSURGERY",
+    "qualification": "MBBS, FCPS2",
+    "pmdc": "N16809",
+    "mobile": "03335093253",
+    "status": "Active"
+  },
+  {
+    "id": "DOC-04",
+    "name": "Dr. Khalid Shahzad",
+    "designation": "Consultant",
+    "specialty": "Medicine Department",
+    "qualification": "MBBS, FCPS",
+    "pmdc": "N1176",
+    "mobile": "03085777888",
+    "status": "Active"
+  },
+  {
+    "id": "DOC-05",
+    "name": "Dr. Gouhar Amin",
+    "designation": "Consultant",
+    "specialty": "ENT Department",
+    "qualification": "MBBS, FCPS2",
+    "pmdc": "N12487",
+    "mobile": "03005849194",
+    "status": "Active"
+  },
+  {
+    "id": "DOC-06",
+    "name": "Dr. Nawab Ali",
+    "designation": "Consultant",
+    "specialty": "OPHTHALMOLOGY",
+    "qualification": "MBBS, FCPS2",
+    "pmdc": "N15209",
+    "mobile": "03209186288",
+    "status": "Active"
+  },
+  {
+    "id": "DOC-07",
+    "name": "Dr. Hayat Muhammad",
+    "designation": "Consultant",
+    "specialty": "NEUROSURGERY",
+    "qualification": "MBBS, FCPS",
+    "pmdc": "12961",
+    "mobile": "03339405262",
+    "status": "Active"
+  },
+  {
+    "id": "DOC-08",
+    "name": "Dr. Irshad Khan",
+    "designation": "Consultant",
+    "specialty": "UROLOGY",
+    "qualification": "MBBS, FCPS",
+    "pmdc": "17944",
+    "mobile": "03333435698",
+    "status": "Active"
+  },
+  {
+    "id": "DOC-09",
+    "name": "Dr. Hidyat Ullah",
+    "designation": "Consultant",
+    "specialty": "Emergency Dental Services",
+    "qualification": "MBBS, FCPS",
+    "pmdc": "9193",
+    "mobile": "03444893282",
+    "status": "Active"
+  },
+  {
+    "id": "DOC-10",
+    "name": "Dr. Jamal Hussain",
+    "designation": "Consultant",
+    "specialty": "OPHTHALMOLOGY",
+    "qualification": "MBBS, FCPS 2",
+    "pmdc": "N16859",
+    "mobile": "03339974357",
+    "status": "Active"
+  },
+  {
+    "id": "DOC-11",
+    "name": "Dr. M Haleem Khan",
+    "designation": "Consultant",
+    "specialty": "Emergency Dental Services",
+    "qualification": "MBBS, FCPS",
+    "pmdc": "D10413",
+    "mobile": "03455127937",
+    "status": "Active"
+  },
+  {
+    "id": "DOC-12",
+    "name": "Dr. Muhammad Amin",
+    "designation": "Consultant",
+    "specialty": "General Surgery",
+    "qualification": "MBBS, FCPS 2",
+    "pmdc": "N9215",
+    "mobile": "03018917775",
+    "status": "Active"
+  },
+  {
+    "id": "DOC-13",
+    "name": "Dr. Samiul Haq",
+    "designation": "Consultant",
+    "specialty": "UROLOGY",
+    "qualification": "MBBS, FCPS2",
+    "pmdc": "N14631",
+    "mobile": "03449772224",
+    "status": "Active"
+  },
+  {
+    "id": "DOC-14",
+    "name": "Dr. Muhammad Javeed Khan",
+    "designation": "Consultant",
+    "specialty": "PAEDIATRIC",
+    "qualification": "MBBS, FCPS",
+    "pmdc": "N15054",
+    "mobile": "",
+    "status": "Active"
+  },
+  {
+    "id": "DOC-15",
+    "name": "Dr. Zia Ul Haq",
+    "designation": "Consultant",
+    "specialty": "PAEDIATRIC",
+    "qualification": "MBBS, FCPS",
+    "pmdc": "P78896",
+    "mobile": "03459210603",
+    "status": "Active"
+  },
+  {
+    "id": "DOC-16",
+    "name": "Dr. Hanifullah",
+    "designation": "Consultant",
+    "specialty": "Nephrology",
+    "qualification": "MBBS, MCPS, FCPS",
+    "pmdc": "N25282",
+    "mobile": "03018094100",
+    "status": "Active"
+  },
+  {
+    "id": "DOC-17",
+    "name": "Dr. Islam Hussain",
+    "designation": "Consultant",
+    "specialty": "ORTHOPAEDIC",
+    "qualification": "MBBS, FCPS 2",
+    "pmdc": "N13534",
+    "mobile": "03459072456",
+    "status": "Active"
+  },
+  {
+    "id": "DOC-18",
+    "name": "Dr. Javed Khan",
+    "designation": "Assistant Professor",
+    "specialty": "General Surgery",
+    "qualification": "MBBS, FCPS",
+    "pmdc": "15054",
+    "mobile": "03219814966",
+    "status": "Active"
+  },
+  {
+    "id": "DOC-19",
+    "name": "Dr. Shahab Uddin",
+    "designation": "PG Trainee",
+    "specialty": "Medicine Department",
+    "qualification": "MBBS, FCPS",
+    "pmdc": "N16550",
+    "mobile": "03468000341",
+    "status": "Active"
+  },
+  {
+    "id": "DOC-20",
+    "name": "Dr. Javaid Khan",
+    "designation": "Consultant",
+    "specialty": "General Surgery",
+    "qualification": "MBBS, FCPS",
+    "pmdc": "N15506",
+    "mobile": "03469386217",
+    "status": "Active"
+  },
+  {
+    "id": "DOC-21",
+    "name": "Dr. Hanna Qasim Khan",
+    "designation": "Consultant",
+    "specialty": "GYNAECOLOGY",
+    "qualification": "MBBS, DGO",
+    "pmdc": "N18819",
+    "mobile": "03441897355",
+    "status": "Active"
+  },
+  {
+    "id": "DOC-22",
+    "name": "Dr. Yad Zamin Khan",
+    "designation": "Consultant",
+    "specialty": "ORTHOPAEDIC",
+    "qualification": "FCPS",
+    "pmdc": "17029",
+    "mobile": "03018703608",
+    "status": "Active"
+  },
+  {
+    "id": "DOC-23",
+    "name": "Dr. Rabia Fakhar",
+    "designation": "Consultant",
+    "specialty": "GYNAECOLOGY",
+    "qualification": "MBBS, FCPS",
+    "pmdc": "N21967",
+    "mobile": "",
+    "status": "Active"
+  },
+  {
+    "id": "DOC-24",
+    "name": "Dr. Arshad Iqbal",
+    "designation": "Consultant",
+    "specialty": "NEUROSURGERY",
+    "qualification": "MBBS, FCPS",
+    "pmdc": "N18515",
+    "mobile": "03466888613",
+    "status": "Active"
+  },
+  {
+    "id": "DOC-25",
+    "name": "Dr. Najeebullah",
+    "designation": "Consultant",
+    "specialty": "UROLOGY",
+    "qualification": "FCPS",
+    "pmdc": "N23126",
+    "mobile": "03459224733",
+    "status": "Active"
+  },
+  {
+    "id": "DOC-26",
+    "name": "Dr. Waheed Ullah",
+    "designation": "Consultant",
+    "specialty": "Gastroenterology",
+    "qualification": "MBBS, FCPS2",
+    "pmdc": "N13236",
+    "mobile": "",
+    "status": "Active"
+  },
+  {
+    "id": "DOC-27",
+    "name": "Dr. Aziz Ul Wahab",
+    "designation": "Consultant",
+    "specialty": "UROLOGY",
+    "qualification": "MBBS, FCPS",
+    "pmdc": "N20939",
+    "mobile": "03002959567",
+    "status": "Active"
+  },
+  {
+    "id": "DOC-28",
+    "name": "Dr. Rahim Shah",
+    "designation": "Consultant",
+    "specialty": "ORTHOPAEDIC",
+    "qualification": "FCPS",
+    "pmdc": "16578",
+    "mobile": "03452824441",
+    "status": "Active"
+  },
+  {
+    "id": "DOC-29",
+    "name": "Dr. Farhan Urhman",
+    "designation": "Consultant",
+    "specialty": "General Surgery",
+    "qualification": "FCPS PART 2",
+    "pmdc": "N22358",
+    "mobile": "03409002004",
+    "status": "Active"
+  },
+  {
+    "id": "DOC-30",
+    "name": "Dr. Bahar Ali",
+    "designation": "Assistant Professor",
+    "specialty": "Pulmonology",
+    "qualification": "FCPS",
+    "pmdc": "N21812",
+    "mobile": "03129085985",
+    "status": "Active"
+  },
+  {
+    "id": "DOC-31",
+    "name": "Dr. Abubakar Sadiq",
+    "designation": "Consultant",
+    "specialty": "Emergency Dental Services",
+    "qualification": "MBBS, FCPS",
+    "pmdc": "D23747",
+    "mobile": "03469399810",
+    "status": "Active"
+  },
+  {
+    "id": "DOC-32",
+    "name": "Dr. Muhammad Jamil",
+    "designation": "Consultant",
+    "specialty": "ORTHOPAEDIC",
+    "qualification": "MBBS, FCPS2",
+    "pmdc": "N18293",
+    "mobile": "03434582890",
+    "status": "Active"
+  },
+  {
+    "id": "DOC-33",
+    "name": "Dr. Masood Shah",
+    "designation": "Consultant",
+    "specialty": "PAEDIATRIC",
+    "qualification": "MBBS, MS",
+    "pmdc": "N15883",
+    "mobile": "",
+    "status": "Active"
+  }
+];
+
+  function getDoctors() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (Array.isArray(saved) && saved.length > 0) return saved;
+    } catch (e) {}
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_DOCTORS));
+    return JSON.parse(JSON.stringify(DEFAULT_DOCTORS));
+  }
+
+  function saveDoctors(list) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    syncDoctorDropdowns(list);
+    renderDoctorsTable();
+  }
+
+  function syncDoctorDropdowns(list) {
+    const activeDocs = list.filter(d => d.status === 'Active');
+    document.querySelectorAll('select').forEach(sel => {
+      const idOrName = (sel.id + ' ' + sel.name + ' ' + (sel.previousElementSibling ? sel.previousElementSibling.textContent : '')).toLowerCase();
+      if (idOrName.includes('doc') || idOrName.includes('consultant') || idOrName.includes('surgeon')) {
+        const currentVal = sel.value;
+        let hasDoctorOptions = false;
+        Array.from(sel.options).forEach(opt => {
+          if (opt.text.toLowerCase().includes('dr.') || opt.text.toLowerCase().includes('consultant')) hasDoctorOptions = true;
+        });
+        if (hasDoctorOptions || idOrName.includes('consultant') || idOrName.includes('surgeon')) {
+          const firstOpt = sel.options[0] && !sel.options[0].text.toLowerCase().includes('dr.') ? sel.options[0].outerHTML : '';
+          let optsHtml = firstOpt;
+          activeDocs.forEach(d => {
+            const label = `${d.name} (${d.specialty} - PMDC: ${d.pmdc})`;
+            optsHtml += `<option value="${d.name}">${label}</option>`;
+          });
+          sel.innerHTML = optsHtml;
+          if (currentVal) sel.value = currentVal;
+        }
+      }
+    });
+  }
+
+  window.dhtEditDoctor = function(id) {
+    const list = getDoctors();
+    const doc = list.find(d => d.id === id);
+    if (!doc) return;
+    document.getElementById('dht_doc_edit_id').value = doc.id;
+    document.getElementById('dht_doc_name').value = doc.name;
+    document.getElementById('dht_doc_desig').value = doc.designation;
+    document.getElementById('dht_doc_spec').value = doc.specialty;
+    document.getElementById('dht_doc_qual').value = doc.qualification;
+    document.getElementById('dht_doc_pmdc').value = doc.pmdc;
+    document.getElementById('dht_doc_mobile').value = doc.mobile;
+    document.getElementById('dht_doc_status').value = doc.status;
+    document.getElementById('dht_doc_save_btn').innerHTML = 'Update Doctor Details';
+    document.getElementById('dht_doc_save_btn').style.background = '#d97706';
+    document.getElementById('dht_doc_cancel_btn').style.display = 'inline-block';
+    document.getElementById('dht_doc_form_box').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  window.dhtCancelDoctorEdit = function() {
+    document.getElementById('dht_doc_edit_id').value = '';
+    document.getElementById('dht_doc_name').value = '';
+    document.getElementById('dht_doc_desig').value = 'Consultant';
+    document.getElementById('dht_doc_spec').value = '';
+    document.getElementById('dht_doc_qual').value = 'MBBS, FCPS';
+    document.getElementById('dht_doc_pmdc').value = '';
+    document.getElementById('dht_doc_mobile').value = '';
+    document.getElementById('dht_doc_status').value = 'Active';
+    document.getElementById('dht_doc_save_btn').innerHTML = '+ Add Doctor to Hospital List';
+    document.getElementById('dht_doc_save_btn').style.background = '#0d9488';
+    document.getElementById('dht_doc_cancel_btn').style.display = 'none';
+  };
+
+  window.dhtSaveDoctor = function() {
+    const editId = document.getElementById('dht_doc_edit_id').value.trim();
+    const name = document.getElementById('dht_doc_name').value.trim();
+    const designation = document.getElementById('dht_doc_desig').value.trim();
+    const specialty = document.getElementById('dht_doc_spec').value.trim();
+    const qualification = document.getElementById('dht_doc_qual').value.trim();
+    const pmdc = document.getElementById('dht_doc_pmdc').value.trim();
+    const mobile = document.getElementById('dht_doc_mobile').value.trim();
+    const status = document.getElementById('dht_doc_status').value;
+
+    if (!name || !specialty) {
+      alert('Please enter Doctor Name and Specialty.');
+      return;
+    }
+
+    const list = getDoctors();
+    if (editId) {
+      const idx = list.findIndex(d => d.id === editId);
+      if (idx !== -1) {
+        list[idx] = { ...list[idx], name, designation, specialty, qualification, pmdc, mobile, status };
+      }
+      alert('Doctor record updated successfully!');
+    } else {
+      const newId = 'DOC-' + String(Date.now()).slice(-4);
+      list.unshift({ id: newId, name, designation, specialty, qualification, pmdc, mobile, status });
+      alert('New Doctor added successfully!');
+    }
+    saveDoctors(list);
+    dhtCancelDoctorEdit();
+  };
+
+  window.dhtDeleteDoctor = function(id) {
+    const list = getDoctors();
+    const doc = list.find(d => d.id === id);
+    if (!doc) return;
+    if (!confirm(`Are you sure you want to delete ${doc.name} (${doc.specialty}) from the Hospital Consultants List?`)) return;
+    const updated = list.filter(d => d.id !== id);
+    saveDoctors(updated);
+  };
+
+  window.dhtResetDefaultDoctors = function() {
+    if (!confirm('Restore all 33 Official Doctors Hospital Timergara Consultants from your master sheet?')) return;
+    saveDoctors(JSON.parse(JSON.stringify(DEFAULT_DOCTORS)));
+  };
+
+  window.dhtPrintDoctorsRoster = function() {
+    const list = getDoctors();
+    let rows = '';
+    list.forEach((d, idx) => {
+      rows += `<tr>
+        <td style="border:1px solid #000;padding:5px;text-align:center;">${idx + 1}</td>
+        <td style="border:1px solid #000;padding:5px;font-weight:bold;">${d.name}</td>
+        <td style="border:1px solid #000;padding:5px;">${d.designation}</td>
+        <td style="border:1px solid #000;padding:5px;">${d.specialty}</td>
+        <td style="border:1px solid #000;padding:5px;">${d.qualification}</td>
+        <td style="border:1px solid #000;padding:5px;font-weight:bold;">${d.pmdc}</td>
+        <td style="border:1px solid #000;padding:5px;">${d.mobile || '-'}</td>
+        <td style="border:1px solid #000;padding:5px;text-align:center;">${d.status}</td>
+      </tr>`;
+    });
+    const html = `<!DOCTYPE html><html><head><title>Doctors Hospital Timergara - Consultants Roster</title>
+      <style>
+        body { font-family: Arial, sans-serif; color: #000; margin: 15px; }
+        table { width: 100%; border-collapse: collapse; font-size: 11px; }
+        th { background: #0f172a; color: #fff; border: 1px solid #000; padding: 6px; }
+        @media print { .no-print { display: none; } }
+      </style></head><body>
+      <div class="no-print" style="text-align:right;margin-bottom:10px;">
+        <button onclick="window.print()" style="background:#0d9488;color:#fff;border:none;padding:8px 16px;font-weight:bold;border-radius:5px;cursor:pointer;">Print A4 Roster</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:10px;">
+        <div>
+          <h2 style="margin:0;color:#0f172a;">DOCTORS HOSPITAL TIMERGARA</h2>
+          <div style="font-size:12px;color:#334155;">Opposite DHQ Hospital Timergara, Dir Lower • Ph: 0945-821666</div>
+          <div style="font-size:13px;font-weight:bold;margin-top:4px;">OFFICIAL CONSULTANTS & SPECIALISTS DIRECTORY (${list.length} DOCTORS)</div>
+        </div>
+        <div style="background:#0f172a;color:#2dd4bf;padding:8px 14px;border-radius:6px;font-weight:bold;font-size:18px;letter-spacing:1px;">DHT</div>
+      </div>
+      <table>
+        <thead><tr><th>#</th><th>Doctor Name</th><th>Designation</th><th>Specialty</th><th>Qualification</th><th>PMDC #</th><th>Mobile Number</th><th>Status</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      </body></html>`;
+    const blob = new Blob([html], { type: 'text/html' });
+    window.open(URL.createObjectURL(blob), '_blank');
+  };
+
+  window.renderDoctorsTable = function() {
+    const tbody = document.getElementById('dht_doctors_tbody');
+    if (!tbody) return;
+    const q = (document.getElementById('dht_doc_search')?.value || '').toLowerCase();
+    const specFilter = (document.getElementById('dht_doc_spec_filter')?.value || '');
+    const list = getDoctors();
+
+    const filtered = list.filter(d => {
+      const matchText = !q || d.name.toLowerCase().includes(q) || d.specialty.toLowerCase().includes(q) || d.pmdc.toLowerCase().includes(q) || (d.mobile && d.mobile.includes(q));
+      const matchSpec = !specFilter || d.specialty.toLowerCase() === specFilter.toLowerCase();
+      return matchText && matchSpec;
+    });
+
+    const countEl = document.getElementById('dht_doc_total_badge');
+    if (countEl) countEl.textContent = `Total Doctors: ${list.length} (Showing: ${filtered.length})`;
+
+    tbody.innerHTML = filtered.map((d, i) => `
+      <tr style="border-bottom:1px solid #334155;background:${i % 2 === 0 ? 'rgba(15,23,42,0.55)' : 'rgba(30,41,59,0.55)'};">
+        <td style="padding:8px;color:#94a3b8;font-weight:bold;">${i + 1}</td>
+        <td style="padding:8px;color:#f8fafc;font-weight:bold;">${d.name}</td>
+        <td style="padding:8px;color:#cbd5e1;">${d.designation}</td>
+        <td style="padding:8px;"><span style="background:#0f766e;color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:bold;">${d.specialty}</span></td>
+        <td style="padding:8px;color:#e2e8f0;">${d.qualification}</td>
+        <td style="padding:8px;color:#38bdf8;font-weight:bold;font-family:monospace;">${d.pmdc}</td>
+        <td style="padding:8px;color:#fbbf24;font-weight:bold;">${d.mobile || '<span style="color:#64748b;">Not Set</span>'}</td>
+        <td style="padding:8px;">
+          <span style="background:${d.status === 'Active' ? '#15803d' : '#b91c1c'};color:#fff;padding:2px 8px;border-radius:10px;font-size:11px;">${d.status}</span>
+        </td>
+        <td style="padding:8px;white-space:nowrap;">
+          <button onclick="dhtEditDoctor('${d.id}')" style="background:#2563eb;color:#fff;border:none;padding:4px 9px;border-radius:4px;font-size:11px;font-weight:bold;cursor:pointer;margin-right:4px;">Edit</button>
+          <button onclick="dhtDeleteDoctor('${d.id}')" style="background:#dc2626;color:#fff;border:none;padding:4px 9px;border-radius:4px;font-size:11px;font-weight:bold;cursor:pointer;">Delete</button>
+        </td>
+      </tr>
+    `).join('');
+  };
+
+  function injectConsultantsManager() {
+    if (document.getElementById('dht_part81_consultants_panel')) return;
+    const list = getDoctors();
+    const specialties = [...new Set(list.map(d => d.specialty))].sort();
+    const specOptions = specialties.map(s => `<option value="${s}">${s}</option>`).join('');
+
+    const panel = document.createElement('div');
+    panel.id = 'dht_part81_consultants_panel';
+    panel.style.cssText = 'background:#0f172a;border:1px solid #0d9488;border-radius:10px;padding:16px;margin:16px 0;color:#f8fafc;box-shadow:0 4px 15px rgba(0,0,0,0.3);';
+    panel.innerHTML = `
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:10px;margin-bottom:14px;gap:10px;">
+        <div>
+          <h3 style="margin:0;color:#2dd4bf;font-size:17px;">Doctors Hospital Timergara — Official Consultants & Specialists Directory (Full Edit / Delete / PMDC & Mobile Manager)</h3>
+          <div style="font-size:12px;color:#94a3b8;margin-top:2px;">Add new doctor, edit PMDC / Mobile / Specialty, or delete any entry — automatically updates OPD & IPD Doctor dropdowns.</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span id="dht_doc_total_badge" style="background:#1e293b;color:#2dd4bf;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:bold;">Total Doctors: ${list.length}</span>
+          <button onclick="dhtPrintDoctorsRoster()" style="background:#0284c7;color:#fff;border:none;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:bold;cursor:pointer;">Print A4 List</button>
+          <button onclick="dhtResetDefaultDoctors()" style="background:#475569;color:#fff;border:none;padding:6px 10px;border-radius:6px;font-size:11px;cursor:pointer;" title="Restore 33 Doctors">Restore 33</button>
+        </div>
+      </div>
+
+      <div id="dht_doc_form_box" style="background:#1e293b;padding:12px;border-radius:8px;margin-bottom:14px;border:1px solid #334155;">
+        <input type="hidden" id="dht_doc_edit_id" value="">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;">
+          <div>
+            <label style="display:block;font-size:11px;color:#94a3b8;margin-bottom:3px;">Doctor Full Name *</label>
+            <input type="text" id="dht_doc_name" placeholder="e.g. Dr. Sadaf Gul" style="width:100%;padding:7px;border-radius:5px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:12px;">
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;color:#94a3b8;margin-bottom:3px;">Designation</label>
+            <select id="dht_doc_desig" style="width:100%;padding:7px;border-radius:5px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:12px;">
+              <option value="Consultant">Consultant</option>
+              <option value="Assistant Professor">Assistant Professor</option>
+              <option value="Associate Professor">Associate Professor</option>
+              <option value="Professor">Professor</option>
+              <option value="PG Trainee">PG Trainee</option>
+              <option value="Medical Officer">Medical Officer</option>
+            </select>
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;color:#94a3b8;margin-bottom:3px;">Specialty / Department *</label>
+            <input type="text" id="dht_doc_spec" placeholder="e.g. GYNAECOLOGY" style="width:100%;padding:7px;border-radius:5px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:12px;">
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;color:#94a3b8;margin-bottom:3px;">Qualification</label>
+            <input type="text" id="dht_doc_qual" value="MBBS, FCPS" placeholder="e.g. MBBS, FCPS" style="width:100%;padding:7px;border-radius:5px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:12px;">
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;color:#94a3b8;margin-bottom:3px;">PMDC Reg #</label>
+            <input type="text" id="dht_doc_pmdc" placeholder="e.g. N12481" style="width:100%;padding:7px;border-radius:5px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:12px;">
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;color:#94a3b8;margin-bottom:3px;">Mobile Number</label>
+            <input type="text" id="dht_doc_mobile" placeholder="e.g. 03429799464" style="width:100%;padding:7px;border-radius:5px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:12px;">
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;color:#94a3b8;margin-bottom:3px;">Duty Status</label>
+            <select id="dht_doc_status" style="width:100%;padding:7px;border-radius:5px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:12px;">
+              <option value="Active">Active</option>
+              <option value="On Leave">On Leave</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:10px;display:flex;gap:8px;">
+          <button id="dht_doc_save_btn" onclick="dhtSaveDoctor()" style="background:#0d9488;color:#fff;border:none;padding:8px 16px;border-radius:6px;font-size:12px;font-weight:bold;cursor:pointer;">+ Add Doctor to Hospital List</button>
+          <button id="dht_doc_cancel_btn" onclick="dhtCancelDoctorEdit()" style="display:none;background:#64748b;color:#fff;border:none;padding:8px 14px;border-radius:6px;font-size:12px;font-weight:bold;cursor:pointer;">Cancel Edit</button>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+        <input type="text" id="dht_doc_search" oninput="renderDoctorsTable()" placeholder="Search Doctor Name, PMDC #, Specialty, or Mobile Number..." style="flex:1;min-width:220px;padding:8px 12px;border-radius:6px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:12px;">
+        <select id="dht_doc_spec_filter" onchange="renderDoctorsTable()" style="padding:8px 12px;border-radius:6px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:12px;">
+          <option value="">All Specialties (${specialties.length})</option>
+          ${specOptions}
+        </select>
+      </div>
+
+      <div style="overflow-x:auto;max-height:480px;border:1px solid #334155;border-radius:8px;">
+        <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;">
+          <thead style="background:#1e293b;color:#2dd4bf;position:sticky;top:0;">
+            <tr>
+              <th style="padding:9px;">#</th>
+              <th style="padding:9px;">Doctor Name</th>
+              <th style="padding:9px;">Designation</th>
+              <th style="padding:9px;">Specialty</th>
+              <th style="padding:9px;">Qualification</th>
+              <th style="padding:9px;">PMDC #</th>
+              <th style="padding:9px;">Mobile Number</th>
+              <th style="padding:9px;">Status</th>
+              <th style="padding:9px;">Edit / Delete</th>
+            </tr>
+          </thead>
+          <tbody id="dht_doctors_tbody"></tbody>
+        </table>
+      </div>
+    `;
+
+    // Find Consultants & HR container or fallback to main content area
+    const headings = Array.from(document.querySelectorAll('h1, h2, h3, div, section'));
+    let targetContainer = headings.find(el => el.id && (el.id.toLowerCase().includes('consultant') || el.id.toLowerCase().includes('doctor') || el.id.toLowerCase().includes('hr')));
+    if (!targetContainer) {
+      targetContainer = headings.find(el => el.textContent && el.textContent.includes('Consultants Directory') && el.parentElement);
+      if (targetContainer) targetContainer = targetContainer.parentElement;
+    }
+    if (targetContainer) {
+      targetContainer.insertBefore(panel, targetContainer.firstChild);
+    } else {
+      const main = document.querySelector('main') || document.body;
+      main.appendChild(panel);
+    }
+
+    renderDoctorsTable();
+    syncDoctorDropdowns(list);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(injectConsultantsManager, 600));
+  } else {
+    setTimeout(injectConsultantsManager, 600);
+  }
+})();
+</script>
 </body>
 </html>
+
 
 
