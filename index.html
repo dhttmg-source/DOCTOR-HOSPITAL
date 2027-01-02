@@ -17363,6 +17363,202 @@ window.addEventListener("DOMContentLoaded", () => {
   setInterval(initPart79, 2500);
 })();
 </script>
+  <!-- =========================================================================
+     PART 80: MERGE PART 79 FIELDS INTO MAIN IPD ADMISSION FORM (SINGLE FORM)
+     Doctors Hospital Timergara - Dir Lower
+     ========================================================================= -->
+<script>
+(function() {
+  function mergeIntoMainIPDForm() {
+    var part79Box = document.getElementById('dht-p79-ipd-box');
+    if (part79Box) {
+      part79Box.style.display = 'none';
+    }
+
+    var allButtons = Array.from(document.querySelectorAll('button'));
+    var mainAdmitBtn = allButtons.find(function(b) {
+      var t = (b.textContent || '').trim();
+      return t.includes('Admit Patient & Generate A4 File');
+    });
+
+    if (!mainAdmitBtn) return;
+    if (document.getElementById('dht-p80-merged-fields')) return;
+
+    // Create clean integrated block inside the main white IPD Indoor Admission form
+    var extraBlock = document.createElement('div');
+    extraBlock.id = 'dht-p80-merged-fields';
+    extraBlock.style.cssText = 'margin: 12px 0 14px 0; padding: 14px; background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 10px;';
+
+    extraBlock.innerHTML = `
+      <div style="font-size:12px; font-weight:800; color:#0f766e; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:10px; border-bottom:1px solid #cbd5e1; padding-bottom:6px; display:flex; justify-content:space-between; align-items:center;">
+        <span>📋 Relative Consent CNIC, Sehat Card Visit ID & Auto Lab / X-Ray Dispatch</span>
+        <span style="font-size:10px; background:#ccfbf1; color:#0f766e; padding:2px 8px; border-radius:12px;">Auto-Fills 12-Page File, Lab & Radiology</span>
+      </div>
+      <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; margin-bottom:10px;">
+        <div>
+          <label style="display:block; font-size:11px; font-weight:700; color:#334155; margin-bottom:3px;">Age / Sex *</label>
+          <input id="p80_age_sex" type="text" placeholder="e.g. 34 Y / Male" style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; background:#fff; color:#0f172a;">
+        </div>
+        <div>
+          <label style="display:block; font-size:11px; font-weight:700; color:#334155; margin-bottom:3px;">Sehat Card Visit / Pre-Auth ID *</label>
+          <input id="p80_visit_id" type="text" placeholder="e.g. SSP-2027-884920" style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; background:#fff; color:#0f172a;">
+        </div>
+        <div>
+          <label style="display:block; font-size:11px; font-weight:700; color:#334155; margin-bottom:3px;">Complete Residential Address</label>
+          <input id="p80_address" type="text" placeholder="Village / Tehsil Timergara" style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; background:#fff; color:#0f172a;">
+        </div>
+        <div>
+          <label style="display:block; font-size:11px; font-weight:700; color:#334155; margin-bottom:3px;">MR / Visit No# (Auto)</label>
+          <input id="p80_mr" type="text" value="DHT-${Math.floor(100000 + Math.random()*900000)}" style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; font-weight:700; background:#e2e8f0; color:#0f172a;">
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; margin-bottom:10px;">
+        <div>
+          <label style="display:block; font-size:11px; font-weight:700; color:#334155; margin-bottom:3px;">Relative / Attendant Name *</label>
+          <input id="p80_rel_name" type="text" placeholder="Attendant Full Name" style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; background:#fff; color:#0f172a;">
+        </div>
+        <div>
+          <label style="display:block; font-size:11px; font-weight:700; color:#334155; margin-bottom:3px;">Relation with Patient *</label>
+          <select id="p80_relation" style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; background:#fff; color:#0f172a;">
+            <option value="Father">Father (والد)</option>
+            <option value="Husband">Husband (شوہر)</option>
+            <option value="Brother">Brother (بھائی)</option>
+            <option value="Son">Son (بیٹا)</option>
+            <option value="Wife">Wife (بیوی)</option>
+            <option value="Mother">Mother (والدہ)</option>
+            <option value="Self">Self (خود مریض)</option>
+          </select>
+        </div>
+        <div>
+          <label style="display:block; font-size:11px; font-weight:700; color:#334155; margin-bottom:3px;">Consent Relative CNIC *</label>
+          <input id="p80_rel_cnic" type="text" placeholder="15302-1234567-1" style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; background:#fff; color:#0f172a;">
+        </div>
+        <div>
+          <label style="display:block; font-size:11px; font-weight:700; color:#334155; margin-bottom:3px;">Relative Mobile Number *</label>
+          <input id="p80_rel_mobile" type="text" placeholder="0301-9876543" style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; background:#fff; color:#0f172a;">
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:10px;">
+        <div>
+          <label style="display:block; font-size:11px; font-weight:700; color:#1d4ed8; margin-bottom:3px;">🧪 Advised Lab Tests (Auto-Sends to Pathology Lab Dept)</label>
+          <input id="p80_lab_tests" type="text" placeholder="e.g. CBC, LFT, RFT, HBsAg, Anti-HCV, PT/INR, Blood Group" style="width:100%; padding:8px 10px; border:1.5px solid #93c5fd; border-radius:6px; font-size:12px; background:#eff6ff; color:#0f172a;">
+        </div>
+        <div>
+          <label style="display:block; font-size:11px; font-weight:700; color:#7e22ce; margin-bottom:3px;">☢️ Advised X-Ray / USG (Auto-Sends to Radiology Dept)</label>
+          <input id="p80_xray_tests" type="text" placeholder="e.g. Chest X-Ray PA View, Ultrasound Abdomen & Pelvis" style="width:100%; padding:8px 10px; border:1.5px solid #d8b4fe; border-radius:6px; font-size:12px; background:#faf5ff; color:#0f172a;">
+        </div>
+      </div>
+    `;
+
+    // Insert right above the main "Admit Patient & Generate A4 File" button
+    var btnRow = mainAdmitBtn.parentElement;
+    if (btnRow && btnRow.parentElement) {
+      btnRow.parentElement.insertBefore(extraBlock, btnRow);
+    }
+
+    // Add 80mm Thermal Slip button right next to main Admit button
+    if (!document.getElementById('p80_thermal_btn')) {
+      var thBtn = document.createElement('button');
+      thBtn.id = 'p80_thermal_btn';
+      thBtn.type = 'button';
+      thBtn.innerHTML = '🧾 Print 80mm Thermal Slip';
+      thBtn.style.cssText = 'margin-left:10px; background:#1e293b; color:#fff; border:none; padding:10px 16px; border-radius:8px; font-weight:700; font-size:13px; cursor:pointer;';
+      thBtn.onclick = function() {
+        var d = collectMergedFormData();
+        if (typeof window.dhtPrintThermal80mm === 'function') {
+          window.dhtPrintThermal80mm(d);
+        }
+      };
+      btnRow.appendChild(thBtn);
+    }
+
+    // Helper to read both the original form inputs + new merged inputs
+    function collectMergedFormData() {
+      var container = extraBlock.parentElement || document;
+      var inputs = Array.from(container.querySelectorAll('input, select'));
+      var getByPlaceholder = function(kw) {
+        var el = inputs.find(function(i) {
+          return (i.placeholder || '').toLowerCase().includes(kw.toLowerCase()) ||
+                 (i.previousElementSibling && (i.previousElementSibling.textContent || '').toLowerCase().includes(kw.toLowerCase()));
+        });
+        return el ? el.value.trim() : '';
+      };
+
+      var patName = getByPlaceholder('Patient Full Name') || getByPlaceholder('Patient Name') || 'Patient';
+      var fatherName = getByPlaceholder('Father / Husband') || getByPlaceholder('Father') || '';
+      var patCnic = getByPlaceholder('15302-XXXXXXX') || getByPlaceholder('CNIC Number') || '';
+      var patMobile = getByPlaceholder('Mobile Number') || '';
+      var surgery = getByPlaceholder('Laparoscopic') || getByPlaceholder('Surgery / Procedure') || '';
+      var fee = getByPlaceholder('Net Payable') || '0';
+
+      var selects = Array.from(container.querySelectorAll('select'));
+      var billing = 'Sehat Card Plus';
+      var consultant = 'Dr. Raham';
+      var ward = 'Male Surgical Ward - Bed 01';
+      selects.forEach(function(s) {
+        var lbl = s.previousElementSibling ? (s.previousElementSibling.textContent || '') : '';
+        if (lbl.includes('Billing')) billing = s.value;
+        if (lbl.includes('Consultant') || lbl.includes('Surgeon')) consultant = s.value;
+        if (lbl.includes('Ward') || lbl.includes('Bed')) ward = s.value;
+      });
+
+      var now = new Date();
+      var doa = now.toLocaleDateString('en-GB') + ' ' + now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+
+      return {
+        mr: document.getElementById('p80_mr').value.trim() || ('DHT-' + Math.floor(100000 + Math.random()*900000)),
+        name: patName,
+        father: fatherName,
+        ageSex: document.getElementById('p80_age_sex').value.trim() || '—',
+        mobile: patMobile,
+        address: document.getElementById('p80_address').value.trim() || 'Timergara, Dir Lower',
+        visitId: document.getElementById('p80_visit_id').value.trim() || '—',
+        billing: billing,
+        relName: document.getElementById('p80_rel_name').value.trim() || fatherName || '—',
+        relation: document.getElementById('p80_relation').value || 'Father',
+        relCnic: document.getElementById('p80_rel_cnic').value.trim() || patCnic || '—',
+        relMobile: document.getElementById('p80_rel_mobile').value.trim() || patMobile || '—',
+        ward: ward,
+        consultant: consultant,
+        procedure: surgery,
+        fee: fee,
+        doa: doa,
+        labTests: document.getElementById('p80_lab_tests').value.trim(),
+        xrayTests: document.getElementById('p80_xray_tests').value.trim()
+      };
+    }
+
+    // Hook into the main "Admit Patient & Generate A4 File" button
+    mainAdmitBtn.addEventListener('click', function() {
+      var d = collectMergedFormData();
+      if (!d.name || d.name === 'Patient') return;
+
+      // Save to Part 79 synced records so Lab, X-Ray & 12-Page File receive everything automatically
+      var list = [];
+      try { list = JSON.parse(localStorage.getItem('dht_p79_admissions') || '[]'); } catch(e) {}
+      list.unshift(d);
+      localStorage.setItem('dht_p79_admissions', JSON.stringify(list));
+
+      // Trigger live refresh of Lab & X-Ray tables if Part 79 is loaded
+      if (typeof window.dhtP79RenderAll === 'function') {
+        window.dhtP79RenderAll();
+      }
+
+      // Regenerate fresh MR# for next patient
+      setTimeout(function() {
+        var mrEl = document.getElementById('p80_mr');
+        if (mrEl) mrEl.value = 'DHT-' + Math.floor(100000 + Math.random()*900000);
+      }, 600);
+    }, true);
+  }
+
+  setTimeout(mergeIntoMainIPDForm, 600);
+  setInterval(mergeIntoMainIPDForm, 2000);
+})();
+</script>
 </body>
 </html>
+
 
