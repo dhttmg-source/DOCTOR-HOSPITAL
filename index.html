@@ -21757,8 +21757,672 @@ window.addEventListener("DOMContentLoaded", () => {
   setTimeout(buildUnifiedIpdUI, 600);
 })();
 </script>
+  <!-- =========================================================================
+DOCTORS HOSPITAL TIMERGARA (DHT) — PART 87: UNIFIED NUMBER-WISE IPD FORM,
+SMART SPECIALIST AUTO-TOP SORT, MULTI-SELECT LAB/X-RAY + SEPARATE THERMAL INVOICE
+& AUTO A4 ADMISSION FILE PRINT
+========================================================================= -->
+<script>
+(function() {
+  const LAB_TESTS_MASTER = [
+    { name: "CBC (Complete Blood Count)", fee: 600 },
+    { name: "Blood Group & Rh Factor", fee: 300 },
+    { name: "HBsAg (Hepatitis B Screening)", fee: 500 },
+    { name: "Anti-HCV (Hepatitis C Screening)", fee: 500 },
+    { name: "HIV I & II Screening", fee: 700 },
+    { name: "Blood Sugar Random / Fasting (BSR/BSF)", fee: 250 },
+    { name: "LFTs (Liver Function Tests)", fee: 1200 },
+    { name: "RFTs (Renal Function Tests - Urea/Creat)", fee: 1000 },
+    { name: "Serum Electrolytes (Na, K, Cl)", fee: 1200 },
+    { name: "PT / APTT / INR (Coagulation Profile)", fee: 1100 },
+    { name: "Urine Routine Examination (Urine R/E)", fee: 350 },
+    { name: "Dengue NS1 / IgG / IgM", fee: 1500 },
+    { name: "CRP (C-Reactive Protein)", fee: 900 },
+    { name: "Troponin-I Quantitative", fee: 2200 },
+    { name: "Serum Amylase & Lipase", fee: 1800 }
+  ];
+
+  const XRAY_STUDIES_MASTER = [
+    { name: "Chest X-Ray PA View (Digital)", fee: 800 },
+    { name: "X-Ray KUB (Kidney Ureter Bladder)", fee: 900 },
+    { name: "X-Ray Abdomen Erect & Supine", fee: 1200 },
+    { name: "X-Ray Pelvis with Both Hips", fee: 1000 },
+    { name: "X-Ray Spine (Cervical / Lumbar AP & Lat)", fee: 1200 },
+    { name: "X-Ray Extremity (Arm / Leg / Knee / Ankle)", fee: 800 },
+    { name: "Ultrasound Abdomen & Pelvis", fee: 1500 },
+    { name: "Ultrasound KUB & Prostate / PVR", fee: 1500 },
+    { name: "Ultrasound Obs / Fetal Well-Being", fee: 1500 },
+    { name: "Color Doppler Lower / Upper Limb", fee: 3000 },
+    { name: "Echocardiography (2D Echo)", fee: 2500 },
+    { name: "ECG (12-Lead Electrocardiogram)", fee: 400 }
+  ];
+
+  function getConsultantsSafe() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('dht_consultants_v81') || 'null');
+      if (saved && Array.isArray(saved) && saved.length) return saved;
+    } catch(e) {}
+    return [
+      { name: "Dr. Raham (Medical Director)", spec: "General Medicine & Hospital Administration", qual: "MBBS, RMP" },
+      { name: "Dr. Sadaf Gul", spec: "Obs & Gynae", qual: "FCPS" },
+      { name: "Dr. Naeem Shah", spec: "Orthopedic & Spine", qual: "FCPS" },
+      { name: "Dr. M Anwar Ullah", spec: "Neurosurgery", qual: "FCPS" },
+      { name: "Dr. Khalid Shahzad", spec: "General Surgery", qual: "FCPS" },
+      { name: "Dr. Gouhar Amin", spec: "General Surgery", qual: "FCPS" },
+      { name: "Dr. Nawab Ali", spec: "General Surgery", qual: "FCPS" },
+      { name: "Dr. Hayat Muhammad", spec: "General Surgery", qual: "FCPS" },
+      { name: "Dr. Irshad Khan", spec: "General Surgery", qual: "FCPS" },
+      { name: "Dr. Hidyat Ullah", spec: "General Surgery", qual: "FCPS" },
+      { name: "Dr. Jamal Hussain", spec: "General Surgery", qual: "FCPS" },
+      { name: "Dr. M Haleem Khan", spec: "Urology", qual: "FCPS" },
+      { name: "Dr. Muhammad Amin", spec: "Urology", qual: "FCPS" },
+      { name: "Dr. Samiul Haq", spec: "ENT", qual: "FCPS" },
+      { name: "Dr. Muhammad Javeed Khan", spec: "ENT", qual: "FCPS" },
+      { name: "Dr. Zia Ul Haq", spec: "Ophthalmology (Eye)", qual: "FCPS" },
+      { name: "Dr. Hanifullah", spec: "Ophthalmology (Eye)", qual: "FCPS" },
+      { name: "Dr. Islam Hussain", spec: "Pediatrics", qual: "FCPS" },
+      { name: "Dr. Javed Khan", spec: "Pediatrics", qual: "FCPS" },
+      { name: "Dr. Shahab Uddin", spec: "Cardiology", qual: "FCPS" },
+      { name: "Dr. Javaid Khan", spec: "Medical Specialist", qual: "FCPS" },
+      { name: "Dr. Hanna Qasim Khan", spec: "Obs & Gynae", qual: "FCPS" },
+      { name: "Dr. Yad Zamin Khan", spec: "Anesthesia", qual: "FCPS" },
+      { name: "Dr. Rabia Fakhar", spec: "Obs & Gynae", qual: "FCPS" },
+      { name: "Dr. Arshad Iqbal", spec: "Orthopedic", qual: "FCPS" },
+      { name: "Dr. Najeebullah", spec: "Pulmonology", qual: "FCPS" },
+      { name: "Dr. Waheed Ullah", spec: "Gastroenterology", qual: "FCPS" },
+      { name: "Dr. Aziz Ul Wahab", spec: "Dermatology", qual: "FCPS" },
+      { name: "Dr. Rahim Shah", spec: "Psychiatry", qual: "FCPS" },
+      { name: "Dr. Farhan Urhman", spec: "Radiology", qual: "FCPS" },
+      { name: "Dr. Bahar Ali", spec: "Pathology", qual: "FCPS" },
+      { name: "Dr. Abubakar Sadiq", spec: "Dental / Maxillofacial", qual: "BDS, FCPS" },
+      { name: "Dr. Muhammad Jamil", spec: "Nephrology", qual: "FCPS" },
+      { name: "Dr. Masood Shah", spec: "Oncology", qual: "FCPS" }
+    ];
+  }
+
+  function getProceduresSafe() {
+    if (window.SEHAT_793_PROCEDURES && Array.isArray(window.SEHAT_793_PROCEDURES) && window.SEHAT_793_PROCEDURES.length) {
+      return window.SEHAT_793_PROCEDURES;
+    }
+    return [
+      { dept: "GENERAL SURGERY", name: "Laparoscopic Cholecystectomy", price: 32200 },
+      { dept: "GENERAL SURGERY", name: "Open Cholecystectomy", price: 25000 },
+      { dept: "GENERAL SURGERY", name: "Appendectomy (Open / Lap)", price: 22000 },
+      { dept: "GENERAL SURGERY", name: "Inguinal Hernioplasty with Mesh", price: 26680 },
+      { dept: "GYNAECOLOGY", name: "LSCS (Cesarean Section)", price: 24000 },
+      { dept: "GYNAECOLOGY", name: "Normal Vaginal Delivery (NVD)", price: 14720 },
+      { dept: "GYNAECOLOGY", name: "Abdominal / Vaginal Hysterectomy", price: 27000 },
+      { dept: "ORTHOPAEDIC", name: "ORIF with Locking Plate / Nail", price: 45000 },
+      { dept: "ORTHOPAEDIC", name: "DHS / DCS Hip Fracture Fixation", price: 55000 },
+      { dept: "ORTHOPAEDIC", name: "Total Knee Replacement (TKR)", price: 260000 },
+      { dept: "UROLOGY", name: "TURP (Prostate Resection)", price: 34960 },
+      { dept: "UROLOGY", name: "PCNL (Kidney Stone)", price: 50000 },
+      { dept: "UROLOGY", name: "URS + DJ Stenting", price: 27600 },
+      { dept: "NEUROSURGERY", name: "Craniotomy / Evacuation", price: 95000 },
+      { dept: "NEUROSURGERY", name: "Lumbar Discectomy / Laminectomy", price: 65000 },
+      { dept: "ENT", name: "Tonsillectomy / Septoplasty", price: 18400 },
+      { dept: "OPHTHALMOLOGY", name: "Phacoemulsification with IOL", price: 22000 },
+      { dept: "MEDICAL CASES", name: "ICU / CCU / HDU Critical Care (Per Day)", price: 6000 },
+      { dept: "MEDICAL CASES", name: "Acute Medical Admission (Pneumonia / Dengue / Stroke)", price: 4000 }
+    ];
+  }
+
+  function deptMatches(docSpec, selectedDept) {
+    if (!selectedDept || selectedDept === 'ALL') return false;
+    const s = (docSpec || '').toLowerCase();
+    const d = selectedDept.toLowerCase();
+    if (d.includes('gynae') || d.includes('obs')) return s.includes('gynae') || s.includes('obs');
+    if (d.includes('ortho')) return s.includes('ortho');
+    if (d.includes('neuro')) return s.includes('neuro');
+    if (d.includes('urol')) return s.includes('urol');
+    if (d.includes('ent') || d.includes('ear') || d.includes('nose') || d.includes('throat')) return s.includes('ent');
+    if (d.includes('ophth') || d.includes('eye')) return s.includes('ophth') || s.includes('eye');
+    if (d.includes('paed') || d.includes('ped')) return s.includes('ped') || s.includes('paed');
+    if (d.includes('cardio')) return s.includes('cardio');
+    if (d.includes('dental') || d.includes('maxillo')) return s.includes('dental') || s.includes('maxillo');
+    if (d.includes('general')) return s.includes('general surgery');
+    if (d.includes('medical') || d.includes('medicine')) return s.includes('medicine') || s.includes('medical');
+    if (d.includes('pulmo')) return s.includes('pulmo');
+    if (d.includes('gastro')) return s.includes('gastro');
+    if (d.includes('nephro')) return s.includes('nephro');
+    if (d.includes('onco')) return s.includes('onco');
+    return s.includes(d);
+  }
+
+  function generateNextMR() {
+    const seq = parseInt(localStorage.getItem('dht_mr_seq_v87') || '1050', 10) + 1;
+    localStorage.setItem('dht_mr_seq_v87', String(seq));
+    return 'DHT-2027-' + seq;
+  }
+
+  function peekNextMR() {
+    const seq = parseInt(localStorage.getItem('dht_mr_seq_v87') || '1050', 10) + 1;
+    return 'DHT-2027-' + seq;
+  }
+
+  window.dhtPrintDiagnosticThermal80mm = function(data) {
+    const labItems = data.labList || [];
+    const xrayItems = data.xrayList || [];
+    if (!labItems.length && !xrayItems.length) return;
+
+    const labTotal = labItems.reduce((s, x) => s + (Number(x.fee) || 0), 0);
+    const xrayTotal = xrayItems.reduce((s, x) => s + (Number(x.fee) || 0), 0);
+    const grand = labTotal + xrayTotal;
+    const invNo = 'INV-' + Math.floor(100000 + Math.random() * 900000);
+    const nowStr = new Date().toLocaleString('en-GB');
+
+    const rowsHtml = [
+      ...labItems.map((t, i) => `<tr><td style="padding:3px 0;border-bottom:1px dashed #999;">${i+1}. [LAB] ${t.name}</td><td style="text-align:right;padding:3px 0;border-bottom:1px dashed #999;">${t.fee}</td></tr>`),
+      ...xrayItems.map((x, i) => `<tr><td style="padding:3px 0;border-bottom:1px dashed #999;">${labItems.length+i+1}. [X-RAY/USG] ${x.name}</td><td style="text-align:right;padding:3px 0;border-bottom:1px dashed #999;">${x.fee}</td></tr>`)
+    ].join('');
+
+    const thermalHtml = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>DHT Lab & X-Ray Thermal Invoice - ${data.mrNo}</title>
+<style>
+  @page { size: 80mm auto; margin: 2mm; }
+  body { font-family: 'Courier New', monospace; width: 74mm; margin: 0 auto; color: #000; font-size: 11px; line-height: 1.3; }
+  .center { text-align: center; }
+  .bold { font-weight: bold; }
+  .box { border: 1.5px solid #000; padding: 3px 6px; display: inline-block; font-size: 14px; font-weight: 900; letter-spacing: 1px; }
+  .hr { border-top: 1px dashed #000; margin: 5px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+</style>
+</head>
+<body>
+  <div class="center">
+    <div class="box">DHT</div>
+    <div class="bold" style="font-size:13px;margin-top:3px;">DOCTORS HOSPITAL TIMERGARA</div>
+    <div style="font-size:9.5px;">Opp. DHQ Hospital Timergara | Ph: 0945-821666</div>
+    <div class="bold" style="margin-top:4px;background:#000;color:#fff;padding:2px;">PATHOLOGY LAB & RADIOLOGY INVOICE</div>
+  </div>
+  <div class="hr"></div>
+  <div><b>Invoice #:</b> ${invNo}</div>
+  <div><b>Date/Time:</b> ${nowStr}</div>
+  <div><b>MR No:</b> ${data.mrNo}</div>
+  <div><b>Patient:</b> ${data.name} (${data.age || '-'})</div>
+  <div><b>S/O, W/O:</b> ${data.father || '-'}</div>
+  <div><b>Category:</b> ${data.category}</div>
+  ${data.visitId ? `<div><b>Visit/Panel ID:</b> ${data.visitId}</div>` : ''}
+  <div><b>Consultant:</b> ${data.doctor}</div>
+  <div><b>Ward/Bed:</b> ${data.ward}</div>
+  <div class="hr"></div>
+  <table>
+    <thead>
+      <tr style="border-bottom:1.5px solid #000;">
+        <th style="text-align:left;">Test / X-Ray Description</th>
+        <th style="text-align:right;">Rs.</th>
+      </tr>
+    </thead>
+    <tbody>${rowsHtml}</tbody>
+  </table>
+  <div class="hr"></div>
+  <table>
+    <tr><td>Pathology Lab Subtotal:</td><td style="text-align:right;">Rs. ${labTotal.toLocaleString()}</td></tr>
+    <tr><td>Radiology / X-Ray Subtotal:</td><td style="text-align:right;">Rs. ${xrayTotal.toLocaleString()}</td></tr>
+    <tr class="bold" style="font-size:12.5px;border-top:1px solid #000;">
+      <td style="padding-top:3px;">TOTAL DIAGNOSTIC BILL:</td>
+      <td style="text-align:right;padding-top:3px;">Rs. ${grand.toLocaleString()}</td>
+    </tr>
+    <tr><td colspan="2" style="font-size:10px;padding-top:2px;"><b>Billing Status:</b> ${data.category === 'Private Cash' ? 'PAID AT COUNTER' : 'COVERED UNDER ' + data.category.toUpperCase()}</td></tr>
+  </table>
+  <div class="hr"></div>
+  <div class="center" style="margin-top:4px;">
+    <div style="font-family:monospace;font-size:15px;letter-spacing:2px;font-weight:bold;">||||| ${data.mrNo} |||||</div>
+    <div style="font-size:9px;margin-top:2px;">Forward copy to Lab & X-Ray Reception</div>
+    <div style="font-size:9px;">Initialized by: INAM | DHT Hybrid HIS</div>
+  </div>
+  <script>window.onload = function(){ setTimeout(function(){ window.print(); }, 250); };<\/script>
+</body>
+</html>`;
+
+    const blob = new Blob([thermalHtml], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    window.open(url, '_blank');
+  };
+
+  function buildUnifiedIPDForm() {
+    const ipdSection = document.querySelector('#ipd, [data-tab="ipd"], .tab-ipd') || document.body;
+    const oldAdmitBtn = Array.from(document.querySelectorAll('button')).find(b => /Admit Patient/i.test(b.textContent || ''));
+    if (!oldAdmitBtn) return;
+    const oldCard = oldAdmitBtn.closest('.card, .panel, form, div[style*="background"]') || oldAdmitBtn.parentElement;
+    if (!oldCard || document.getElementById('dht-part87-unified-ipd')) return;
+
+    // Hide any extra stacked IPD boxes from earlier parts so only ONE clean unified card shows
+    document.querySelectorAll('#dht-part78-box, #dht-part79-box, #dht-part80-box, #dht-part86-box').forEach(el => el.style.display = 'none');
+
+    const consultants = getConsultantsSafe();
+    const procedures = getProceduresSafe();
+    const depts = ['ALL', ...Array.from(new Set(procedures.map(p => p.dept)))];
+
+    const wrapper = document.createElement('div');
+    wrapper.id = 'dht-part87-unified-ipd';
+    wrapper.style.cssText = 'background:#0f172a;border:1.5px solid #0d9488;border-radius:12px;padding:18px;margin-bottom:18px;color:#f8fafc;box-shadow:0 10px 25px rgba(0,0,0,0.35);';
+
+    wrapper.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:10px;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+        <div>
+          <span style="background:#0d9488;color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;letter-spacing:0.5px;">UNIFIED IPD ADMISSION & DIAGNOSTIC DISPATCH</span>
+          <h3 style="margin:6px 0 0 0;font-size:17px;color:#fff;font-weight:800;">Indoor Patient Admission, Relative Consent, Surgery & Auto Lab/X-Ray Order</h3>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:11px;color:#94a3b8;">Auto-Generated MR Number</div>
+          <div id="p87_mr_badge" style="font-size:15px;font-weight:900;color:#2dd4bf;font-family:monospace;">${peekNextMR()}</div>
+        </div>
+      </div>
+
+      <!-- STEP 1: PATIENT & BILLING DETAILS (NUMBER-WISE ORDER) -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:11px;margin-bottom:12px;">
+        <div>
+          <label style="display:block;font-size:11px;font-weight:700;color:#38bdf8;margin-bottom:4px;">1. Patient Full Name *</label>
+          <input id="p87_name" type="text" placeholder="e.g. Muhammad Usman" style="width:100%;padding:8px 10px;border-radius:7px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:13px;">
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;font-weight:700;color:#38bdf8;margin-bottom:4px;">2. Father / Husband Name *</label>
+          <input id="p87_father" type="text" placeholder="e.g. Haji Abdul Rahman" style="width:100%;padding:8px 10px;border-radius:7px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:13px;">
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;font-weight:700;color:#38bdf8;margin-bottom:4px;">3. Age / Sex *</label>
+          <input id="p87_age" type="text" placeholder="e.g. 34 Y / Male" style="width:100%;padding:8px 10px;border-radius:7px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:13px;">
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;font-weight:700;color:#38bdf8;margin-bottom:4px;">4. Complete Address *</label>
+          <input id="p87_address" type="text" placeholder="e.g. Village / Tehsil Timergara" style="width:100%;padding:8px 10px;border-radius:7px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:13px;">
+        </div>
+
+        <div>
+          <label style="display:block;font-size:11px;font-weight:700;color:#38bdf8;margin-bottom:4px;">5. Patient CNIC Number</label>
+          <input id="p87_ptn_cnic" type="text" placeholder="15302-XXXXXXX-X" style="width:100%;padding:8px 10px;border-radius:7px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:13px;">
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;font-weight:700;color:#38bdf8;margin-bottom:4px;">6. Patient Mobile Number *</label>
+          <input id="p87_ptn_mobile" type="text" placeholder="03XX-XXXXXXX" style="width:100%;padding:8px 10px;border-radius:7px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:13px;">
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;font-weight:700;color:#fbbf24;margin-bottom:4px;">7. Billing Category *</label>
+          <select id="p87_category" style="width:100%;padding:8px 10px;border-radius:7px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:13px;">
+            <option value="Sehat Card Plus">Sehat Card Plus (KP SSP)</option>
+            <option value="Private Cash">Private Cash</option>
+            <option value="Insurance Panel">Insurance Panel</option>
+            <option value="Corporate Panel">Corporate Panel (SNGPL / WAPDA / Bank)</option>
+            <option value="PTCL Panel">PTCL Panel</option>
+            <option value="Government Panel">Government Panel</option>
+          </select>
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;font-weight:700;color:#fbbf24;margin-bottom:4px;">8. Visit ID / Pre-Auth Number</label>
+          <input id="p87_visit_id" type="text" placeholder="e.g. SSP-2027-884920" style="width:100%;padding:8px 10px;border-radius:7px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:13px;">
+        </div>
+
+        <div>
+          <label style="display:block;font-size:11px;font-weight:700;color:#2dd4bf;margin-bottom:4px;">9. MR Number (Auto-Generated)</label>
+          <input id="p87_mr_no" type="text" value="${peekNextMR()}" readonly style="width:100%;padding:8px 10px;border-radius:7px;border:1px solid #0d9488;background:#042f2e;color:#5eead4;font-weight:800;font-size:13px;">
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;font-weight:700;color:#a7f3d0;margin-bottom:4px;">10. Relative / Attendant Name *</label>
+          <input id="p87_rel_name" type="text" placeholder="Attendant Full Name" style="width:100%;padding:8px 10px;border-radius:7px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:13px;">
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;font-weight:700;color:#a7f3d0;margin-bottom:4px;">11. Relation with Patient *</label>
+          <select id="p87_relation" style="width:100%;padding:8px 10px;border-radius:7px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:13px;">
+            <option value="Father (والد)">Father (والد)</option>
+            <option value="Mother (والدہ)">Mother (والدہ)</option>
+            <option value="Brother (بھائی)">Brother (بھائی)</option>
+            <option value="Sister (بہن)">Sister (بہن)</option>
+            <option value="Husband (شوہر)">Husband (شوہر)</option>
+            <option value="Wife (بیوی)">Wife (بیوی)</option>
+            <option value="Sister-in-Law / Brother-in-Law">Sister-in-Law / Brother-in-Law</option>
+            <option value="Uncle / Aunt">Uncle / Aunt</option>
+          </select>
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;font-weight:700;color:#a7f3d0;margin-bottom:4px;">12. Consent Relative CNIC *</label>
+          <input id="p87_rel_cnic" type="text" placeholder="15302-1234567-1" style="width:100%;padding:8px 10px;border-radius:7px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:13px;">
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;font-weight:700;color:#a7f3d0;margin-bottom:4px;">13. Relative Mobile Number *</label>
+          <input id="p87_rel_mobile" type="text" placeholder="0301-9876543" style="width:100%;padding:8px 10px;border-radius:7px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:13px;">
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;font-weight:700;color:#cbd5e1;margin-bottom:4px;">14. Ward / Bed Allocation</label>
+          <select id="p87_ward" style="width:100%;padding:8px 10px;border-radius:7px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:13px;">
+            <option>Male Surgical Ward - Bed 01</option>
+            <option>Male Surgical Ward - Bed 02</option>
+            <option>Female Surgical Ward - Bed 01</option>
+            <option>Gynae & Maternity Ward - Bed 01</option>
+            <option>Orthopedic Ward - Bed 01</option>
+            <option>ICU / HDU Critical Care - Bed 01</option>
+            <option>Private VIP Room - 101</option>
+            <option>Private VIP Room - 102</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- STEP 2: DEPARTMENT, SPECIALIST AUTO-TOP DOCTOR & SURGERY AUTO-FILL -->
+      <div style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:12px;margin-bottom:12px;">
+        <div style="font-size:12px;font-weight:800;color:#2dd4bf;margin-bottom:8px;">15. DEPARTMENT, SPECIALIST CONSULTANT (AUTO-SORTED ON TOP) & SURGERY / PROCEDURE</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;">
+          <div>
+            <label style="display:block;font-size:11px;color:#94a3b8;margin-bottom:3px;">Select Department (Auto-Sorts Specialist)</label>
+            <select id="p87_dept" style="width:100%;padding:8px;border-radius:7px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:13px;">
+              ${depts.map(d => `<option value="${d}">${d === 'ALL' ? 'All Departments (793 Procedures)' : d}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;color:#34d399;font-weight:700;margin-bottom:3px;">Specialist Doctor (Matching Dept on Top) *</label>
+            <select id="p87_doctor" style="width:100%;padding:8px;border-radius:7px;border:1px solid #10b981;background:#0f172a;color:#fff;font-size:13px;">
+              ${consultants.map(c => `<option value="${c.name}">${c.name} (${c.spec})</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;color:#94a3b8;margin-bottom:3px;">Quick Select Surgery / Diagnosis (Auto-Fill)</label>
+            <select id="p87_proc_select" style="width:100%;padding:8px;border-radius:7px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:13px;">
+              <option value="">-- Select Surgery / Diagnosis --</option>
+              ${procedures.map((p, idx) => `<option value="${idx}">${p.name} (Rs. ${Number(p.price).toLocaleString()})</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;color:#94a3b8;margin-bottom:3px;">Surgery / Procedure Name *</label>
+            <input id="p87_proc_name" type="text" placeholder="Auto-fills or type custom surgery" style="width:100%;padding:8px;border-radius:7px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:13px;">
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;color:#fbbf24;font-weight:700;margin-bottom:3px;">Package / Fee (Rs.) & 30% Dr Share</label>
+            <input id="p87_fee" type="number" value="0" style="width:100%;padding:8px;border-radius:7px;border:1px solid #f59e0b;background:#0f172a;color:#fde047;font-weight:800;font-size:13px;">
+            <div id="p87_split_hint" style="font-size:10.5px;color:#94a3b8;margin-top:2px;">Dr Share (30%): Rs. 0 | Hospital/Med (70%): Rs. 0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: MULTIPLE LAB TESTS & MULTIPLE X-RAYS SELECTOR -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-bottom:14px;">
+        <div style="background:#1e293b;border:1px solid #0284c7;border-radius:10px;padding:11px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span style="font-size:12px;font-weight:800;color:#38bdf8;">🧪 MULTIPLE PATHOLOGY LAB TESTS</span>
+            <span id="p87_lab_total_badge" style="font-size:11px;background:#0369a1;color:#fff;padding:2px 8px;border-radius:999px;">0 Selected (Rs. 0)</span>
+          </div>
+          <div style="display:flex;gap:6px;margin-bottom:7px;">
+            <select id="p87_lab_dropdown" style="flex:1;padding:7px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:12px;">
+              ${LAB_TESTS_MASTER.map((t, i) => `<option value="${i}">${t.name} — Rs. ${t.fee}</option>`).join('')}
+            </select>
+            <button type="button" id="p87_add_lab_btn" style="background:#0284c7;color:#fff;border:none;border-radius:6px;padding:0 12px;font-weight:700;font-size:12px;cursor:pointer;">+ Add Test</button>
+          </div>
+          <div id="p87_lab_chips" style="display:flex;flex-wrap:wrap;gap:5px;min-height:28px;"></div>
+        </div>
+
+        <div style="background:#1e293b;border:1px solid #7c3aed;border-radius:10px;padding:11px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span style="font-size:12px;font-weight:800;color:#c084fc;">🩻 MULTIPLE X-RAY / ULTRASOUND STUDIES</span>
+            <span id="p87_xray_total_badge" style="font-size:11px;background:#6d28d9;color:#fff;padding:2px 8px;border-radius:999px;">0 Selected (Rs. 0)</span>
+          </div>
+          <div style="display:flex;gap:6px;margin-bottom:7px;">
+            <select id="p87_xray_dropdown" style="flex:1;padding:7px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:12px;">
+              ${XRAY_STUDIES_MASTER.map((x, i) => `<option value="${i}">${x.name} — Rs. ${x.fee}</option>`).join('')}
+            </select>
+            <button type="button" id="p87_add_xray_btn" style="background:#7c3aed;color:#fff;border:none;border-radius:6px;padding:0 12px;font-weight:700;font-size:12px;cursor:pointer;">+ Add X-Ray</button>
+          </div>
+          <div id="p87_xray_chips" style="display:flex;flex-wrap:wrap;gap:5px;min-height:28px;"></div>
+        </div>
+      </div>
+
+      <!-- ACTION BUTTONS -->
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+        <button type="button" id="p87_save_master_btn" style="background:linear-gradient(135deg,#0d9488,#059669);color:#fff;border:none;border-radius:8px;padding:11px 20px;font-weight:800;font-size:13.5px;cursor:pointer;box-shadow:0 4px 12px rgba(13,148,136,0.4);">
+          ✅ Save Admission + Print Lab/X-Ray Thermal Invoice & A4 Admission File
+        </button>
+        <button type="button" id="p87_only_thermal_btn" style="background:#1e293b;color:#38bdf8;border:1px solid #0284c7;border-radius:8px;padding:10px 15px;font-weight:700;font-size:12.5px;cursor:pointer;">
+          🧾 Print Lab & X-Ray 80mm Thermal Only
+        </button>
+        <button type="button" id="p87_only_a4_btn" style="background:#1e293b;color:#2dd4bf;border:1px solid #0d9488;border-radius:8px;padding:10px 15px;font-weight:700;font-size:12.5px;cursor:pointer;">
+          📄 Print Admission A4 File Only
+        </button>
+      </div>
+    `;
+
+    oldCard.parentNode.insertBefore(wrapper, oldCard);
+    oldCard.style.display = 'none';
+
+    const selectedLabs = [];
+    const selectedXrays = [];
+
+    function renderChips() {
+      const labBox = document.getElementById('p87_lab_chips');
+      const xrayBox = document.getElementById('p87_xray_chips');
+      const labSum = selectedLabs.reduce((s, x) => s + x.fee, 0);
+      const xraySum = selectedXrays.reduce((s, x) => s + x.fee, 0);
+      document.getElementById('p87_lab_total_badge').textContent = `${selectedLabs.length} Selected (Rs. ${labSum.toLocaleString()})`;
+      document.getElementById('p87_xray_total_badge').textContent = `${selectedXrays.length} Selected (Rs. ${xraySum.toLocaleString()})`;
+
+      labBox.innerHTML = selectedLabs.map((t, idx) => `
+        <span style="background:#0c4a6e;border:1px solid #0284c7;color:#e0f2fe;font-size:11px;padding:3px 8px;border-radius:999px;display:inline-flex;align-items:center;gap:5px;">
+          ${t.name} (Rs.${t.fee}) <b data-rm-lab="${idx}" style="cursor:pointer;color:#fca5a5;">×</b>
+        </span>
+      `).join('');
+
+      xrayBox.innerHTML = selectedXrays.map((x, idx) => `
+        <span style="background:#3b0764;border:1px solid #9333ea;color:#f3e8ff;font-size:11px;padding:3px 8px;border-radius:999px;display:inline-flex;align-items:center;gap:5px;">
+          ${x.name} (Rs.${x.fee}) <b data-rm-xray="${idx}" style="cursor:pointer;color:#fca5a5;">×</b>
+        </span>
+      `).join('');
+
+      labBox.querySelectorAll('[data-rm-lab]').forEach(el => {
+        el.onclick = () => { selectedLabs.splice(Number(el.dataset.rmLab), 1); renderChips(); };
+      });
+      xrayBox.querySelectorAll('[data-rm-xray]').forEach(el => {
+        el.onclick = () => { selectedXrays.splice(Number(el.dataset.rmXray), 1); renderChips(); };
+      });
+    }
+
+    document.getElementById('p87_add_lab_btn').onclick = () => {
+      const idx = Number(document.getElementById('p87_lab_dropdown').value);
+      const item = LAB_TESTS_MASTER[idx];
+      if (item && !selectedLabs.some(x => x.name === item.name)) {
+        selectedLabs.push({ ...item });
+        renderChips();
+      }
+    };
+
+    document.getElementById('p87_add_xray_btn').onclick = () => {
+      const idx = Number(document.getElementById('p87_xray_dropdown').value);
+      const item = XRAY_STUDIES_MASTER[idx];
+      if (item && !selectedXrays.some(x => x.name === item.name)) {
+        selectedXrays.push({ ...item });
+        renderChips();
+      }
+    };
+
+    function updateSplitHint() {
+      const fee = Number(document.getElementById('p87_fee').value || 0);
+      const cat = document.getElementById('p87_category').value;
+      const dr = Math.round(fee * 0.30);
+      const hosp = fee - dr;
+      document.getElementById('p87_split_hint').textContent = cat === 'Sehat Card Plus'
+        ? `Sehat Card 30% Dr Share: Rs. ${dr.toLocaleString()} | 70% Hospital/Med: Rs. ${hosp.toLocaleString()}`
+        : `Agreed Fee: Rs. ${fee.toLocaleString()} (${cat})`;
+    }
+
+    document.getElementById('p87_fee').oninput = updateSplitHint;
+    document.getElementById('p87_category').onchange = updateSplitHint;
+
+    // Department selection -> Auto-sort matching Specialist Doctors to the TOP + filter procedures
+    document.getElementById('p87_dept').onchange = function() {
+      const dept = this.value;
+      const allDocs = getConsultantsSafe();
+      const sortedDocs = [...allDocs].sort((a, b) => {
+        const aM = deptMatches(a.spec, dept) ? 0 : 1;
+        const bM = deptMatches(b.spec, dept) ? 0 : 1;
+        return aM - bM;
+      });
+      const docSel = document.getElementById('p87_doctor');
+      docSel.innerHTML = sortedDocs.map(c => {
+        const topTag = deptMatches(c.spec, dept) ? '★ ' : '';
+        return `<option value="${c.name}">${topTag}${c.name} (${c.spec})</option>`;
+      }).join('');
+
+      const procSel = document.getElementById('p87_proc_select');
+      const filteredProcs = dept === 'ALL' ? procedures : procedures.filter(p => p.dept === dept);
+      procSel.innerHTML = `<option value="">-- Select Surgery / Diagnosis (${filteredProcs.length}) --</option>` +
+        filteredProcs.map(p => {
+          const origIdx = procedures.indexOf(p);
+          return `<option value="${origIdx}">${p.name} (Rs. ${Number(p.price).toLocaleString()})</option>`;
+        }).join('');
+    };
+
+    document.getElementById('p87_proc_select').onchange = function() {
+      if (this.value === '') return;
+      const p = procedures[Number(this.value)];
+      if (p) {
+        document.getElementById('p87_proc_name').value = p.name;
+        document.getElementById('p87_fee').value = p.price;
+        updateSplitHint();
+      }
+    };
+
+    function collectFormData(incrementMR) {
+      const mrNo = incrementMR ? generateNextMR() : document.getElementById('p87_mr_no').value;
+      if (incrementMR) {
+        const nextPreview = peekNextMR();
+        document.getElementById('p87_mr_no').value = nextPreview;
+        document.getElementById('p87_mr_badge').textContent = nextPreview;
+      }
+      return {
+        name: document.getElementById('p87_name').value.trim() || 'Indoor Patient',
+        father: document.getElementById('p87_father').value.trim() || '-',
+        age: document.getElementById('p87_age').value.trim() || '-',
+        address: document.getElementById('p87_address').value.trim() || 'Timergara, Dir Lower',
+        ptnCnic: document.getElementById('p87_ptn_cnic').value.trim() || '-',
+        mobile: document.getElementById('p87_ptn_mobile').value.trim() || '-',
+        category: document.getElementById('p87_category').value,
+        visitId: document.getElementById('p87_visit_id').value.trim() || '-',
+        mrNo: mrNo,
+        relName: document.getElementById('p87_rel_name').value.trim() || '-',
+        relation: document.getElementById('p87_relation').value,
+        relCnic: document.getElementById('p87_rel_cnic').value.trim() || '-',
+        relMobile: document.getElementById('p87_rel_mobile').value.trim() || '-',
+        ward: document.getElementById('p87_ward').value,
+        dept: document.getElementById('p87_dept').value,
+        doctor: document.getElementById('p87_doctor').value,
+        procedure: document.getElementById('p87_proc_name').value.trim() || 'Indoor Admission',
+        fee: Number(document.getElementById('p87_fee').value || 0),
+        labList: [...selectedLabs],
+        xrayList: [...selectedXrays],
+        labTests: selectedLabs.map(x => x.name).join(', '),
+        xrayTests: selectedXrays.map(x => x.name).join(', '),
+        date: new Date().toLocaleDateString('en-GB')
+      };
+    }
+
+    function dispatchToDepartmentsAndStorage(data) {
+      // 1. Save to IPD / All Patients storage
+      try {
+        const ipdList = JSON.parse(localStorage.getItem('dht_ipd_records_v87') || '[]');
+        ipdList.unshift(data);
+        localStorage.setItem('dht_ipd_records_v87', JSON.stringify(ipdList));
+      } catch(e) {}
+
+      // 2. Dispatch to Pathology Laboratory Queue
+      if (data.labList.length) {
+        try {
+          const labQueue = JSON.parse(localStorage.getItem('dht_incoming_lab_orders') || '[]');
+          labQueue.unshift({
+            mrNo: data.mrNo,
+            patientName: data.name,
+            fatherName: data.father,
+            ward: data.ward,
+            doctor: data.doctor,
+            category: data.category,
+            visitId: data.visitId,
+            tests: data.labTests,
+            items: data.labList,
+            totalFee: data.labList.reduce((s, x) => s + x.fee, 0),
+            status: 'Pending Sample',
+            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          });
+          localStorage.setItem('dht_incoming_lab_orders', JSON.stringify(labQueue));
+        } catch(e) {}
+      }
+
+      // 3. Dispatch to Radiology (X-Ray / USG) Queue
+      if (data.xrayList.length) {
+        try {
+          const xrayQueue = JSON.parse(localStorage.getItem('dht_incoming_xray_orders') || '[]');
+          xrayQueue.unshift({
+            mrNo: data.mrNo,
+            patientName: data.name,
+            fatherName: data.father,
+            ward: data.ward,
+            doctor: data.doctor,
+            category: data.category,
+            visitId: data.visitId,
+            studies: data.xrayTests,
+            items: data.xrayList,
+            totalFee: data.xrayList.reduce((s, x) => s + x.fee, 0),
+            status: 'Pending Scan',
+            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          });
+          localStorage.setItem('dht_incoming_xray_orders', JSON.stringify(xrayQueue));
+        } catch(e) {}
+      }
+    }
+
+    document.getElementById('p87_only_thermal_btn').onclick = () => {
+      const data = collectFormData(false);
+      if (!data.labList.length && !data.xrayList.length) {
+        alert('Please add at least 1 Lab Test or X-Ray study first to print the thermal invoice.');
+        return;
+      }
+      window.dhtPrintDiagnosticThermal80mm(data);
+    };
+
+    document.getElementById('p87_only_a4_btn').onclick = () => {
+      const data = collectFormData(false);
+      if (typeof window.dhtPrint12PageJCI === 'function') {
+        window.dhtPrint12PageJCI(data);
+      } else if (typeof window.dhtPrint8PageA4 === 'function') {
+        window.dhtPrint8PageA4(data);
+      } else {
+        window.print();
+      }
+    };
+
+    document.getElementById('p87_save_master_btn').onclick = () => {
+      const nameVal = document.getElementById('p87_name').value.trim();
+      if (!nameVal) {
+        alert('Please enter Patient Full Name first.');
+        document.getElementById('p87_name').focus();
+        return;
+      }
+      const data = collectFormData(true);
+      dispatchToDepartmentsAndStorage(data);
+
+      // 1. If Lab or X-Ray tests were added, print separate 80mm Thermal Invoice first
+      if (data.labList.length || data.xrayList.length) {
+        window.dhtPrintDiagnosticThermal80mm(data);
+      }
+
+      // 2. Open A4 Admission File (12-Page or 8-Page) with all fields auto-filled
+      setTimeout(() => {
+        if (typeof window.dhtPrint12PageJCI === 'function') {
+          window.dhtPrint12PageJCI(data);
+        } else if (typeof window.dhtPrint8PageA4 === 'function') {
+          window.dhtPrint8PageA4(data);
+        }
+      }, 450);
+    };
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', buildUnifiedIPDForm);
+  } else {
+    buildUnifiedIPDForm();
+  }
+  setTimeout(buildUnifiedIPDForm, 800);
+})();
+</script>
 </body>
 </html>
+
 
 
 
