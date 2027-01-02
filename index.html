@@ -16711,6 +16711,658 @@ window.addEventListener("DOMContentLoaded", () => {
   }, true);
 })();
 </script>
+  <!-- =====================================================================
+     DOCTORS HOSPITAL TIMERGARA — PART 79 (MASTER 12-PAGE JCI FILE + IPD-LAB-XRAY AUTO-SYNC + CLEAN DASHBOARD)
+     ===================================================================== -->
+<style>
+  #dht-p79-clean-kpi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+  .dht-kpi-box { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); border: 1px solid #334155; border-radius: 12px; padding: 14px 16px; color: #f8fafc; box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
+  .dht-kpi-box h4 { margin: 0 0 6px 0; font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px; color: #94a3b8; }
+  .dht-kpi-box .val { font-size: 24px; font-weight: 800; color: #38bdf8; }
+  .dht-kpi-box .sub { font-size: 11px; color: #10b981; margin-top: 4px; }
+  .dht-p79-panel { background: #0f172a; border: 1.5px solid #0d9488; border-radius: 12px; padding: 16px; margin: 14px 0; color: #f8fafc; }
+  .dht-p79-panel h3 { margin: 0 0 12px 0; font-size: 15px; color: #2dd4bf; border-bottom: 1px solid #1e293b; padding-bottom: 8px; }
+  .dht-p79-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .dht-p79-field label { display: block; font-size: 11px; color: #cbd5e1; margin-bottom: 4px; font-weight: 600; }
+  .dht-p79-field input, .dht-p79-field select { width: 100%; background: #1e293b; border: 1px solid #475569; border-radius: 7px; padding: 8px 10px; color: #fff; font-size: 12.5px; box-sizing: border-box; }
+  .dht-p79-btn { background: #0d9488; color: #fff; border: none; border-radius: 8px; padding: 10px 16px; font-weight: 700; font-size: 13px; cursor: pointer; }
+  .dht-p79-btn:hover { background: #0f766e; }
+  .dht-queue-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+  .dht-queue-table th { background: #1e293b; color: #38bdf8; text-align: left; padding: 8px 10px; border-bottom: 1px solid #334155; }
+  .dht-queue-table td { padding: 8px 10px; border-bottom: 1px solid #1e293b; color: #e2e8f0; }
+  .dht-badge { padding: 3px 8px; border-radius: 99px; font-size: 10.5px; font-weight: 700; }
+  .dht-badge-pend { background: #f59e0b22; color: #fbbf24; border: 1px solid #f59e0b55; }
+  .dht-badge-done { background: #10b98122; color: #34d399; border: 1px solid #10b98155; }
+</style>
+
+<script>
+(function() {
+  const STORAGE_KEY = 'dht_p79_ipd_records_v1';
+
+  function getRecords() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+    catch(e) { return []; }
+  }
+  function saveRecords(arr) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+    refreshAllQueues();
+  }
+
+  function cleanAndRenderDashboard() {
+    const dash = document.querySelector('#dashboard, [data-tab="dashboard"], .tab-content');
+    if (!dash) return;
+    dash.querySelectorAll('.extra-strip, .legacy-banner').forEach(el => el.remove());
+    if (!document.getElementById('dht-p79-clean-kpi')) {
+      const recs = getRecords();
+      const todayStr = new Date().toISOString().slice(0,10);
+      const todayCount = recs.filter(r => (r.doa || '').startsWith(todayStr)).length;
+      const pendLab = recs.filter(r => r.labTests && r.labStatus !== 'Completed').length;
+      const pendXray = recs.filter(r => r.xrayTests && r.xrayStatus !== 'Completed').length;
+      const box = document.createElement('div');
+      box.id = 'dht-p79-clean-kpi';
+      box.innerHTML = `
+        <div class="dht-kpi-box"><h4>Today's Admitted Patients</h4><div class="val" id="kpi-p79-today">${todayCount}</div><div class="sub">Live IPD Counter</div></div>
+        <div class="dht-kpi-box"><h4>Total Active IPD Files</h4><div class="val" id="kpi-p79-ipd">${recs.length}</div><div class="sub">12-Page JCI Records</div></div>
+        <div class="dht-kpi-box"><h4>Pending Lab Workups</h4><div class="val" id="kpi-p79-lab">${pendLab}</div><div class="sub">Auto-Dispatched from IPD</div></div>
+        <div class="dht-kpi-box"><h4>Pending X-Ray / USG</h4><div class="val" id="kpi-p79-xray">${pendXray}</div><div class="sub">Radiology Live Queue</div></div>
+      `;
+      dash.insertBefore(box, dash.firstChild);
+    }
+  }
+
+  function injectIPDExtendedPanel() {
+    if (document.getElementById('dht-p79-ipd-box')) return;
+    const ipdContainer = document.querySelector('#ipd, #admission, [id*="ipd"], [id*="admission"]') || document.body;
+    const panel = document.createElement('div');
+    panel.id = 'dht-p79-ipd-box';
+    panel.className = 'dht-p79-panel';
+    panel.innerHTML = `
+      <h3>🏥 Part 79 — Complete IPD Admission, Relative Consent CNIC, Sehat Card Visit ID & Auto Lab/X-Ray Dispatch</h3>
+      <div class="dht-p79-grid">
+        <div class="dht-p79-field"><label>Patient Full Name *</label><input id="p79_name" placeholder="e.g. Muhammad Usman"></div>
+        <div class="dht-p79-field"><label>Father / Husband Name *</label><input id="p79_father" placeholder="e.g. Haji Abdul Rahman"></div>
+        <div class="dht-p79-field"><label>MR / Visit No#</label><input id="p79_mr" value="DHT-${Math.floor(100000+Math.random()*900000)}"></div>
+        <div class="dht-p79-field"><label>Age / Sex</label><input id="p79_agesex" placeholder="34 Y / Male"></div>
+        <div class="dht-p79-field"><label>Patient Mobile</label><input id="p79_pmobile" placeholder="0300-1234567"></div>
+        <div class="dht-p79-field"><label>Complete Residential Address</label><input id="p79_address" placeholder="Village / Tehsil Timergara, Dir Lower"></div>
+        <div class="dht-p79-field"><label>Sehat Card Visit / Pre-Auth ID</label><input id="p79_visitid" placeholder="SSP-2027-884920"></div>
+        <div class="dht-p79-field"><label>Billing Category</label>
+          <select id="p79_billing"><option value="Sehat Card Plus">Sehat Card Plus</option><option value="Private Cash">Private Cash</option></select>
+        </div>
+        <div class="dht-p79-field"><label>Relative / Attendant Name *</label><input id="p79_relname" placeholder="Attendant Full Name"></div>
+        <div class="dht-p79-field"><label>Relation with Patient</label>
+          <select id="p79_relation"><option>Father</option><option>Husband</option><option>Brother</option><option>Son</option><option>Wife</option><option>Mother</option></select>
+        </div>
+        <div class="dht-p79-field"><label>Consent Relative CNIC# *</label><input id="p79_relcnic" placeholder="15302-1234567-1"></div>
+        <div class="dht-p79-field"><label>Relative Mobile#</label><input id="p79_relmobile" placeholder="0301-9876543"></div>
+        <div class="dht-p79-field"><label>Ward / Room / Bed</label><input id="p79_ward" placeholder="Surgical Ward / Bed 04"></div>
+        <div class="dht-p79-field"><label>Primary Consultant / Surgeon</label><input id="p79_doctor" value="Dr. Raham"></div>
+        <div class="dht-p79-field"><label>Provisional Diagnosis / Surgery</label><input id="p79_surgery" placeholder="e.g. Laparoscopic Cholecystectomy"></div>
+        <div class="dht-p79-field"><label>DOA (Date & Time)</label><input id="p79_doa" value="${new Date().toLocaleDateString('en-GB')} ${new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}"></div>
+        <div class="dht-p79-field" style="grid-column: span 2;"><label>🧪 Advised Lab Tests (Auto-Sends to Pathology Lab)</label><input id="p79_lab" placeholder="e.g. CBC, LFT, RFT, HBsAg, Anti-HCV, PT/INR, Blood Group"></div>
+        <div class="dht-p79-field" style="grid-column: span 2;"><label>☢️ Advised X-Ray / USG (Auto-Sends to Radiology Dept)</label><input id="p79_xray" placeholder="e.g. Chest X-Ray PA View, Ultrasound Abdomen & Pelvis"></div>
+      </div>
+      <div style="margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap;">
+        <button type="button" class="dht-p79-btn" onclick="window.dhtP79AdmitAndDispatch()">✅ Admit Patient, Dispatch Lab/X-Ray & Print 12-Page JCI File</button>
+        <button type="button" class="dht-p79-btn" style="background:#1d4ed8;" onclick="window.dhtP79PrintCurrent12Page()">🖨️ Print 12-Page File Only</button>
+        <button type="button" class="dht-p79-btn" style="background:#475569;" onclick="window.dhtP79PrintThermal()">🧾 Print 80mm Thermal Slip</button>
+      </div>
+      <div style="margin-top:14px;">
+        <h4 style="margin:0 0 6px 0; font-size:13px; color:#94a3b8;">Recent Admitted Patients (12-Page Files & Auto-Dispatched Orders)</h4>
+        <table class="dht-queue-table">
+          <thead><tr><th>MR#</th><th>Patient & Father</th><th>Visit ID</th><th>Relative & CNIC</th><th>Lab / X-Ray Orders</th><th>Action</th></tr></thead>
+          <tbody id="dht-p79-ipd-list"></tbody>
+        </table>
+      </div>
+    `;
+    const formTarget = ipdContainer.querySelector('form') || ipdContainer.firstElementChild;
+    if (formTarget && formTarget.parentNode) formTarget.parentNode.insertBefore(panel, formTarget.nextSibling);
+    else ipdContainer.appendChild(panel);
+  }
+
+  function injectLabAndXrayQueues() {
+    const labContainer = document.querySelector('#lab, #laboratory, [id*="lab"], [id*="path"]');
+    if (labContainer && !document.getElementById('dht-p79-lab-queue')) {
+      const box = document.createElement('div');
+      box.id = 'dht-p79-lab-queue';
+      box.className = 'dht-p79-panel';
+      box.innerHTML = `
+        <h3>🧪 Incoming Admitted Patients — Auto-Dispatched Laboratory Test Orders</h3>
+        <table class="dht-queue-table">
+          <thead><tr><th>MR#</th><th>Patient Name</th><th>Visit ID</th><th>Ward / Consultant</th><th>Ordered Lab Tests</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="dht-p79-lab-tbody"></tbody>
+        </table>
+      `;
+      labContainer.insertBefore(box, labContainer.firstChild);
+    }
+
+    const xrayContainer = document.querySelector('#radiology, #xray, [id*="rad"], [id*="xray"]');
+    if (xrayContainer && !document.getElementById('dht-p79-xray-queue')) {
+      const box = document.createElement('div');
+      box.id = 'dht-p79-xray-queue';
+      box.className = 'dht-p79-panel';
+      box.innerHTML = `
+        <h3>☢️ Incoming Admitted Patients — Auto-Dispatched X-Ray / Ultrasound Orders</h3>
+        <table class="dht-queue-table">
+          <thead><tr><th>MR#</th><th>Patient Name</th><th>Visit ID</th><th>Ward / Consultant</th><th>Ordered X-Ray / USG</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="dht-p79-xray-tbody"></tbody>
+        </table>
+      `;
+      xrayContainer.insertBefore(box, xrayContainer.firstChild);
+    }
+  }
+
+  function refreshAllQueues() {
+    const recs = getRecords();
+    const ipdTbody = document.getElementById('dht-p79-ipd-list');
+    if (ipdTbody) {
+      ipdTbody.innerHTML = recs.slice().reverse().map((r, idx) => {
+        const realIdx = recs.length - 1 - idx;
+        return `<tr>
+          <td><b>${r.mr}</b></td>
+          <td>${r.name} <br><small style="color:#94a3b8;">S/O, W/O: ${r.father}</small></td>
+          <td>${r.visitId || '-'}<br><small>${r.billing}</small></td>
+          <td>${r.relName} (${r.relation})<br><small>${r.relCnic}</small></td>
+          <td><small><b>Lab:</b> ${r.labTests || 'None'}<br><b>X-Ray:</b> ${r.xrayTests || 'None'}</small></td>
+          <td><button type="button" class="dht-p79-btn" style="padding:5px 9px; font-size:11px;" onclick="window.dhtP79PrintRecordByIdx(${realIdx})">12P A4</button></td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="6">No admitted patients yet in Part 79 ledger.</td></tr>';
+    }
+
+    const labTbody = document.getElementById('dht-p79-lab-tbody');
+    if (labTbody) {
+      const labRecs = recs.filter(r => r.labTests && r.labTests.trim() !== '');
+      labTbody.innerHTML = labRecs.slice().reverse().map((r) => `<tr>
+        <td><b>${r.mr}</b></td>
+        <td>${r.name} (${r.ageSex})</td>
+        <td>${r.visitId || '-'}</td>
+        <td>${r.ward} / ${r.doctor}</td>
+        <td><b style="color:#38bdf8;">${r.labTests}</b></td>
+        <td><span class="dht-badge ${r.labStatus==='Completed'?'dht-badge-done':'dht-badge-pend'}">${r.labStatus || 'Pending'}</span></td>
+        <td><button type="button" class="dht-p79-btn" style="padding:5px 9px; font-size:11px;" onclick="window.dhtP79MarkDone('${r.mr}','lab')">Mark Report Ready</button></td>
+      </tr>`).join('') || '<tr><td colspan="7">No pending IPD lab orders.</td></tr>';
+    }
+
+    const xrayTbody = document.getElementById('dht-p79-xray-tbody');
+    if (xrayTbody) {
+      const xrayRecs = recs.filter(r => r.xrayTests && r.xrayTests.trim() !== '');
+      xrayTbody.innerHTML = xrayRecs.slice().reverse().map((r) => `<tr>
+        <td><b>${r.mr}</b></td>
+        <td>${r.name} (${r.ageSex})</td>
+        <td>${r.visitId || '-'}</td>
+        <td>${r.ward} / ${r.doctor}</td>
+        <td><b style="color:#2dd4bf;">${r.xrayTests}</b></td>
+        <td><span class="dht-badge ${r.xrayStatus==='Completed'?'dht-badge-done':'dht-badge-pend'}">${r.xrayStatus || 'Pending'}</span></td>
+        <td><button type="button" class="dht-p79-btn" style="padding:5px 9px; font-size:11px;" onclick="window.dhtP79MarkDone('${r.mr}','xray')">Mark X-Ray Done</button></td>
+      </tr>`).join('') || '<tr><td colspan="7">No pending IPD X-Ray/USG orders.</td></tr>';
+    }
+
+    const elToday = document.getElementById('kpi-p79-today');
+    const elIpd = document.getElementById('kpi-p79-ipd');
+    const elLab = document.getElementById('kpi-p79-lab');
+    const elXray = document.getElementById('kpi-p79-xray');
+    if (elIpd) elIpd.textContent = recs.length;
+    if (elToday) elToday.textContent = recs.length;
+    if (elLab) elLab.textContent = recs.filter(r => r.labTests && r.labStatus !== 'Completed').length;
+    if (elXray) elXray.textContent = recs.filter(r => r.xrayTests && r.xrayStatus !== 'Completed').length;
+  }
+
+  window.dhtP79MarkDone = function(mr, type) {
+    const recs = getRecords();
+    const item = recs.find(r => r.mr === mr);
+    if (item) {
+      if (type === 'lab') item.labStatus = 'Completed';
+      if (type === 'xray') item.xrayStatus = 'Completed';
+      saveRecords(recs);
+    }
+  };
+
+  function collectFormData() {
+    return {
+      name: (document.getElementById('p79_name')?.value || '').trim() || '______________________',
+      father: (document.getElementById('p79_father')?.value || '').trim() || '______________________',
+      mr: (document.getElementById('p79_mr')?.value || '').trim() || 'DHT-000000',
+      ageSex: (document.getElementById('p79_agesex')?.value || '').trim() || '____ Y / ____',
+      pMobile: (document.getElementById('p79_pmobile')?.value || '').trim() || '03__-_______',
+      address: (document.getElementById('p79_address')?.value || '').trim() || 'Timergara, Dir Lower',
+      visitId: (document.getElementById('p79_visitid')?.value || '').trim() || 'N/A',
+      billing: document.getElementById('p79_billing')?.value || 'Sehat Card Plus',
+      relName: (document.getElementById('p79_relname')?.value || '').trim() || '______________________',
+      relation: document.getElementById('p79_relation')?.value || 'Relative',
+      relCnic: (document.getElementById('p79_relcnic')?.value || '').trim() || '_____-_______-_',
+      relMobile: (document.getElementById('p79_relmobile')?.value || '').trim() || '03__-_______',
+      ward: (document.getElementById('p79_ward')?.value || '').trim() || 'General / Surgical Ward',
+      doctor: (document.getElementById('p79_doctor')?.value || '').trim() || 'Dr. Raham',
+      surgery: (document.getElementById('p79_surgery')?.value || '').trim() || '______________________________',
+      doa: (document.getElementById('p79_doa')?.value || '').trim() || new Date().toLocaleDateString('en-GB'),
+      labTests: (document.getElementById('p79_lab')?.value || '').trim(),
+      xrayTests: (document.getElementById('p79_xray')?.value || '').trim(),
+      labStatus: 'Pending',
+      xrayStatus: 'Pending'
+    };
+  }
+
+  function buildHeader(d, titleEn, titleUr) {
+    return `
+      <div class="hdr">
+        <div>
+          <div class="h-title">DOCTORS HOSPITAL TIMERGARA</div>
+          <div class="h-sub">MULTI-SPECIALTY SURGICAL, MEDICAL & MATERNITY CENTER — DIR LOWER</div>
+          <div class="h-addr">Opposite DHQ Hospital Timergara • Emergency & Helpline: 0945-821666</div>
+        </div>
+        <div class="logo-box">
+          <div class="dht-badge-logo">DHT<span>TIMERGARA</span></div>
+          <div class="quran">وَإِذَا مَرِضْتُ فَهُوَ يَشْفِينِ</div>
+        </div>
+      </div>
+      <div class="bar-title"><span>${titleEn}</span><span dir="rtl">${titleUr}</span></div>
+      <table class="pt-strip">
+        <tr>
+          <td><b>Patient:</b> ${d.name}</td>
+          <td><b>Father/Husband:</b> ${d.father}</td>
+          <td><b>Age/Sex:</b> ${d.ageSex}</td>
+          <td><b>MR#:</b> ${d.mr}</td>
+        </tr>
+        <tr>
+          <td><b>Ward/Bed:</b> ${d.ward}</td>
+          <td><b>Consultant:</b> ${d.doctor}</td>
+          <td><b>SSP Visit ID:</b> ${d.visitId}</td>
+          <td><b>DOA:</b> ${d.doa}</td>
+        </tr>
+      </table>
+    `;
+  }
+
+  function buildFooter(pageNum) {
+    return `<div class="ftr"><span>Initialized by: INAM | JCI & Shifa-Standard EMR</span><span dir="rtl">بالمقابل ڈی ایچ کیو ہسپتال تیمرگرہ • فون: 0945-821666</span><span>Page ${pageNum} of 12</span></div>`;
+  }
+
+  function generate12PageHTML(d) {
+    const isSehat = d.billing.includes('Sehat') ? '☑' : '☐';
+    const isPriv = !d.billing.includes('Sehat') ? '☑' : '☐';
+    const pages = [];
+
+    // PAGE 1
+    pages.push(`<div class="a4-page">
+      <div>
+        ${buildHeader(d, 'INDOOR PATIENT ADMISSION FACE SHEET & CLINICAL INDEX', 'داخلہ فارم و کلینیکل ریکارڈ')}
+        <table class="grid-tbl">
+          <tr><td><b>Patient Full Name:</b> ${d.name}</td><td><b>MR / Visit No#:</b> ${d.mr}</td></tr>
+          <tr><td><b>Father / Husband Name:</b> ${d.father}</td><td><b>Sehat Card Visit ID:</b> ${d.visitId}</td></tr>
+          <tr><td><b>Age / Sex:</b> ${d.ageSex}</td><td><b>Patient Mobile:</b> ${d.pMobile}</td></tr>
+          <tr><td><b>Admitted Ward / Bed:</b> ${d.ward}</td><td><b>Billing Category:</b> ${isSehat} Sehat Card Plus &nbsp; ${isPriv} Private Cash</td></tr>
+          <tr><td><b>Next of Kin / Relative:</b> ${d.relName} (${d.relation})</td><td><b>Relative CNIC#:</b> ${d.relCnic}</td></tr>
+          <tr><td><b>Relative Mobile#:</b> ${d.relMobile}</td><td><b>Date & Time of Admission:</b> ${d.doa}</td></tr>
+          <tr><td colspan="2"><b>Complete Residential Address:</b> ${d.address}</td></tr>
+          <tr><td colspan="2"><b>Provisional Diagnosis / Planned Surgery:</b> ${d.surgery}</td></tr>
+          <tr><td><b>Primary Consultant / Surgeon:</b> ${d.doctor}</td><td><b>Anesthetist / Medical Officer:</b> _______________________</td></tr>
+          <tr><td colspan="2"><b>Auto-Dispatched Lab Workup:</b> ${d.labTests || 'CBC, LFT, RFT, HBsAg, Anti-HCV, Blood Group'}</td></tr>
+          <tr><td colspan="2"><b>Auto-Dispatched Radiology (X-Ray / USG):</b> ${d.xrayTests || 'Chest X-Ray PA / USG Abdomen'}</td></tr>
+        </table>
+        <div class="sec-hd">12-PAGE JCI / SHIFA-STANDARD INDOOR FILE CONTENTS INDEX</div>
+        <table class="idx-tbl">
+          <tr><th>Page</th><th>Clinical Document Title</th><th>Responsible Staff</th></tr>
+          <tr><td>Page 01</td><td>Patient Admission Face Sheet & Diagnostic Orders</td><td>Reception / Admitting MO</td></tr>
+          <tr><td>Page 02</td><td>Initial Nursing Assessment, Pain & Morse Fall-Risk Scale</td><td>Ward / ICU Charge Nurse</td></tr>
+          <tr><td>Page 03</td><td>Initial Physician History & Physical Examination (H&P)</td><td>Medical Officer / Resident</td></tr>
+          <tr><td>Page 04</td><td>Bilingual Anesthesia & Surgery Informed Consent (اجازت نامہ)</td><td>Surgeon / Anesthetist / Relative</td></tr>
+          <tr><td>Page 05</td><td>WHO Surgical Safety Checklist (Sign-In, Time-Out, Sign-Out)</td><td>OT Team / Scrub Nurse</td></tr>
+          <tr><td>Page 06</td><td>Operation Theater (OT) Notes & Scrub Instrument Count</td><td>Operating Surgeon / Scrub Nurse</td></tr>
+          <tr><td>Page 07</td><td>Intra-Operative Anesthesia Monitoring & PACU Recovery</td><td>Consultant Anesthetist</td></tr>
+          <tr><td>Page 08</td><td>Physician STAT, PRN & Regular Clinical Order Sheet</td><td>Consultant / Medical Officer</td></tr>
+          <tr><td>Page 09</td><td>Indoor Medication Administration Record (MAR D-1 to D-8)</td><td>Staff Nurse / Pharmacist</td></tr>
+          <tr><td>Page 10</td><td>24-Hour Vital Signs, GCS & Fluid Intake/Output Chart</td><td>ICU / Ward Nursing Staff</td></tr>
+          <tr><td>Page 11</td><td>Multidisciplinary SOAP Progress Notes & Family Education</td><td>Consultant / MO / Nurse</td></tr>
+          <tr><td>Page 12</td><td>Official Discharge Summary, Home Rx & Billing Clearance</td><td>Consultant / RMO / Accounts</td></tr>
+        </table>
+      </div>
+      <div>
+        <div class="sig-row"><div>Attendant Sign (${d.relName})</div><div>Admitting Medical Officer</div><div>Consultant In-Charge (${d.doctor})</div></div>
+        ${buildFooter(1)}
+      </div>
+    </div>`);
+
+    // PAGE 2
+    pages.push(`<div class="a4-page">
+      <div>
+        ${buildHeader(d, 'INITIAL NURSING ASSESSMENT, PAIN & FALL-RISK SCALE', 'ابتدائی نرسنگ معائنہ')}
+        <table class="grid-tbl">
+          <tr><td><b>BP:</b> ____/____ mmHg</td><td><b>Pulse:</b> ____/min</td><td><b>Temp:</b> ____ °F</td><td><b>SpO2:</b> ____%</td><td><b>RBS:</b> ____ mg/dL</td></tr>
+          <tr><td colspan="2"><b>Allergies:</b> ☐ Nil Known &nbsp; ☐ Yes: ____________</td><td colspan="3"><b>Mode of Arrival:</b> ☐ Walking &nbsp; ☐ Wheelchair &nbsp; ☐ Stretcher</td></tr>
+          <tr><td colspan="5"><b>Universal Pain Score (0–10):</b> ☐ 0 (No Pain) &nbsp; ☐ 1–3 (Mild) &nbsp; ☐ 4–6 (Moderate) &nbsp; ☐ 7–10 (Severe) | Site: ______________</td></tr>
+        </table>
+        <div class="sec-hd">MORSE FALL-RISK ASSESSMENT SCALE</div>
+        <table class="idx-tbl">
+          <tr><th>Risk Factor</th><th>Criteria</th><th>Score</th><th>Patient Score</th></tr>
+          <tr><td>History of Falling</td><td>No = 0 | Yes (within 3 months) = 25</td><td>0 / 25</td><td></td></tr>
+          <tr><td>Secondary Diagnosis</td><td>No = 0 | Yes (≥ 2 medical diagnoses) = 15</td><td>0 / 15</td><td></td></tr>
+          <tr><td>Ambulatory Aid</td><td>None/Bedrest = 0 | Crutches/Walker = 15 | Furniture = 30</td><td>0 / 15 / 30</td><td></td></tr>
+          <tr><td>IV Therapy / Heparin Lock</td><td>No = 0 | Yes = 20</td><td>0 / 20</td><td></td></tr>
+          <tr><td>Gait / Transferring</td><td>Normal/Bedrest = 0 | Weak = 10 | Impaired = 20</td><td>0 / 10 / 20</td><td></td></tr>
+          <tr><td>Mental Status</td><td>Oriented to own ability = 0 | Forgets limitations = 15</td><td>0 / 15</td><td></td></tr>
+          <tr><td colspan="3"><b>TOTAL MORSE SCORE (0–24 Low Risk | 25–44 Moderate | ≥45 High Fall Risk):</b></td><td><b>____ / 125</b></td></tr>
+        </table>
+        <div class="sec-hd">SYSTEMIC NURSING SCREENING & BELONGINGS HANDOVER</div>
+        <div class="lines-box">${'<div></div>'.repeat(8)}</div>
+      </div>
+      <div>
+        <div class="sig-row"><div>Attendant Sign (${d.relName})</div><div>Staff Nurse Name & Sign</div><div>Nursing Supervisor</div></div>
+        ${buildFooter(2)}
+      </div>
+    </div>`);
+
+    // PAGE 3
+    pages.push(`<div class="a4-page">
+      <div>
+        ${buildHeader(d, 'INITIAL PHYSICIAN HISTORY & PHYSICAL EXAMINATION (H&P)', 'ڈاکٹر کا تفصیلی معائنہ')}
+        <div class="sec-hd">1. CHIEF COMPLAINTS & HISTORY OF PRESENT ILLNESS (HPI)</div>
+        <div class="lines-box">${'<div></div>'.repeat(6)}</div>
+        <div class="sec-hd">2. PAST MEDICAL, SURGICAL, DRUG & FAMILY HISTORY</div>
+        <div class="lines-box">${'<div></div>'.repeat(4)}</div>
+        <div class="sec-hd">3. SYSTEMIC PHYSICAL EXAMINATION (CVS, RESP, GIT, CNS, LOCAL)</div>
+        <div class="lines-box">${'<div></div>'.repeat(7)}</div>
+        <table class="grid-tbl" style="margin-top:6px;">
+          <tr><td><b>Provisional Diagnosis:</b> ${d.surgery}</td><td><b>WHO ICD-10 Code:</b> [ ________ ]</td></tr>
+        </table>
+      </div>
+      <div>
+        <div class="sig-row"><div>Examining Medical Officer</div><div>Resident / Registrar</div><div>Consultant Sign & Stamp (${d.doctor})</div></div>
+        ${buildFooter(3)}
+      </div>
+    </div>`);
+
+    // PAGE 4 (CONSENT WITH AUTO-FILLED RELATIVE)
+    pages.push(`<div class="a4-page">
+      <div>
+        ${buildHeader(d, 'ANESTHESIA & SURGERY INFORMED CONSENT', 'اجازت نامہ برائے بے ہوشی و آپریشن')}
+        <table class="grid-tbl">
+          <tr><td><b>Proposed Procedure:</b> ${d.surgery}</td><td><b>Anesthesia:</b> ☐ GA &nbsp; ☐ Spinal &nbsp; ☐ Epidural &nbsp; ☐ Local</td></tr>
+          <tr><td><b>Consent Given By:</b> ${d.relName} (${d.relation})</td><td><b>Relative CNIC#:</b> ${d.relCnic} | <b>Mob:</b> ${d.relMobile}</td></tr>
+        </table>
+        <div class="sec-hd">PART-I: STATEMENT BY DOCTOR / ANESTHETIST (بیان برائے ڈاکٹر)</div>
+        <p class="consent-txt">I have examined <b>${d.name}</b> and explained the nature of operation (<b>${d.surgery}</b>), anesthesia technique, possible risks (bleeding, infection, drug reaction, ICU care, or life risk) and alternatives in simple language understood by the patient and relative.</p>
+        <p class="consent-ur" dir="rtl">میں نے مریض <b>${d.name}</b> کا مکمل معائنہ کر لیا ہے اور مجوزہ آپریشن (<b>${d.surgery}</b>)، بے ہوشی کے طریقہ کار، اور ممکنہ خطرات و پیچیدگیوں کے بارے میں مریض اور لواحقین کو آسان زبان میں تفصیل سے آگاہ کر دیا ہے۔</p>
+        <div class="sec-hd">PART-II: DECLARATION BY PATIENT / NEXT OF KIN (بیان برائے مریض یا لواحقین)</div>
+        <p class="consent-txt">I, <b>${d.relName}</b> (<b>${d.relation}</b> of <b>${d.name}</b>, CNIC: <b>${d.relCnic}</b>), confirm that the doctor has answered all my questions. Understanding the risks of anesthesia and surgery, I voluntarily give full permission to perform the procedure.</p>
+        <p class="consent-ur" dir="rtl">میں مسمی/مسمات <b>${d.relName}</b> (رشتہ: <b>${d.relation}</b>، شناختی کارڈ نمبر: <b>${d.relCnic}</b>) اقرار کرتا/کرتی ہوں کہ ڈاکٹر صاحب نے مجھے آپریشن اور بے ہوشی کے تمام عوامل اور خطرات سے مکمل طور پر آگاہ کر دیا ہے۔ میں اپنی مکمل رضامندی سے بے ہوشی دینے اور آپریشن کرنے کی اجازت دیتا/دیتی ہوں۔</p>
+        <table class="grid-tbl" style="margin-top:8px;">
+          <tr><td><b>Relative Name:</b> ${d.relName}</td><td><b>Relation:</b> ${d.relation}</td></tr>
+          <tr><td><b>CNIC Number:</b> ${d.relCnic}</td><td><b>Mobile Number:</b> ${d.relMobile}</td></tr>
+          <tr><td style="height:36px;"><b>Signature / Thumb Impression:</b></td><td style="height:36px;"><b>Witness Name & Signature:</b></td></tr>
+        </table>
+      </div>
+      <div>
+        <div class="sig-row"><div>Surgeon Sign & Stamp (${d.doctor})</div><div>Consultant Anesthetist</div><div>Medical Officer</div></div>
+        ${buildFooter(4)}
+      </div>
+    </div>`);
+
+    // PAGE 5
+    pages.push(`<div class="a4-page">
+      <div>
+        ${buildHeader(d, 'WHO SURGICAL SAFETY CHECKLIST', 'آپریشن سیفٹی چیک لسٹ')}
+        <div class="sec-hd">1. SIGN IN (BEFORE INDUCTION OF ANESTHESIA)</div>
+        <table class="idx-tbl">
+          <tr><td>☑ Patient identity, MR# (${d.mr}), site, procedure (${d.surgery}) & consent (${d.relName}) confirmed</td><td>☐ Yes</td></tr>
+          <tr><td>☐ Surgical site marked / Not applicable</td><td>☐ Yes</td></tr>
+          <tr><td>☐ Anesthesia safety check & pulse oximeter functioning</td><td>☐ Yes</td></tr>
+          <tr><td>☐ Known allergy, difficult airway / aspiration risk & >500mL blood loss checked</td><td>☐ Yes</td></tr>
+        </table>
+        <div class="sec-hd">2. TIME OUT (BEFORE SKIN INCISION)</div>
+        <table class="idx-tbl">
+          <tr><td>☐ All team members introduce themselves by name and role</td><td>☐ Yes</td></tr>
+          <tr><td>☐ Surgeon (${d.doctor}), anesthetist & nurse verbally confirm patient, site & procedure</td><td>☐ Yes</td></tr>
+          <tr><td>☐ Antibiotic prophylaxis given within the last 60 minutes</td><td>☐ Yes</td></tr>
+          <tr><td>☐ Essential imaging (X-Ray / CT / MRI: ${d.xrayTests || 'Reviewed'}) displayed</td><td>☐ Yes</td></tr>
+        </table>
+        <div class="sec-hd">3. SIGN OUT (BEFORE PATIENT LEAVES OPERATING ROOM)</div>
+        <table class="idx-tbl">
+          <tr><td>☐ Name of procedure recorded & Instrument / Sponge / Needle counts 100% CORRECT</td><td>☐ Yes</td></tr>
+          <tr><td>☐ Histopathology specimen labeled with patient name (${d.name}) & MR# (${d.mr})</td><td>☐ Yes</td></tr>
+          <tr><td>☐ Key recovery & post-op management concerns reviewed for PACU / Ward</td><td>☐ Yes</td></tr>
+        </table>
+      </div>
+      <div>
+        <div class="sig-row"><div>Circulating / Scrub Nurse</div><div>Consultant Anesthetist</div><div>Operating Surgeon (${d.doctor})</div></div>
+        ${buildFooter(5)}
+      </div>
+    </div>`);
+
+    // PAGE 6
+    pages.push(`<div class="a4-page">
+      <div>
+        ${buildHeader(d, 'OPERATION THEATER (OT) NOTES & SCRUB COUNT', 'آپریشن تھیٹر نوٹس')}
+        <table class="grid-tbl">
+          <tr><td><b>Operating Surgeon:</b> ${d.doctor}</td><td><b>First Assistant:</b> _______________________</td></tr>
+          <tr><td><b>Consultant Anesthetist:</b> _______________________</td><td><b>Anesthesia:</b> ☐ GA &nbsp; ☐ Spinal &nbsp; ☐ Epidural &nbsp; ☐ Local</td></tr>
+          <tr><td><b>Pre-Op Diagnosis:</b> ${d.surgery}</td><td><b>Post-Op Diagnosis:</b> _______________________</td></tr>
+        </table>
+        <div class="sec-hd">1. INCISION, OPERATIVE STEPS & SURGICAL PROCEDURE</div>
+        <div class="lines-box">${'<div></div>'.repeat(8)}</div>
+        <div class="sec-hd">2. INTRA-OP FINDINGS, BLOOD LOSS & SPECIMEN SENT</div>
+        <div class="lines-box">${'<div></div>'.repeat(4)}</div>
+        <div class="sec-hd">3. IMMEDIATE POST-OPERATIVE ORDERS</div>
+        <div class="lines-box">${'<div></div>'.repeat(4)}</div>
+        <table class="grid-tbl" style="margin-top:6px;">
+          <tr><td><b>Sponge/Gauze:</b> ☐ Correct</td><td><b>Instruments:</b> ☐ Correct</td><td><b>Needles:</b> ☐ Correct</td><td><b>Drain:</b> ☐ None ☐ Yes</td></tr>
+        </table>
+      </div>
+      <div>
+        <div class="sig-row"><div>Scrub Nurse Sign</div><div>First Assistant Sign</div><div>Operating Surgeon (${d.doctor})</div></div>
+        ${buildFooter(6)}
+      </div>
+    </div>`);
+
+    // PAGE 7
+    pages.push(`<div class="a4-page">
+      <div>
+        ${buildHeader(d, 'INTRA-OPERATIVE ANESTHESIA RECORD & PACU', 'دوران آپریشن بے ہوشی چارٹ')}
+        <table class="grid-tbl">
+          <tr><td><b>Weight:</b> ___ kg</td><td><b>Blood Group:</b> _____</td><td><b>ASA Grade:</b> I / II / III / IV</td><td><b>OT Time:</b> ___ to ___</td></tr>
+        </table>
+        <div class="sec-hd">INTRA-OPERATIVE HEMODYNAMIC VITALS GRID</div>
+        <table class="idx-tbl">
+          <tr><th>Parameter</th><th>15m</th><th>30m</th><th>45m</th><th>60m</th><th>75m</th><th>90m</th><th>105m</th><th>120m</th></tr>
+          ${['Resp Rate','SpO2 (%)','Temp (°F)','BP Sys','BP Dia','Heart Rate','IV Fluids','Urine Out'].map(p=>`<tr><td><b>${p}</b></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}
+        </table>
+        <div class="sec-hd">ANESTHESIA DRUGS, AIRWAY & POST-ANESTHESIA RECOVERY (PACU)</div>
+        <div class="lines-box">${'<div></div>'.repeat(8)}</div>
+      </div>
+      <div>
+        <div class="sig-row"><div>Anesthesia Technician</div><div>PACU Recovery Nurse</div><div>Consultant Anesthetist Sign</div></div>
+        ${buildFooter(7)}
+      </div>
+    </div>`);
+
+    // PAGE 8
+    pages.push(`<div class="a4-page">
+      <div>
+        ${buildHeader(d, 'PHYSICIAN CLINICAL ORDER SHEET (STAT / PRN / REGULAR)', 'ڈاکٹر کے ہدایات نامہ')}
+        <table class="idx-tbl">
+          <tr><th style="width:16%;">Date & Time</th><th style="width:54%;">Clinical Order (IV Fluids, Medications, Diet, Labs/X-Ray)</th><th style="width:15%;">Doctor Sign</th><th style="width:15%;">Nurse Sign</th></tr>
+          ${Array.from({length:18}).map(()=>`<tr><td style="height:22px;"></td><td></td><td></td><td></td></tr>`).join('')}
+        </table>
+      </div>
+      <div>
+        <div class="sig-row"><div>Duty Nurse Verification</div><div>Medical Officer</div><div>Consultant Sign (${d.doctor})</div></div>
+        ${buildFooter(8)}
+      </div>
+    </div>`);
+
+    // PAGE 9
+    pages.push(`<div class="a4-page">
+      <div>
+        ${buildHeader(d, 'INDOOR MEDICATION ADMINISTRATION RECORD (MAR)', 'ادویات و علاج چارٹ')}
+        <table class="idx-tbl">
+          <tr><th style="width:36%;">Medication Name / Dose / Route / Freq</th><th>Time</th><th>D-1</th><th>D-2</th><th>D-3</th><th>D-4</th><th>D-5</th><th>D-6</th><th>D-7</th><th>D-8</th></tr>
+          ${Array.from({length:16}).map((_,i)=>`<tr><td style="height:24px;"><b>${i+1}.</b></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}
+        </table>
+      </div>
+      <div>
+        <div class="sig-row"><div>Morning Nurse</div><div>Evening Nurse</div><div>Night Nurse</div></div>
+        ${buildFooter(9)}
+      </div>
+    </div>`);
+
+    // PAGE 10
+    pages.push(`<div class="a4-page">
+      <div>
+        ${buildHeader(d, '24-HOUR VITAL SIGNS & FLUID INTAKE / OUTPUT CHART', 'اہم علامات اور انٹیک آؤٹ پٹ چارٹ')}
+        <div class="sec-hd">PART-A: HOURLY / SHIFT VITAL SIGNS & NEUROLOGICAL OBSERVATION</div>
+        <table class="idx-tbl">
+          <tr><th>Time</th><th>Temp</th><th>HR</th><th>BP</th><th>RR</th><th>SpO2</th><th>O2/RA</th><th>GCS</th><th>RBS</th><th>Sign</th></tr>
+          ${Array.from({length:9}).map(()=>`<tr><td style="height:20px;"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}
+        </table>
+        <div class="sec-hd">PART-B: 24-HOUR FLUID INTAKE & OUTPUT BALANCE</div>
+        <table class="idx-tbl">
+          <tr><th>Time</th><th>IVF</th><th>Oral</th><th>NGF</th><th>Vomit</th><th>Drain-1</th><th>Drain-2</th><th>Urine</th><th>Stool</th><th>Sign</th></tr>
+          ${Array.from({length:8}).map(()=>`<tr><td style="height:20px;"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}
+        </table>
+      </div>
+      <div>
+        <div class="sig-row"><div>Total Intake: ______ mL</div><div>Total Output: ______ mL</div><div>Net Balance: ______ mL</div></div>
+        ${buildFooter(10)}
+      </div>
+    </div>`);
+
+    // PAGE 11
+    pages.push(`<div class="a4-page">
+      <div>
+        ${buildHeader(d, 'MULTIDISCIPLINARY SOAP PROGRESS NOTES & EDUCATION LOG', 'روزانہ پیش رفت نوٹس')}
+        <table class="idx-tbl">
+          <tr><th style="width:16%;">Date & Time</th><th style="width:66%;">SOAP Progress Notes (Subjective, Objective, Assessment, Plan)</th><th style="width:18%;">Sign / Stamp</th></tr>
+          ${Array.from({length:15}).map(()=>`<tr><td style="height:22px;"></td><td></td><td></td></tr>`).join('')}
+        </table>
+        <div class="sec-hd">PATIENT & FAMILY DISCHARGE EDUCATION RECORD</div>
+        <table class="grid-tbl">
+          <tr><td>☑ Medication & Dose Schedule Explained</td><td>☑ Wound Care & Hygiene Explained</td></tr>
+          <tr><td>☑ Dietary & Physical Activity Advice Given</td><td>☑ Emergency Red-Flag Warning Signs Explained</td></tr>
+        </table>
+      </div>
+      <div>
+        <div class="sig-row"><div>Attendant Ack (${d.relName})</div><div>Duty Medical Officer</div><div>Consultant Sign (${d.doctor})</div></div>
+        ${buildFooter(11)}
+      </div>
+    </div>`);
+
+    // PAGE 12
+    pages.push(`<div class="a4-page">
+      <div>
+        ${buildHeader(d, 'OFFICIAL DISCHARGE SUMMARY & GATE CLEARANCE', 'ڈسچارج سمری و ہدایات')}
+        <table class="grid-tbl">
+          <tr><td><b>Operation / Procedure:</b> ${d.surgery}</td><td><b>Status:</b> ☐ Improved &nbsp; ☐ LAMA &nbsp; ☐ Referred</td></tr>
+        </table>
+        <div class="sec-hd">1. BRIEF CASE SUMMARY & HOSPITAL COURSE</div>
+        <div class="lines-box">${'<div></div>'.repeat(4)}</div>
+        <div class="sec-hd">2. KEY LAB & RADIOLOGY SUMMARY (${d.labTests || 'Labs'} | ${d.xrayTests || 'X-Ray'})</div>
+        <div class="lines-box">${'<div></div>'.repeat(3)}</div>
+        <div class="sec-hd" style="display:flex;justify-content:space-between;"><span>3. HOME MEDICATIONS ADVISED</span><span dir="rtl">گھر پر استعمال کی ادویات</span></div>
+        <div class="lines-box">${'<div></div>'.repeat(6)}</div>
+        <div class="sec-hd">4. DIETARY ADVICE, FOLLOW-UP & EMERGENCY WARNING SIGNS</div>
+        <div class="lines-box">${'<div></div>'.repeat(3)}</div>
+      </div>
+      <div>
+        <div class="sig-row"><div>Accounts / Billing Clearance</div><div>Medical Officer / RMO</div><div>Consultant Stamp (${d.doctor})</div></div>
+        ${buildFooter(12)}
+      </div>
+    </div>`);
+
+    return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>12-Page JCI File - ${d.name}</title>
+    <style>
+      @page { size: A4 portrait; margin: 6mm; }
+      * { box-sizing: border-box; font-family: Arial, sans-serif; }
+      body { margin: 0; padding: 0; background: #fff; color: #000; }
+      .a4-page { width: 198mm; height: 284mm; margin: 0 auto 6mm auto; border: 1.5px solid #0f172a; padding: 5mm; display: flex; flex-direction: column; justify-content: space-between; page-break-after: always; background: #fff; }
+      .a4-page:last-child { page-break-after: auto; }
+      .hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0f766e; padding-bottom: 4px; }
+      .h-title { font-size: 16px; font-weight: 900; color: #0f172a; }
+      .h-sub { font-size: 9px; font-weight: 700; color: #0f766e; }
+      .h-addr { font-size: 8.5px; color: #334155; }
+      .logo-box { text-align: right; }
+      .dht-badge-logo { display: inline-block; background: #0f172a; color: #fff; font-weight: 900; font-size: 14px; padding: 3px 10px; border-radius: 4px; letter-spacing: 1px; }
+      .dht-badge-logo span { display: block; font-size: 6.5px; color: #2dd4bf; letter-spacing: 0.5px; }
+      .quran { font-size: 10px; font-weight: bold; color: #0f172a; margin-top: 2px; }
+      .bar-title { background: #0f172a; color: #fff; padding: 4px 8px; font-size: 10.5px; font-weight: 700; display: flex; justify-content: space-between; margin: 4px 0; }
+      .pt-strip { width: 100%; border-collapse: collapse; font-size: 9px; margin-bottom: 5px; }
+      .pt-strip td { border: 1px solid #64748b; padding: 3px 5px; }
+      .grid-tbl, .idx-tbl { width: 100%; border-collapse: collapse; font-size: 9.2px; }
+      .grid-tbl td, .idx-tbl td, .idx-tbl th { border: 1px solid #475569; padding: 4px 6px; }
+      .idx-tbl th { background: #e2e8f0; color: #0f172a; text-align: left; }
+      .sec-hd { background: #0f766e; color: #fff; font-size: 9.5px; font-weight: 700; padding: 3px 7px; margin: 5px 0 3px 0; }
+      .lines-box div { border-bottom: 1px solid #94a3b8; height: 18px; }
+      .consent-txt { font-size: 9.2px; line-height: 1.35; margin: 4px 0; }
+      .consent-ur { font-size: 10.5px; line-height: 1.55; margin: 4px 0; }
+      .sig-row { display: flex; justify-content: space-between; margin-top: 10px; padding-top: 14px; font-size: 9px; font-weight: 700; }
+      .sig-row div { border-top: 1px solid #000; width: 30%; text-align: center; padding-top: 2px; }
+      .ftr { display: flex; justify-content: space-between; border-top: 1px solid #0f172a; padding-top: 3px; margin-top: 4px; font-size: 8.5px; font-weight: 700; }
+      @media print { .no-print { display: none !important; } .a4-page { margin: 0; border: 1.5px solid #000; } }
+    </style></head><body>
+    <div class="no-print" style="background:#0f172a;color:#fff;padding:10px;text-align:center;position:sticky;top:0;">
+      <button onclick="window.print()" style="background:#0d9488;color:#fff;border:none;padding:10px 24px;font-size:14px;font-weight:bold;border-radius:6px;cursor:pointer;">🖨️ PRINT ALL 12 JCI A4 PAGES NOW</button>
+    </div>
+    ${pages.join('')}
+    </body></html>`;
+  }
+
+  function openPrintTab(html) {
+    const blob = new Blob([html], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    window.open(url, '_blank');
+  }
+
+  window.dhtP79AdmitAndDispatch = function() {
+    const d = collectFormData();
+    const recs = getRecords();
+    recs.push(d);
+    saveRecords(recs);
+    openPrintTab(generate12PageHTML(d));
+  };
+
+  window.dhtP79PrintCurrent12Page = function() {
+    openPrintTab(generate12PageHTML(collectFormData()));
+  };
+
+  window.dhtP79PrintRecordByIdx = function(idx) {
+    const recs = getRecords();
+    if (recs[idx]) openPrintTab(generate12PageHTML(recs[idx]));
+  };
+
+  window.dhtP79PrintThermal = function() {
+    const d = collectFormData();
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+      @page { size: 80mm auto; margin: 2mm; }
+      body { width: 74mm; font-family: monospace; font-size: 11px; color: #000; margin: 0; padding: 4px; }
+      .c { text-align: center; } .b { font-weight: bold; } hr { border: none; border-top: 1px dashed #000; }
+    </style></head><body onload="window.print()">
+      <div class="c b" style="font-size:14px;">[ DHT ] DOCTORS HOSPITAL</div>
+      <div class="c">Timergara, Dir Lower • 0945-821666</div><hr>
+      <div><b>MR#:</b> ${d.mr}</div>
+      <div><b>Patient:</b> ${d.name}</div>
+      <div><b>S/O, W/O:</b> ${d.father}</div>
+      <div><b>Visit ID:</b> ${d.visitId}</div>
+      <div><b>Billing:</b> ${d.billing}</div>
+      <div><b>Ward:</b> ${d.ward}</div>
+      <div><b>Doctor:</b> ${d.doctor}</div>
+      <div><b>Surgery:</b> ${d.surgery}</div><hr>
+      <div><b>Lab:</b> ${d.labTests || 'None'}</div>
+      <div><b>X-Ray:</b> ${d.xrayTests || 'None'}</div><hr>
+      <div class="c">Date: ${d.doa}</div>
+    </body></html>`;
+    openPrintTab(html);
+  };
+
+  function initPart79() {
+    cleanAndRenderDashboard();
+    injectIPDExtendedPanel();
+    injectLabAndXrayQueues();
+    refreshAllQueues();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPart79);
+  else initPart79();
+  setInterval(initPart79, 2500);
+})();
+</script>
 </body>
 </html>
 
