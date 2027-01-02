@@ -20850,6 +20850,913 @@ window.addEventListener("DOMContentLoaded", () => {
   setTimeout(scanAndInject, 500);
 })();
 </script>
+  <!-- ============================================================================
+     DOCTORS HOSPITAL TIMERGARA — PART 86: IPD ADMISSION & OPERATION THEATER (OT)
+     UNIFIED ENTERPRISE DIRECTORY + 793 SEHAT CARD SURGERIES (30% DOCTOR SPLIT)
+     ============================================================================ -->
+<style>
+  /* Hide old cluttered IPD blocks so only the clean unified Enterprise IPD & OT table displays */
+  #ipd-section > div:not(#dht-unified-ipd-card):not(#dht-ipd-793-rate-card),
+  [id*="ipd"] .card:not(#dht-unified-ipd-card):not(#dht-ipd-793-rate-card) {
+    display: none !important;
+  }
+
+  #dht-unified-ipd-card, #dht-ipd-793-rate-card {
+    background: linear-gradient(145deg, #162032, #0f172a) !important;
+    border: 1px solid #2b3a55 !important;
+    border-radius: 14px !important;
+    padding: 20px !important;
+    margin-bottom: 18px !important;
+    color: #f1f5f9 !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45) !important;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif !important;
+  }
+
+  .dht86-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    border-bottom: 1px solid #27364f;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+  }
+
+  .dht86-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: 0.4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .dht86-sub {
+    font-size: 11.5px;
+    color: #94a3b8;
+    margin-top: 2px;
+  }
+
+  .dht86-badge {
+    background: #0d9488;
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 999px;
+  }
+
+  .dht86-btn-print {
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid #475569;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 13px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .dht86-btn-print:hover { background: #334155; }
+
+  .dht86-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .dht86-field label {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #94a3b8;
+    margin-bottom: 4px;
+    letter-spacing: 0.4px;
+  }
+
+  .dht86-field input, .dht86-field select {
+    width: 100%;
+    background: #0b1220;
+    border: 1px solid #334155;
+    color: #f8fafc;
+    padding: 8px 10px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    box-sizing: border-box;
+  }
+
+  .dht86-field input:focus, .dht86-field select:focus {
+    outline: none;
+    border-color: #14b8a6;
+    box-shadow: 0 0 0 2px rgba(20, 184, 166, 0.25);
+  }
+
+  .dht86-split-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    background: #0b1220;
+    border: 1px solid #26354d;
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+  }
+
+  .dht86-stat-box span {
+    display: block;
+    font-size: 10.5px;
+    color: #94a3b8;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+
+  .dht86-stat-box strong {
+    font-size: 15px;
+    font-weight: 800;
+  }
+
+  .dht86-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+
+  .dht86-btn-save {
+    background: linear-gradient(135deg, #0d9488, #0f766e);
+    color: #fff;
+    border: none;
+    padding: 9px 18px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+  .dht86-btn-save:hover { filter: brightness(1.1); }
+
+  .dht86-btn-clear {
+    background: #334155;
+    color: #e2e8f0;
+    border: none;
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+
+  .dht86-filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .dht86-filter-row input {
+    flex: 2;
+    min-width: 220px;
+    background: #0b1220;
+    border: 1px solid #334155;
+    color: #fff;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 12.5px;
+  }
+
+  .dht86-filter-row select {
+    flex: 1;
+    min-width: 170px;
+    background: #0b1220;
+    border: 1px solid #334155;
+    color: #fff;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 12.5px;
+  }
+
+  .dht86-table-wrap {
+    overflow-x: auto;
+    border: 1px solid #26354d;
+    border-radius: 10px;
+  }
+
+  .dht86-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: left;
+  }
+
+  .dht86-table th {
+    background: #0f172a;
+    color: #94a3b8;
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 10.5px;
+    padding: 10px 10px;
+    border-bottom: 1px solid #27364f;
+    white-space: nowrap;
+  }
+
+  .dht86-table td {
+    padding: 9px 10px;
+    border-bottom: 1px solid #1e293b;
+    color: #e2e8f0;
+    vertical-align: middle;
+  }
+
+  .dht86-table tr:hover td {
+    background: rgba(20, 184, 166, 0.06);
+  }
+
+  .dht86-pill-sehat {
+    background: rgba(16, 185, 129, 0.16);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .dht86-pill-private {
+    background: rgba(245, 158, 11, 0.16);
+    color: #fbbf24;
+    border: 1px solid rgba(245, 158, 11, 0.4);
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .dht86-act-btn {
+    border: none;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-right: 3px;
+    white-space: nowrap;
+  }
+  .dht86-btn-8p { background: #0284c7; color: #fff; }
+  .dht86-btn-80 { background: #475569; color: #fff; }
+  .dht86-btn-edit { background: #d97706; color: #fff; }
+  .dht86-btn-del { background: #dc2626; color: #fff; }
+</style>
+
+<script>
+(function() {
+  const IPD_STORAGE_KEY = 'dht_ipd_admissions_v86';
+
+  function getIpdRecords() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(IPD_STORAGE_KEY) || 'null');
+      if (Array.isArray(saved) && saved.length > 0) return saved;
+    } catch (e) {}
+    const today = new Date().toISOString().slice(0, 10);
+    return [
+      {
+        id: 'IPD-8601',
+        mrNo: 'DHT-2027-1041',
+        visitId: 'SSP-KP-994821',
+        patientName: 'ADNAN KHAN',
+        fatherName: 'HAJI MUHAMMAD KHAN',
+        ageSex: '34 Y / Male',
+        mobile: '0303-9000076',
+        cnic: '15302-6236732-5',
+        relativeName: 'KAMRAN KHAN',
+        relation: 'Brother',
+        address: 'Timergara City, Dir Lower',
+        wardBed: 'Surgical Ward - Bed 04',
+        consultant: 'Dr. Khalid Shahzad',
+        specialty: 'GENERAL SURGERY',
+        procedure: 'Laparoscopic Cholecystectomy',
+        billingType: 'Sehat Card Plus',
+        totalFee: 34500,
+        doctorShare: 10350,
+        hospitalShare: 24150,
+        labTests: 'CBC, LFT, RFT, HBsAg, Anti-HCV, PT/INR',
+        xrayOrders: 'Chest X-Ray PA, USG Abdomen & Pelvis',
+        status: 'Admitted / OT Scheduled',
+        date: today
+      },
+      {
+        id: 'IPD-8602',
+        mrNo: 'DHT-2027-1042',
+        visitId: 'SSP-KP-994855',
+        patientName: 'BIBI AYESHA',
+        fatherName: 'W/O TARIQ MEHMOOD',
+        ageSex: '28 Y / Female',
+        mobile: '0345-9122334',
+        cnic: '15302-4455667-2',
+        relativeName: 'TARIQ MEHMOOD',
+        relation: 'Husband',
+        address: 'Balambat, Dir Lower',
+        wardBed: 'Gynae Private Room 02',
+        consultant: 'Dr. Sadaf Gul',
+        specialty: 'GYNAECOLOGY',
+        procedure: 'Lower Segment Cesarean Section (LSCS)',
+        billingType: 'Sehat Card Plus',
+        totalFee: 27600,
+        doctorShare: 8280,
+        hospitalShare: 19320,
+        labTests: 'CBC, Blood Group, RBS, HBsAg, Anti-HCV',
+        xrayOrders: 'Obstetric Fetal Biometry USG',
+        status: 'Post-Op Stable',
+        date: today
+      }
+    ];
+  }
+
+  function saveIpdRecords(list) {
+    localStorage.setItem(IPD_STORAGE_KEY, JSON.stringify(list));
+  }
+
+  function getDoctorsOptions() {
+    try {
+      const docs = JSON.parse(localStorage.getItem('dht_consultants_v81') || '[]');
+      if (docs.length > 0) {
+        return docs.map(d => `<option value="${d.name}">${d.name} (${d.specialty})</option>`).join('');
+      }
+    } catch (e) {}
+    return [
+      'Dr. Sadaf Gul (GYNAECOLOGY)',
+      'Dr. Naeem Shah (ORTHOPAEDIC)',
+      'Dr. M Anwar Ullah (NEUROSURGERY)',
+      'Dr. Khalid Shahzad (GENERAL SURGERY)',
+      'Dr. Gouhar Amin (UROLOGY)',
+      'Dr. Hayat Muhammad (MEDICINE)',
+      'Dr. Irshad Khan (PAEDIATRIC)',
+      'Dr. Hidyat Ullah (ENT)',
+      'Dr. Jamal Hussain (OPHTHALMOLOGY)'
+    ].map(x => `<option value="${x.split(' (')[0]}">${x}</option>`).join('');
+  }
+
+  function get793Procedures() {
+    if (Array.isArray(window.DHT_793_SURGERIES) && window.DHT_793_SURGERIES.length > 0) {
+      return window.DHT_793_SURGERIES;
+    }
+    if (Array.isArray(window.SEHAT_SURGERIES_LIST) && window.SEHAT_SURGERIES_LIST.length > 0) {
+      return window.SEHAT_SURGERIES_LIST;
+    }
+    return [
+      { dept: 'GENERAL SURGERY', name: 'Laparoscopic Cholecystectomy', price: 34500 },
+      { dept: 'GENERAL SURGERY', name: 'Open Appendectomy', price: 22080 },
+      { dept: 'GENERAL SURGERY', name: 'Inguinal Hernioplasty with Mesh', price: 26680 },
+      { dept: 'GENERAL SURGERY', name: 'Exploratory Laparotomy', price: 48500 },
+      { dept: 'GYNAECOLOGY', name: 'Lower Segment Cesarean Section (LSCS)', price: 27600 },
+      { dept: 'GYNAECOLOGY', name: 'Abdominal / Vaginal Hysterectomy', price: 27000 },
+      { dept: 'GYNAECOLOGY', name: 'Normal Spontaneous Vaginal Delivery', price: 14720 },
+      { dept: 'ORTHOPAEDIC', name: 'Total Knee Replacement (TKR)', price: 260000 },
+      { dept: 'ORTHOPAEDIC', name: 'ORIF with Interlocking Nail / Plating', price: 55000 },
+      { dept: 'UROLOGY', name: 'TURP (Prostate Resection)', price: 34960 },
+      { dept: 'UROLOGY', name: 'PCNL Renal Stone Surgery', price: 50000 },
+      { dept: 'UROLOGY', name: 'URS + DJ Stenting', price: 27600 },
+      { dept: 'NEUROSURGERY', name: 'Craniotomy / Spine Fixation (TPF)', price: 120000 },
+      { dept: 'Medical Cases', name: 'ICU / CCU / HDU Critical Care (Per Day)', price: 6000 },
+      { dept: 'Medical Cases', name: 'Acute Medical Admission (Pneumonia/Stroke/CLD)', price: 4000 }
+    ];
+  }
+
+  function buildUnifiedIpdUI() {
+    const ipdContainer = document.getElementById('ipd-section') ||
+                         document.querySelector('[data-tab="ipd"]') ||
+                         Array.from(document.querySelectorAll('section, div')).find(el =>
+                           el.id && el.id.toLowerCase().includes('ipd') && el.offsetParent !== null
+                         );
+    if (!ipdContainer || document.getElementById('dht-unified-ipd-card')) return;
+
+    const procs = get793Procedures();
+    const depts = [...new Set(procs.map(p => p.dept || p.department || 'GENERAL'))];
+
+    const card = document.createElement('div');
+    card.id = 'dht-unified-ipd-card';
+    card.innerHTML = `
+      <div class="dht86-header">
+        <div>
+          <div class="dht86-title">🏥 DOCTORS HOSPITAL TIMERGARA — INDOOR PATIENT ADMISSION & OT REGISTRY</div>
+          <div class="dht86-sub">793 Sehat Card Procedures (Auto 30% Doctor / 70% Hospital Split) • Custom Private Surgery Fee • Auto Lab & X-Ray Sync • 12-Page A4 File</div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <span class="dht86-badge" id="dht86-count-badge">0 Admitted</span>
+          <button type="button" class="dht86-btn-print" onclick="window.dht86PrintRegister()">🖨️ Print A4 IPD/OT List</button>
+        </div>
+      </div>
+
+      <input type="hidden" id="dht86-edit-id" value="">
+
+      <div class="dht86-grid">
+        <div class="dht86-field">
+          <label>Patient Full Name *</label>
+          <input type="text" id="dht86-pname" placeholder="e.g. Muhammad Ali">
+        </div>
+        <div class="dht86-field">
+          <label>Father / Husband Name *</label>
+          <input type="text" id="dht86-fname" placeholder="e.g. S/O Haji Gul">
+        </div>
+        <div class="dht86-field">
+          <label>Age / Sex</label>
+          <input type="text" id="dht86-agesex" placeholder="e.g. 35 Y / Male">
+        </div>
+        <div class="dht86-field">
+          <label>Patient Mobile #</label>
+          <input type="text" id="dht86-mobile" placeholder="03XX-XXXXXXX">
+        </div>
+        <div class="dht86-field">
+          <label>MR / Indoor File #</label>
+          <input type="text" id="dht86-mr" value="DHT-2027-${Math.floor(1050 + Math.random()*8900)}">
+        </div>
+        <div class="dht86-field">
+          <label>Sehat Card Visit / Pre-Auth ID</label>
+          <input type="text" id="dht86-visit" placeholder="SSP-KP-XXXXXX">
+        </div>
+        <div class="dht86-field">
+          <label>Consent Relative Name</label>
+          <input type="text" id="dht86-relname" placeholder="Attendant Full Name">
+        </div>
+        <div class="dht86-field">
+          <label>Relation with Patient</label>
+          <select id="dht86-relation">
+            <option value="Father">Father</option>
+            <option value="Husband">Husband</option>
+            <option value="Brother">Brother</option>
+            <option value="Son">Son</option>
+            <option value="Wife">Wife</option>
+            <option value="Mother">Mother</option>
+          </select>
+        </div>
+        <div class="dht86-field">
+          <label>Consent Relative CNIC #</label>
+          <input type="text" id="dht86-cnic" placeholder="15302-XXXXXXX-X">
+        </div>
+        <div class="dht86-field">
+          <label>Complete Residential Address</label>
+          <input type="text" id="dht86-address" placeholder="Village / Tehsil, Dir Lower">
+        </div>
+        <div class="dht86-field">
+          <label>Admitted Ward / Room / Bed</label>
+          <select id="dht86-ward">
+            <option value="Male Surgical Ward">Male Surgical Ward</option>
+            <option value="Female Surgical Ward">Female Surgical Ward</option>
+            <option value="Gynae & Labour Suite">Gynae & Labour Suite</option>
+            <option value="Orthopaedic Ward">Orthopaedic Ward</option>
+            <option value="Medical Ward">Medical Ward</option>
+            <option value="VIP Private Room">VIP Private Room</option>
+            <option value="Surgical / Medical ICU">Surgical / Medical ICU</option>
+            <option value="NICU / Paeds Ward">NICU / Paeds Ward</option>
+          </select>
+        </div>
+        <div class="dht86-field">
+          <label>Primary Consultant / Surgeon</label>
+          <select id="dht86-doctor">${getDoctorsOptions()}</select>
+        </div>
+      </div>
+
+      <div class="dht86-grid">
+        <div class="dht86-field">
+          <label>Billing Mode</label>
+          <select id="dht86-billing" onchange="window.dht86RecalcFee()">
+            <option value="Sehat Card Plus">Sehat Card Plus (Auto 30% Dr / 70% Hosp)</option>
+            <option value="Private Cash">Private Cash (Custom Agreed Surgeon Fee)</option>
+          </select>
+        </div>
+        <div class="dht86-field">
+          <label>Specialty Department (793 List)</label>
+          <select id="dht86-dept" onchange="window.dht86FilterProcs()">
+            <option value="ALL">All Departments (${procs.length} Procedures)</option>
+            ${depts.map(d => `<option value="${d}">${d}</option>`).join('')}
+          </select>
+        </div>
+        <div class="dht86-field">
+          <label>Search Procedure / Diagnosis</label>
+          <input type="text" id="dht86-proc-search" placeholder="Type surgery name..." oninput="window.dht86FilterProcs()">
+        </div>
+        <div class="dht86-field">
+          <label>Select Surgery / Diagnosis</label>
+          <select id="dht86-proc-select" onchange="window.dht86OnProcSelect()"></select>
+        </div>
+        <div class="dht86-field">
+          <label id="dht86-fee-label">Official / Total Package (Rs)</label>
+          <input type="number" id="dht86-fee" value="34500" oninput="window.dht86RecalcFee()">
+        </div>
+        <div class="dht86-field">
+          <label>Surgeon / Doctor Share (Rs)</label>
+          <input type="number" id="dht86-drshare" value="10350" oninput="window.dht86RecalcCustomDr()">
+        </div>
+      </div>
+
+      <div class="dht86-grid">
+        <div class="dht86-field">
+          <label>Auto-Dispatch Lab Tests (Sent to Pathology Lab)</label>
+          <input type="text" id="dht86-lab" value="CBC, LFT, RFT, HBsAg, Anti-HCV, RBS">
+        </div>
+        <div class="dht86-field">
+          <label>Auto-Dispatch Radiology (Sent to X-Ray / USG)</label>
+          <input type="text" id="dht86-xray" value="Chest X-Ray PA, USG Abdomen & Pelvis">
+        </div>
+        <div class="dht86-field">
+          <label>Admission / OT Status</label>
+          <select id="dht86-status">
+            <option value="Admitted / OT Scheduled">Admitted / OT Scheduled</option>
+            <option value="In Operation Theater">In Operation Theater</option>
+            <option value="Post-Op Stable">Post-Op Stable</option>
+            <option value="Discharged">Discharged</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="dht86-split-bar">
+        <div class="dht86-stat-box">
+          <span>Gross Package / Bill</span>
+          <strong style="color:#38bdf8;" id="dht86-disp-total">Rs. 34,500</strong>
+        </div>
+        <div class="dht86-stat-box">
+          <span>Surgeon / Consultant Share</span>
+          <strong style="color:#34d399;" id="dht86-disp-dr">Rs. 10,350 (30%)</strong>
+        </div>
+        <div class="dht86-stat-box">
+          <span>Hospital + Medicine Share</span>
+          <strong style="color:#fbbf24;" id="dht86-disp-hosp">Rs. 24,150 (70%)</strong>
+        </div>
+      </div>
+
+      <div class="dht86-actions">
+        <button type="button" class="dht86-btn-save" id="dht86-submit-btn" onclick="window.dht86SaveAdmission(false)">+ Admit Patient & Sync Lab/X-Ray</button>
+        <button type="button" class="dht86-btn-save" style="background:linear-gradient(135deg,#0284c7,#0369a1);" onclick="window.dht86SaveAdmission(true)">🖨️ Admit & Print Full A4 Admission File</button>
+        <button type="button" class="dht86-btn-clear" onclick="window.dht86ResetForm()">Clear Form</button>
+      </div>
+
+      <div class="dht86-filter-row">
+        <input type="text" id="dht86-table-search" placeholder="Search Admitted Patient Name, MR#, Visit ID, CNIC, Doctor or Surgery..." oninput="window.dht86RenderTable()">
+        <select id="dht86-table-filter" onchange="window.dht86RenderTable()">
+          <option value="ALL">All Billing Categories</option>
+          <option value="Sehat Card Plus">Sehat Card Plus Only</option>
+          <option value="Private Cash">Private Cash Only</option>
+        </select>
+      </div>
+
+      <div class="dht86-table-wrap">
+        <table class="dht86-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>MR# & Visit ID</th>
+              <th>Patient & Relative / CNIC</th>
+              <th>Ward & Consultant</th>
+              <th>Surgery / Diagnosis</th>
+              <th>Billing & 30%/70% Split</th>
+              <th>Lab & X-Ray Sync</th>
+              <th>Actions (Print / Edit / Del)</th>
+            </tr>
+          </thead>
+          <tbody id="dht86-tbody"></tbody>
+        </table>
+      </div>
+    `;
+
+    ipdContainer.insertBefore(card, ipdContainer.firstChild);
+    window.dht86FilterProcs();
+    window.dht86RenderTable();
+  }
+
+  window.dht86FilterProcs = function() {
+    const procs = get793Procedures();
+    const dept = (document.getElementById('dht86-dept') || {}).value || 'ALL';
+    const q = ((document.getElementById('dht86-proc-search') || {}).value || '').toLowerCase().trim();
+    const sel = document.getElementById('dht86-proc-select');
+    if (!sel) return;
+
+    const filtered = procs.filter(p => {
+      const pDept = p.dept || p.department || '';
+      const pName = p.name || p.procedure || '';
+      const matchDept = (dept === 'ALL' || pDept === dept);
+      const matchQ = (!q || pName.toLowerCase().includes(q) || pDept.toLowerCase().includes(q));
+      return matchDept && matchQ;
+    });
+
+    sel.innerHTML = filtered.slice(0, 250).map(p => {
+      const pName = p.name || p.procedure;
+      const pPrice = Number(p.price || p.rate || 0);
+      return `<option value="${pName}" data-price="${pPrice}" data-dept="${p.dept || p.department || ''}">${pName} — Rs. ${pPrice.toLocaleString()}</option>`;
+    }).join('');
+
+    window.dht86OnProcSelect();
+  };
+
+  window.dht86OnProcSelect = function() {
+    const sel = document.getElementById('dht86-proc-select');
+    if (!sel || !sel.selectedOptions.length) return;
+    const price = Number(sel.selectedOptions[0].getAttribute('data-price') || 0);
+    const billing = document.getElementById('dht86-billing').value;
+    if (billing === 'Sehat Card Plus') {
+      document.getElementById('dht86-fee').value = price;
+    }
+    window.dht86RecalcFee();
+  };
+
+  window.dht86RecalcFee = function() {
+    const billing = document.getElementById('dht86-billing').value;
+    const total = Number(document.getElementById('dht86-fee').value || 0);
+    const feeLabel = document.getElementById('dht86-fee-label');
+    let dr = 0;
+    let hosp = 0;
+
+    if (billing === 'Sehat Card Plus') {
+      if (feeLabel) feeLabel.textContent = 'Official Sehat Card Rate (Rs)';
+      dr = Math.round(total * 0.30);
+      hosp = total - dr;
+      document.getElementById('dht86-drshare').value = dr;
+      document.getElementById('dht86-disp-dr').textContent = `Rs. ${dr.toLocaleString()} (30%)`;
+      document.getElementById('dht86-disp-hosp').textContent = `Rs. ${hosp.toLocaleString()} (70%)`;
+    } else {
+      if (feeLabel) feeLabel.textContent = 'Total Private Bill (Rs)';
+      dr = Number(document.getElementById('dht86-drshare').value || 0);
+      hosp = Math.max(0, total - dr);
+      document.getElementById('dht86-disp-dr').textContent = `Rs. ${dr.toLocaleString()} (Agreed)`;
+      document.getElementById('dht86-disp-hosp').textContent = `Rs. ${hosp.toLocaleString()} (Hospital)`;
+    }
+    document.getElementById('dht86-disp-total').textContent = `Rs. ${total.toLocaleString()}`;
+  };
+
+  window.dht86RecalcCustomDr = function() {
+    const total = Number(document.getElementById('dht86-fee').value || 0);
+    const dr = Number(document.getElementById('dht86-drshare').value || 0);
+    const hosp = Math.max(0, total - dr);
+    document.getElementById('dht86-disp-dr').textContent = `Rs. ${dr.toLocaleString()}`;
+    document.getElementById('dht86-disp-hosp').textContent = `Rs. ${hosp.toLocaleString()}`;
+  };
+
+  window.dht86SaveAdmission = function(shouldPrint) {
+    const pname = document.getElementById('dht86-pname').value.trim();
+    if (!pname) {
+      alert('Please enter Patient Full Name first.');
+      return;
+    }
+    const editId = document.getElementById('dht86-edit-id').value;
+    const totalFee = Number(document.getElementById('dht86-fee').value || 0);
+    const doctorShare = Number(document.getElementById('dht86-drshare').value || 0);
+    const hospitalShare = Math.max(0, totalFee - doctorShare);
+
+    const record = {
+      id: editId || ('IPD-' + Date.now().toString().slice(-5)),
+      mrNo: document.getElementById('dht86-mr').value.trim() || ('DHT-2027-' + Math.floor(1000 + Math.random()*9000)),
+      visitId: document.getElementById('dht86-visit').value.trim() || 'N/A',
+      patientName: pname.toUpperCase(),
+      fatherName: document.getElementById('dht86-fname').value.trim().toUpperCase(),
+      ageSex: document.getElementById('dht86-agesex').value.trim() || 'Adult',
+      mobile: document.getElementById('dht86-mobile').value.trim(),
+      cnic: document.getElementById('dht86-cnic').value.trim(),
+      relativeName: document.getElementById('dht86-relname').value.trim().toUpperCase(),
+      relation: document.getElementById('dht86-relation').value,
+      address: document.getElementById('dht86-address').value.trim(),
+      wardBed: document.getElementById('dht86-ward').value,
+      consultant: document.getElementById('dht86-doctor').value,
+      specialty: document.getElementById('dht86-dept').value,
+      procedure: document.getElementById('dht86-proc-select').value || 'Indoor Admission',
+      billingType: document.getElementById('dht86-billing').value,
+      totalFee,
+      doctorShare,
+      hospitalShare,
+      labTests: document.getElementById('dht86-lab').value.trim(),
+      xrayOrders: document.getElementById('dht86-xray').value.trim(),
+      status: document.getElementById('dht86-status').value,
+      date: new Date().toISOString().slice(0, 10)
+    };
+
+    const list = getIpdRecords();
+    if (editId) {
+      const idx = list.findIndex(x => x.id === editId);
+      if (idx !== -1) list[idx] = record;
+    } else {
+      list.unshift(record);
+      // Sync to Pathology Lab & Radiology queues if available
+      try {
+        const labQueue = JSON.parse(localStorage.getItem('dht_incoming_lab_orders') || '[]');
+        if (record.labTests) {
+          labQueue.unshift({ mrNo: record.mrNo, visitId: record.visitId, patientName: record.patientName, ward: record.wardBed, doctor: record.consultant, tests: record.labTests, date: record.date });
+          localStorage.setItem('dht_incoming_lab_orders', JSON.stringify(labQueue));
+        }
+        const xrayQueue = JSON.parse(localStorage.getItem('dht_incoming_xray_orders') || '[]');
+        if (record.xrayOrders) {
+          xrayQueue.unshift({ mrNo: record.mrNo, visitId: record.visitId, patientName: record.patientName, ward: record.wardBed, doctor: record.consultant, study: record.xrayOrders, date: record.date });
+          localStorage.setItem('dht_incoming_xray_orders', JSON.stringify(xrayQueue));
+        }
+      } catch (e) {}
+    }
+
+    saveIpdRecords(list);
+    window.dht86ResetForm();
+    window.dht86RenderTable();
+
+    if (shouldPrint) {
+      window.dht86PrintPatientFile(record.id);
+    }
+  };
+
+  window.dht86EditRecord = function(id) {
+    const rec = getIpdRecords().find(x => x.id === id);
+    if (!rec) return;
+    document.getElementById('dht86-edit-id').value = rec.id;
+    document.getElementById('dht86-pname').value = rec.patientName;
+    document.getElementById('dht86-fname').value = rec.fatherName;
+    document.getElementById('dht86-agesex').value = rec.ageSex;
+    document.getElementById('dht86-mobile').value = rec.mobile;
+    document.getElementById('dht86-mr').value = rec.mrNo;
+    document.getElementById('dht86-visit').value = rec.visitId;
+    document.getElementById('dht86-relname').value = rec.relativeName;
+    document.getElementById('dht86-relation').value = rec.relation;
+    document.getElementById('dht86-cnic').value = rec.cnic;
+    document.getElementById('dht86-address').value = rec.address;
+    document.getElementById('dht86-ward').value = rec.wardBed;
+    document.getElementById('dht86-doctor').value = rec.consultant;
+    document.getElementById('dht86-billing').value = rec.billingType;
+    document.getElementById('dht86-fee').value = rec.totalFee;
+    document.getElementById('dht86-drshare').value = rec.doctorShare;
+    document.getElementById('dht86-lab').value = rec.labTests || '';
+    document.getElementById('dht86-xray').value = rec.xrayOrders || '';
+    document.getElementById('dht86-status').value = rec.status;
+    window.dht86RecalcFee();
+    document.getElementById('dht86-submit-btn').textContent = '✓ Update IPD Admission Record';
+    document.getElementById('dht-unified-ipd-card').scrollIntoView({ behavior: 'smooth' });
+  };
+
+  window.dht86DeleteRecord = function(id) {
+    if (window.dhtOwnerMode === false) {
+      alert('Owner Lock: Only Dr. Raham (Owner) can delete IPD admission records.');
+      return;
+    }
+    if (!confirm('Are you sure you want to delete this IPD admission record?')) return;
+    const list = getIpdRecords().filter(x => x.id !== id);
+    saveIpdRecords(list);
+    window.dht86RenderTable();
+  };
+
+  window.dht86ResetForm = function() {
+    document.getElementById('dht86-edit-id').value = '';
+    document.getElementById('dht86-pname').value = '';
+    document.getElementById('dht86-fname').value = '';
+    document.getElementById('dht86-agesex').value = '';
+    document.getElementById('dht86-mobile').value = '';
+    document.getElementById('dht86-mr').value = 'DHT-2027-' + Math.floor(1050 + Math.random()*8900);
+    document.getElementById('dht86-visit').value = '';
+    document.getElementById('dht86-relname').value = '';
+    document.getElementById('dht86-cnic').value = '';
+    document.getElementById('dht86-address').value = '';
+    document.getElementById('dht86-submit-btn').textContent = '+ Admit Patient & Sync Lab/X-Ray';
+  };
+
+  window.dht86PrintPatientFile = function(id) {
+    const rec = getIpdRecords().find(x => x.id === id);
+    if (!rec) return;
+    window.dhtSelectedPatientForPrint = rec;
+    if (typeof window.dhtPrintExact8PageFile === 'function') {
+      window.dhtPrintExact8PageFile(rec);
+    } else if (typeof window.dhtPrint12PageJciFile === 'function') {
+      window.dhtPrint12PageJciFile(rec);
+    } else if (typeof window.dhtPrint8PageA4 === 'function') {
+      window.dhtPrint8PageA4(rec);
+    } else {
+      window.print();
+    }
+  };
+
+  window.dht86PrintThermal = function(id) {
+    const rec = getIpdRecords().find(x => x.id === id);
+    if (!rec) return;
+    if (typeof window.dhtPrintThermal80mm === 'function') {
+      window.dhtPrintThermal80mm(rec);
+    } else {
+      const iframe = document.createElement('iframe');
+      iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+      document.body.appendChild(iframe);
+      const doc = iframe.contentWindow.document;
+      doc.open();
+      doc.write(`<html><body style="font-family:monospace;width:76mm;padding:4mm;font-size:12px;">
+        <div style="text-align:center;font-weight:bold;font-size:15px;">DOCTORS HOSPITAL TIMERGARA</div>
+        <div style="text-align:center;font-size:11px;">Opp. DHQ Hospital • 0945-821666</div><hr>
+        <div><b>MR#:</b> ${rec.mrNo}</div>
+        <div><b>Visit ID:</b> ${rec.visitId}</div>
+        <div><b>Patient:</b> ${rec.patientName}</div>
+        <div><b>Relative:</b> ${rec.relativeName} (${rec.relation})</div>
+        <div><b>Ward:</b> ${rec.wardBed}</div>
+        <div><b>Consultant:</b> ${rec.consultant}</div>
+        <div><b>Procedure:</b> ${rec.procedure}</div>
+        <div><b>Billing:</b> ${rec.billingType} — Rs. ${Number(rec.totalFee).toLocaleString()}</div><hr>
+        <div style="text-align:center;font-size:10px;">Verified IPD Admission Token</div>
+      </body></html>`);
+      doc.close();
+      iframe.contentWindow.focus();
+      iframe.contentWindow.print();
+      setTimeout(() => iframe.remove(), 2000);
+    }
+  };
+
+  window.dht86PrintRegister = function() {
+    const list = getIpdRecords();
+    const iframe = document.createElement('iframe');
+    iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+    document.body.appendChild(iframe);
+    const doc = iframe.contentWindow.document;
+    const rows = list.map((r, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td><b>${r.mrNo}</b><br><small>${r.visitId}</small></td>
+        <td><b>${r.patientName}</b><br><small>${r.fatherName} | ${r.mobile}</small></td>
+        <td>${r.wardBed}<br><small>${r.consultant}</small></td>
+        <td>${r.procedure}</td>
+        <td>${r.billingType}<br><b>Rs. ${Number(r.totalFee).toLocaleString()}</b></td>
+        <td>Dr: Rs. ${Number(r.doctorShare).toLocaleString()}<br>Hosp: Rs. ${Number(r.hospitalShare).toLocaleString()}</td>
+      </tr>`).join('');
+    doc.open();
+    doc.write(`<html><head><style>
+      body{font-family:Arial,sans-serif;padding:15px;color:#000;}
+      table{width:100%;border-collapse:collapse;font-size:11px;margin-top:12px;}
+      th,td{border:1px solid #333;padding:6px;text-align:left;}
+      th{background:#0f172a;color:#fff;}
+    </style></head><body>
+      <h2 style="margin:0;text-align:center;">DOCTORS HOSPITAL TIMERGARA (DHT)</h2>
+      <p style="margin:2px 0 10px;text-align:center;font-size:12px;">IPD ADMISSION & OPERATION THEATER REGISTER (30% DOCTOR / 70% HOSPITAL SPLIT)</p>
+      <table><thead><tr><th>#</th><th>MR# / Visit ID</th><th>Patient Details</th><th>Ward & Consultant</th><th>Surgery / Diagnosis</th><th>Billing</th><th>30%/70% Split</th></tr></thead>
+      <tbody>${rows}</tbody></table>
+    </body></html>`);
+    doc.close();
+    iframe.contentWindow.focus();
+    iframe.contentWindow.print();
+    setTimeout(() => iframe.remove(), 2000);
+  };
+
+  window.dht86RenderTable = function() {
+    const tbody = document.getElementById('dht86-tbody');
+    if (!tbody) return;
+    const q = (document.getElementById('dht86-table-search').value || '').toLowerCase().trim();
+    const filter = document.getElementById('dht86-table-filter').value;
+    const all = getIpdRecords();
+
+    const filtered = all.filter(r => {
+      const matchBill = (filter === 'ALL' || r.billingType === filter);
+      const hay = `${r.mrNo} ${r.visitId} ${r.patientName} ${r.fatherName} ${r.cnic} ${r.consultant} ${r.procedure} ${r.wardBed}`.toLowerCase();
+      return matchBill && (!q || hay.includes(q));
+    });
+
+    const badge = document.getElementById('dht86-count-badge');
+    if (badge) badge.textContent = `${filtered.length} / ${all.length} Admitted`;
+
+    tbody.innerHTML = filtered.map((r, i) => `
+      <tr>
+        <td><b>${i + 1}</b></td>
+        <td>
+          <div style="font-weight:800;color:#38bdf8;">${r.mrNo}</div>
+          <div style="font-size:10.5px;color:#94a3b8;">${r.visitId}</div>
+          <div style="font-size:10px;color:#64748b;">${r.date}</div>
+        </td>
+        <td>
+          <div style="font-weight:800;color:#fff;">${r.patientName} <span style="font-weight:400;color:#94a3b8;">(${r.ageSex})</span></div>
+          <div style="font-size:11px;color:#cbd5e1;">${r.fatherName} • 📱 ${r.mobile || '-'}</div>
+          <div style="font-size:10.5px;color:#94a3b8;">Kin: ${r.relativeName || '-'} (${r.relation}) • CNIC: ${r.cnic || '-'}</div>
+        </td>
+        <td>
+          <div style="font-weight:700;color:#5eead4;">${r.wardBed}</div>
+          <div style="font-size:11px;color:#f8fafc;">${r.consultant}</div>
+          <div style="font-size:10.5px;color:#94a3b8;">${r.status}</div>
+        </td>
+        <td>
+          <div style="font-weight:700;color:#f1f5f9;">${r.procedure}</div>
+          <div style="font-size:10.5px;color:#94a3b8;">${r.specialty || ''}</div>
+        </td>
+        <td>
+          <span class="${r.billingType === 'Sehat Card Plus' ? 'dht86-pill-sehat' : 'dht86-pill-private'}">${r.billingType}</span>
+          <div style="font-weight:800;color:#fff;margin-top:3px;">Total: Rs. ${Number(r.totalFee).toLocaleString()}</div>
+          <div style="font-size:10.5px;color:#34d399;">Dr: Rs. ${Number(r.doctorShare).toLocaleString()} | Hosp: Rs. ${Number(r.hospitalShare).toLocaleString()}</div>
+        </td>
+        <td>
+          <div style="font-size:10.5px;color:#38bdf8;">🧪 ${r.labTests || 'None'}</div>
+          <div style="font-size:10.5px;color:#fbbf24;">☢️ ${r.xrayOrders || 'None'}</div>
+        </td>
+        <td>
+          <button type="button" class="dht86-act-btn dht86-btn-8p" onclick="window.dht86PrintPatientFile('${r.id}')">8P A4</button>
+          <button type="button" class="dht86-act-btn dht86-btn-80" onclick="window.dht86PrintThermal('${r.id}')">80mm</button>
+          <button type="button" class="dht86-act-btn dht86-btn-edit" onclick="window.dht86EditRecord('${r.id}')">Edit</button>
+          <button type="button" class="dht86-act-btn dht86-btn-del" onclick="window.dht86DeleteRecord('${r.id}')">Delete</button>
+        </td>
+      </tr>
+    `).join('');
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', buildUnifiedIpdUI);
+  } else {
+    buildUnifiedIpdUI();
+  }
+  setTimeout(buildUnifiedIpdUI, 600);
+})();
+</script>
 </body>
 </html>
 
